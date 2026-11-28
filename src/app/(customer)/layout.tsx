@@ -7,6 +7,8 @@ import Navbar from "@/features/customer-landing/components/Navbar";
 import Footer from "@/features/customer-landing/components/Footer";
 import BecomeVendorFooter from "@/features/customer-become-vendor/components/BecomeVendorFooter";
 import HelpWidget from "@/features/customer-help/components/HelpWidget";
+import RetargetingPrompt from "@/features/customer-retargeting/components/RetargetingPrompt";
+import { useCustomerSession } from "@/features/customer-auth/hooks/useCustomerSession";
 import "./customer-theme.css";
 
 const lora = Lora({
@@ -27,6 +29,14 @@ export default function CustomerLayout({
   const pathname = usePathname();
   const isBecomeVendorPage = pathname === "/become-a-vendor";
 
+  // Personalized popup (abandoned checkout / recently viewed / similar
+  // events): logged-in customers only — checkouts and browsing history are
+  // account data. Never on the cart, where those items are already in view.
+  // Checkout/payment/success pages live outside this layout.
+  const { session, isLoggedIn, isHydrated } = useCustomerSession();
+  const customerId = isLoggedIn ? (session?.id ?? null) : null;
+  const showRetargetingPrompt = isHydrated && Boolean(customerId) && pathname !== "/cart";
+
   return (
     <div
       // overflow-x-hidden (without overflow-y set) gets promoted by the CSS
@@ -43,6 +53,7 @@ export default function CustomerLayout({
       <main className="flex-1">{children}</main>
       {isBecomeVendorPage ? <BecomeVendorFooter /> : <Footer />}
       <HelpWidget />
+      <RetargetingPrompt key={customerId ?? "guest"} customerId={customerId} enabled={showRetargetingPrompt} />
     </div>
   );
 }
