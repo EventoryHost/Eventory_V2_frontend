@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { getCart, type RawCartItem } from "@/lib/customerCartApi";
 import { recordView } from "@/lib/recentlyViewed";
 import { trackViewItem } from "@/lib/analytics";
+import { recordViewedPackage } from "@/lib/customerViewedApi";
 import { setHelpPageContext } from "@/features/customer-help/helpContext";
 import type { PackageDetail, SelectedAddon } from "../types";
 import { useCustomizeWorkshop } from "../hooks/useCustomizeWorkshop";
@@ -161,6 +162,14 @@ export default function PackageDetailPage({
 
   const selectedVariant =
     data.variants.find((variant) => variant.id === selectedVariantId) ?? data.variants[0];
+
+  // Account-level view for logged-in customers (server-side ViewedItem),
+  // which personalized suggestions are built from. Once per package page —
+  // not per variant switch; the backend groups variants anyway and counts
+  // repeat opens within 30 minutes as one visit.
+  useEffect(() => {
+    recordViewedPackage(data.id);
+  }, [data.id]);
 
   // Feeds the account dashboard's "Recently Viewed" list and "Viewed Items"
   // count. There's no backend endpoint for this, so it's stored per-browser
