@@ -116,6 +116,9 @@ export default function ProductCard({
           src={imgSrc}
           alt={title}
           fill
+          // Card is 300-316px wide (or a grid column when fullWidth); the default
+          // 100vw made phones download a 750px-wide copy for a ~320px slot.
+          sizes={fullWidth ? "(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw" : "316px"}
           className="object-cover"
           onError={() => setImgSrc(FALLBACK_IMAGE)}
         />

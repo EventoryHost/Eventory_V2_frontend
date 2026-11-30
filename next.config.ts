@@ -59,7 +59,19 @@ const generateAllowedDevOrigins = (): string[] => {
 
 const nextConfig: NextConfig = {
   allowedDevOrigins: generateAllowedDevOrigins(),
+  // Performance: files in /public were served with a 5 second cache lifetime,
+  // so every visit re-downloaded ~1.5 MB of images (PageSpeed "Use efficient
+  // cache lifetimes"). 30 days + a day of stale-while-revalidate. If you ever
+  // replace one of these files in place, give the new file a new name so
+  // returning visitors don't keep the old copy.
+  async headers() {
+    const longCache = [{ key: "Cache-Control", value: "public, max-age=2592000, stale-while-revalidate=86400" }];
+    return [{ source: "/images/:path*", headers: longCache }];
+  },
   images: {
+    // Optimized images (/_next/image) were revalidated every 4 hours; their
+    // source URLs are unique per upload, so a month is safe.
+    minimumCacheTTL: 2592000,
     remotePatterns: [
       {
         protocol: "https",
