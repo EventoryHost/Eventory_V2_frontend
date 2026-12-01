@@ -38,6 +38,13 @@ export type ProductCardProps = {
   /** Phone carousels (PDP "Explore more packages"): a 300px card with a 149px photo and tighter spacing. Only applies below the md breakpoint. */
   compactOnMobile?: boolean;
   /**
+   * The card's photo is likely the page's Largest Contentful Paint (first row
+   * of a listing): load it right away instead of lazily. `eagerHigh` also marks
+   * it fetchPriority="high" — use that for the very first card only.
+   */
+  eager?: boolean;
+  eagerHigh?: boolean;
+  /**
    * Bookmark wiring. The button renders either way. Without a handler it
    * stays the inert placeholder it has always been, so callers that don't
    * manage wishlist state keep their current behaviour.
@@ -84,6 +91,8 @@ export default function ProductCard({
   href = "/packages",
   fullWidth = false,
   compactOnMobile = false,
+  eager = false,
+  eagerHigh = false,
   isBookmarked = false,
   onToggleBookmark,
   isCompareSelected = false,
@@ -116,6 +125,11 @@ export default function ProductCard({
           src={imgSrc}
           alt={title}
           fill
+          // Card is 300-316px wide (or a grid column when fullWidth); the default
+          // 100vw made phones download a 750px-wide copy for a ~320px slot.
+          sizes={fullWidth ? "(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw" : "316px"}
+          {...(eager || eagerHigh ? { loading: "eager" as const } : {})}
+          {...(eagerHigh ? { fetchPriority: "high" as const } : {})}
           className="object-cover"
           onError={() => setImgSrc(FALLBACK_IMAGE)}
         />

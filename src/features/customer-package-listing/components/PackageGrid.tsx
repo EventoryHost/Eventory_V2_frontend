@@ -28,7 +28,7 @@ export default function PackageGrid({
 }) {
   return (
     <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
-      {packages.map((pkg) => {
+      {packages.map((pkg, index) => {
         const isCompareSelected = compareIds?.has(pkg.id) ?? false;
         // Locked out once 3 are already selected (the backend's own cap) —
         // never locked out by category here, since a different vendor type
@@ -41,6 +41,9 @@ export default function PackageGrid({
           <ProductCard
             key={pkg.id}
             fullWidth
+            // First row's photos are the page's LCP: don't lazy-load them.
+            eager={index < 2}
+            eagerHigh={index === 0}
             href={`/packages/${pkg.id}`}
             image={pkg.image ?? FALLBACK_IMAGE}
             categoryLabel={pkg.categoryLabel}
