@@ -33,6 +33,8 @@ export default function MeetTeamSection() {
           {TEAMS.map((team) => (
             <div key={team.name} className="flex min-w-[260px] flex-1 flex-col items-center gap-3 text-center">
               <img
+                loading="lazy"
+                decoding="async"
                 src={team.image}
                 alt=""
                 className="aspect-[313/363] w-full rounded-[20px] object-cover"

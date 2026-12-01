@@ -14,7 +14,7 @@ const PHASES = [
   {
     label: "Choose",
     summary: "Find the right package and share anything extra you need.",
-    image: `${IMG_DIR}/phase-1.png`,
+    image: `${IMG_DIR}/phase-1.webp`,
     imageSize: 182,
     mobileImageSize: 182,
     gradient: "linear-gradient(147deg, #fff 2%, #FEF5F7 99.8%)",
@@ -32,7 +32,7 @@ const PHASES = [
   {
     label: "Confirm",
     summary: "Your final price and details, then your booking is locked in.",
-    image: `${IMG_DIR}/phase-2.png`,
+    image: `${IMG_DIR}/phase-2.webp`,
     imageSize: 177,
     mobileImageSize: 139,
     gradient: "linear-gradient(133deg, #fff 4.9%, #FEF5F7 102.5%)",
@@ -50,7 +50,7 @@ const PHASES = [
   {
     label: "Prepare & arrive",
     summary: "Your vendor gets ready, then arrives at your setup slot.",
-    image: `${IMG_DIR}/phase-3.png`,
+    image: `${IMG_DIR}/phase-3.webp`,
     imageSize: 177,
     mobileImageSize: 143,
     gradient: "linear-gradient(133deg, #fff 4.9%, #FEF5F7 102.5%)",
@@ -68,7 +68,7 @@ const PHASES = [
   {
     label: "Approve & pay",
     summary: "You approve the setup. Eventory holds payment until handover.",
-    image: `${IMG_DIR}/phase-4.png`,
+    image: `${IMG_DIR}/phase-4.webp`,
     imageSize: 177,
     mobileImageSize: 142,
     gradient: "linear-gradient(133deg, #fff 4.9%, #FEF5F7 102.5%)",
@@ -86,7 +86,7 @@ const PHASES = [
   {
     label: "Wrap up",
     summary: "Teardown, then your feedback closes the booking.",
-    image: `${IMG_DIR}/phase-5.png`,
+    image: `${IMG_DIR}/phase-5.webp`,
     imageSize: 196,
     mobileImageSize: 175,
     gradient: "linear-gradient(133deg, #fff 4.9%, #FEF5F7 102.5%)",
@@ -266,6 +266,8 @@ export default function BookingJourney() {
                       <img
                         src={phase.image}
                         alt=""
+                        loading="lazy"
+                        decoding="async"
                         width={phase.imageSize}
                         height={phase.imageSize}
                         className="max-w-none object-cover"
@@ -380,6 +382,8 @@ export default function BookingJourney() {
                       <img
                         src={phase.image}
                         alt=""
+                        loading="lazy"
+                        decoding="async"
                         className="max-w-none object-cover"
                         style={{ width: phase.mobileImageSize, height: phase.mobileImageSize }}
                       />

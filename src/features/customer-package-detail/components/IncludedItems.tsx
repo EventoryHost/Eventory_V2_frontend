@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Image from "next/image";
 import { OPEN_CUSTOMISE_EVENT } from "@/features/customer-help/helpContext";
 import { ChevronRight, XCircle } from "lucide-react";
 import type { IncludedItemEntry, IncludedItemLine } from "../types";
@@ -207,7 +208,7 @@ export default function IncludedItems({
                     aria-label={`View larger image of ${setup.title}`}
                     className="relative h-[178px] w-full shrink-0 overflow-hidden rounded-xl sm:w-[216px]"
                   >
-                    <img src={setup.image} alt={setup.title} className="block h-full w-full object-cover" />
+                    <Image src={setup.image} alt={setup.title} fill sizes="(min-width: 640px) 216px, 100vw" className="object-cover" />
                   </button>
                 ) : (
                   <div className="relative h-[178px] w-full shrink-0 overflow-hidden rounded-xl sm:w-[216px]">
@@ -385,9 +386,9 @@ export default function IncludedItems({
                       type="button"
                       onClick={() => setExpandedImageSetupId(setup.id)}
                       aria-label={`View larger image of ${setup.title}`}
-                      className="h-[74px] w-[95px] shrink-0 overflow-hidden rounded-xl"
+                      className="relative h-[74px] w-[95px] shrink-0 overflow-hidden rounded-xl"
                     >
-                      <img src={setup.image} alt={setup.title} className="block h-full w-full object-cover" />
+                      <Image src={setup.image} alt={setup.title} fill sizes="95px" className="object-cover" />
                     </button>
                   ) : (
                     <div className="relative h-[74px] w-[95px] shrink-0 overflow-hidden rounded-xl">

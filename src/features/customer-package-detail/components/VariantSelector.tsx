@@ -56,9 +56,15 @@ export default function VariantSelector({
               */}
               <div className="relative h-[159.61px] w-full shrink-0 overflow-hidden">
                 {variant.image ? (
-                  <img
+                  // Explicit width/height, NOT `fill` (see the note above about the
+                  // blank-space bug): still optimized and lazy-loaded by next/image,
+                  // instead of downloading the full-size CDN original (100-230 KiB).
+                  <Image
                     src={variant.image}
                     alt={variant.label}
+                    width={640}
+                    height={320}
+                    sizes="(min-width: 768px) 320px, 100vw"
                     className="block h-full w-full object-cover"
                   />
                 ) : (
@@ -153,7 +159,14 @@ export default function VariantSelector({
               >
                 <div className="relative h-[88px] w-[140px] shrink-0 overflow-hidden bg-[#F4F4F5]">
                   {variant.image ? (
-                    <img src={variant.image} alt={variant.label} className="block h-full w-full object-cover" />
+                    <Image
+                      src={variant.image}
+                      alt={variant.label}
+                      width={280}
+                      height={176}
+                      sizes="140px"
+                      className="block h-full w-full object-cover"
+                    />
                   ) : (
                     <PlaceholderMedia seed={i} className="absolute inset-0" />
                   )}

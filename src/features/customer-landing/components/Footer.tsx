@@ -82,6 +82,11 @@ export default function Footer() {
                 <Link
                   key={link.label}
                   href={link.href}
+                  // Performance: don't prefetch footer pages. Prefetching /about-us
+                  // made every page quietly download its ~5 MB of images (the hero
+                  // photo is preloaded) right as the footer scrolled into view,
+                  // competing with the page's own LCP image.
+                  prefetch={false}
                   className="font-figtree text-[14px] leading-[20px] font-medium text-[#030303] transition-colors hover:text-brand-primary"
                 >
                   {link.label}
@@ -163,6 +168,7 @@ export default function Footer() {
             <Link
               key={link.label}
               href={link.href}
+              prefetch={false}
               className="text-[#030303] transition-colors hover:text-brand-primary"
             >
               {link.label}
