@@ -55,12 +55,12 @@ export default function ColourSelectDropdown({
   return (
     <div ref={containerRef} className="relative w-full">
       {label && (
-        <div className="mb-1.5 flex flex-wrap items-center gap-1.5">
-          <span className="font-figtree text-[12px] leading-[18px] font-medium tracking-[0.02em] text-[#71717B] uppercase">
+        <div className="mb-1.5 flex flex-wrap items-center gap-1.5 max-md:mb-0 max-md:pt-5 max-md:pb-2">
+          <span className="font-figtree text-[12px] leading-[18px] font-medium tracking-[0.02em] text-[#71717B] uppercase max-md:text-[11px] max-md:leading-4 max-md:tracking-normal">
             {label}
           </span>
           {helperText && (
-            <span className="font-figtree text-[12px] leading-[18px] font-normal normal-case text-[#9F9FA9]">
+            <span className="font-figtree text-[12px] leading-[18px] font-normal normal-case text-[#9F9FA9] max-md:text-[11px] max-md:leading-4">
               · {helperText}
             </span>
           )}
@@ -71,10 +71,10 @@ export default function ColourSelectDropdown({
         onClick={() => setIsOpen((open) => !open)}
         aria-haspopup="listbox"
         aria-expanded={isOpen}
-        className="flex w-full items-center gap-4 rounded-xl border border-[#E4E4E7] bg-white px-3.5 py-3 text-left transition hover:border-black/30"
+        className="flex w-full items-center gap-4 rounded-xl border border-[#E4E4E7] bg-white px-3.5 py-3 text-left transition hover:border-black/30 max-md:p-3.5"
       >
         <span
-          className={`flex-1 truncate font-figtree text-[14px] leading-[20px] ${
+          className={`flex-1 truncate font-figtree text-[14px] leading-[20px] max-md:text-[16px] max-md:leading-6 ${
             selected.length > 0 ? "font-medium text-[#030303]" : "text-[#9F9FA9]"
           }`}
         >
@@ -113,12 +113,15 @@ export default function ColourSelectDropdown({
             {selected.map((colour) => (
               <span
                 key={colour.id}
-                className="flex h-8 items-center gap-1 rounded-full border border-brand-primary py-2 pr-3 pl-3.5 font-figtree text-[12px] font-medium text-[#030303]"
+                className="flex h-8 items-center gap-1 rounded-full border border-brand-primary py-2 pr-3 pl-3.5 font-figtree text-[12px] font-medium text-[#030303] max-md:h-auto max-md:gap-1.5 max-md:px-2.5 max-md:py-1.5 max-md:text-[14px] max-md:leading-5"
               >
                 <span className="h-3.5 w-3.5 shrink-0 rounded-full" style={swatchStyle(colour.swatch)} />
                 {colour.label}
                 <button type="button" onClick={() => onToggle(colour.id)} aria-label={`Remove ${colour.label}`}>
-                  <X className="h-4 w-4 text-[#030303]" />
+                  <X className="h-4 w-4 text-[#030303] max-md:hidden" />
+                {/* Phone: the close-circle icon from the design (Figma 3868:27083). */}
+                {/* eslint-disable-next-line @next/next/no-img-element -- static local icon */}
+                <img src="/images/customer/package-detail/customize-m-close-circle.svg" alt="" width={16} height={16} className="md:hidden" />
                 </button>
               </span>
             ))}

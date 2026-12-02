@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { PlusCircle, XCircle } from "lucide-react";
+import { XCircle } from "lucide-react";
 import type { CustomizeRequest, IncludedItemEntry, IncludedItemLine } from "../types";
 import { formatPrice } from "../utils/formatPrice";
 import { useScrollingFlag } from "../hooks/useScrollingFlag";
@@ -48,7 +48,10 @@ function ItemDetailCard({
           <span className="shrink-0 font-figtree text-[16px] leading-6 font-semibold text-[#030303]">{formatPrice(item.price)}</span>
         )}
       </div>
-      <div className="flex flex-wrap gap-x-10 gap-y-3 md:gap-x-[120px]">
+      {/* Figma 3641:83331: the facts row, the description and the colours sit 6px apart
+          (tighter than the 12px between the title and the facts above). */}
+      <div className="flex flex-col gap-1.5">
+      <div className="flex min-h-[42px] flex-wrap items-center gap-x-10 gap-y-3 md:gap-x-[120px]">
         {item.category && <Stat label="Item Type" value={item.category} />}
         {item.typeLabel && displayType && <Stat label={item.typeLabel} value={displayType} />}
         {/* Volume (Low/Medium/High density — e.g. flowers) replaces the
@@ -87,17 +90,20 @@ function ItemDetailCard({
                   aria-checked={selected}
                   disabled={item.removalRequested || single}
                   onClick={() => onSelectColour(colour.id)}
-                  className={`flex items-center gap-1 rounded-xl bg-white px-2 py-1.5 font-figtree text-[14px] leading-[17px] text-[#030303] transition disabled:cursor-default ${
+                  className={`flex items-center gap-[4.2px] rounded-xl bg-white px-2 py-1.5 font-figtree text-[14px] leading-[16.8px] text-[#030303] transition disabled:cursor-default ${
                     selected
                       ? "border-[1.5px] border-[#B91D34]"
-                      : "border border-[#D5DAE2] hover:border-[#A1A1AA] disabled:opacity-50"
+                      : "border-[0.7px] border-[#D5DAE2] hover:border-[#A1A1AA] disabled:opacity-50"
                   }`}
                 >
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center">
-                    <span
-                      className="h-[22px] w-[22px] rounded-full ring-2 ring-white ring-offset-1 ring-offset-black/10"
-                      style={{ backgroundColor: colour.swatch }}
-                    />
+                  {/* Swatch (Figma 3641:83363): a 28px badge with a 1.4px ring — brand
+                      red when picked, light grey otherwise — around a 22.4px colour disc. */}
+                  <span
+                    className={`flex size-7 shrink-0 items-center justify-center rounded-full border-[1.4px] ${
+                      selected ? "border-[#B91D34]" : "border-[#E4E4E7]"
+                    }`}
+                  >
+                    <span className="size-[22.4px] rounded-full" style={{ backgroundColor: colour.swatch }} />
                   </span>
                   {colour.label}
                 </button>
@@ -106,6 +112,7 @@ function ItemDetailCard({
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 }
@@ -203,16 +210,19 @@ export default function SetupDetailPanel({
           </div>
         )}
 
-        <div className="my-6 border-t border-dashed border-black/15" />
-
+        {/* Items Details (Figma 3641:83331): header + "Customize items", a dashed rule,
+            then the item cards — 24px between each. */}
+        <div className="mt-6 flex flex-col gap-6">
         <div className="flex items-center justify-between gap-3">
-          <h3 className="font-figtree text-[16px] leading-6 text-[#3F3F47]">Items Details</h3>
+          <h3 className="font-figtree text-[16px] leading-6 font-semibold text-[#3F3F47]">Items Details</h3>
           <button
             type="button"
             onClick={onCustomize}
-            className="flex shrink-0 items-center gap-1.5 rounded-full border border-black/15 px-4 py-2 font-figtree text-[13px] font-semibold text-brand-950 transition hover:border-black/30"
+            className="flex shrink-0 items-center gap-1 rounded-xl border border-[#E1DCD2] bg-white px-[13px] py-[9px] font-figtree text-[14px] leading-5 font-medium text-[#030303] transition hover:bg-[#FAFAFA]"
           >
-            <PlusCircle className="h-4 w-4" /> Customize items
+            {/* eslint-disable-next-line @next/next/no-img-element -- static local icon */}
+            <img src="/images/customer/package-detail/customize-add.svg" alt="" width={16} height={16} className="shrink-0" />
+            Customize items
             {requests.length > 0 && (
               <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700">
                 {requests.length}
@@ -221,7 +231,16 @@ export default function SetupDetailPanel({
           </button>
         </div>
 
-        <div className="mt-4 space-y-3">
+        {/* The 1px dashed rule from the design (4px dashes, 4px gaps, #D5DAE2). */}
+        <div
+          aria-hidden="true"
+          className="h-px w-full"
+          style={{
+            backgroundImage: "repeating-linear-gradient(to right, #D5DAE2 0 2px, transparent 2px 6px, #D5DAE2 6px 8px)",
+          }}
+        />
+
+        <div className="flex flex-col gap-6">
           {/* Items added via "Add an item" in the customize modal are NOT
               part of the vendor's real setup — showing them here (even with
               a "New" badge) duplicated them against their own entry in
@@ -237,6 +256,7 @@ export default function SetupDetailPanel({
                 onSelectColour={(colourId) => onSelectVendorColour(item.id, colourId)}
               />
             ))}
+        </div>
         </div>
 
         <YourRequestsPanel requests={requests} onDismiss={onDismissRequest} />

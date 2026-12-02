@@ -31,7 +31,7 @@ export default function TypeSelectDropdown({
 
   return (
     <div ref={containerRef} className="relative w-full">
-      <div className="mb-1.5 font-figtree text-[12px] leading-[18px] font-medium tracking-[0.02em] text-[#71717B] uppercase">
+      <div className="mb-1.5 font-figtree text-[12px] leading-[18px] font-medium tracking-[0.02em] text-[#71717B] uppercase max-md:mb-0 max-md:pt-5 max-md:pb-2 max-md:text-[11px] max-md:leading-4 max-md:tracking-normal">
         {label}
       </div>
       <button
@@ -39,10 +39,12 @@ export default function TypeSelectDropdown({
         onClick={() => setIsOpen((open) => !open)}
         aria-haspopup="listbox"
         aria-expanded={isOpen}
-        className="flex w-full items-center gap-4 rounded-xl border border-[#E4E4E7] bg-white px-3.5 py-3 text-left transition hover:border-black/30"
+        className={`flex w-full items-center gap-4 rounded-xl border bg-white px-3.5 py-3 text-left transition hover:border-black/30 max-md:p-3.5 ${
+          value ? "border-[#E4E4E7] max-md:border-[#030303]" : "border-[#E4E4E7]"
+        }`}
       >
         <span
-          className={`flex-1 truncate font-figtree text-[14px] leading-[20px] ${
+          className={`flex-1 truncate font-figtree text-[14px] leading-[20px] max-md:text-[16px] max-md:leading-6 ${
             value ? "font-medium text-[#030303]" : "text-[#9F9FA9]"
           }`}
         >

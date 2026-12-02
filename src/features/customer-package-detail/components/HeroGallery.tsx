@@ -39,6 +39,7 @@ export default function HeroGallery({
               alt={active.alt}
               fill
               priority
+              fetchPriority="high"
               sizes="66vw"
               className="object-cover"
               onError={() => markFailed(active.id)}
@@ -105,6 +106,7 @@ export default function HeroGallery({
               alt={active.alt}
               fill
               priority
+              fetchPriority="high"
               sizes="100vw"
               className="object-cover"
               onError={() => markFailed(active.id)}
