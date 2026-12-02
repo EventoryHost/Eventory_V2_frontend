@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { getCart, type RawCartItem } from "@/lib/customerCartApi";
 import { recordView } from "@/lib/recentlyViewed";
 import { trackViewItem } from "@/lib/analytics";
+import { recordViewedPackage } from "@/lib/customerViewedApi";
 import { setHelpPageContext } from "@/features/customer-help/helpContext";
 import type { PackageDetail, SelectedAddon } from "../types";
 import { useCustomizeWorkshop } from "../hooks/useCustomizeWorkshop";
@@ -16,6 +17,7 @@ import VariantSelector from "./VariantSelector";
 import AboutPackage from "./AboutPackage";
 import IncludedItems from "./IncludedItems";
 import VendorRequirements from "./VendorRequirements";
+import BookingJourney from "./BookingJourney";
 import AddonsCarousel from "./AddonsCarousel";
 import PaymentProtection from "./PaymentProtection";
 import PoliciesSection from "./PoliciesSection";
@@ -74,8 +76,8 @@ export default function PackageDetailPage({
    * getPackageDetail(packageId) for THAT package and remounts this component
    * (see src/app/(customer)/packages/[packageId]/page.tsx's `key={packageId}`),
    * so the whole page's content now actually reflects the chosen variant,
-   * not just its price. `selectedVariantId` is still set immediately too,
-   * so the booking card/price update without waiting on navigation.
+   * not just its price. Nothing switches early: the price and booking card
+   * change together with the rest of the page (see selectedVariantId above).
    */
   //
   // While the switch is in flight (useTransition keeps isPending true until
@@ -180,6 +182,14 @@ export default function PackageDetailPage({
 
   // getPackageDetail guarantees the opened package is in data.variants.
   const selectedVariant = data.variants.find((variant) => variant.id === selectedVariantId);
+
+  // Account-level view for logged-in customers (server-side ViewedItem),
+  // which personalized suggestions are built from. Once per package page —
+  // not per variant switch; the backend groups variants anyway and counts
+  // repeat opens within 30 minutes as one visit.
+  useEffect(() => {
+    recordViewedPackage(data.id);
+  }, [data.id]);
 
   // Feeds the account dashboard's "Recently Viewed" list and "Viewed Items"
   // count. There's no backend endpoint for this, so it's stored per-browser
@@ -348,6 +358,7 @@ export default function PackageDetailPage({
             facts={data.instructionFacts}
             packageTitle={data.title}
           />
+          <BookingJourney />
           <PaymentProtection protection={data.paymentProtection} />
           <PoliciesSection
             eventDateIso={bookingForm.validEventDate}
@@ -404,6 +415,7 @@ export default function PackageDetailPage({
           addonsTotal={addonsTotal}
           requiresGuestCount={data.requiresGuestCount}
           editItemId={editCartItem?._id}
+          categoryLabel={data.categoryLabel}
         />
       </div>
     </main>

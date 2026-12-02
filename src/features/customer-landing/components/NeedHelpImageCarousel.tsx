@@ -34,6 +34,9 @@ export default function NeedHelpImageCarousel({
           src={src}
           alt=""
           fill
+          // The slot is ~330px wide on phones and ≤ 820px wide on desktop; without
+          // this Next assumes 100vw and serves a far larger file than is shown.
+          sizes="(min-width: 1024px) 820px, 100vw"
           className={`object-cover transition-opacity duration-1000 ${
             mirrored ? "scale-x-[-1]" : ""
           } ${i === activeIndex ? "opacity-100" : "opacity-0"}`}
