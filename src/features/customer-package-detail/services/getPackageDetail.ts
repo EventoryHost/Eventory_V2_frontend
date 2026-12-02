@@ -25,7 +25,8 @@ import {
   type RawDjItem,
   type RawMakeupItem,
 } from "@/lib/customerPackageDetailApi";
-import { VOLUME_OPTIONS, getWorkshopCategoryForItemType } from "../data/workshopCategories";
+import { COLOUR_PALETTE, VOLUME_OPTIONS, getWorkshopCategoryForItemType } from "../data/workshopCategories";
+import { EXTENDED_COLOUR_PALETTE } from "../data/extendedColorPalette";
 import type { RawVendorPublic } from "@/lib/customerDiscoveryApi";
 import { VENDOR_TYPE_TO_CATEGORY } from "@/lib/vendorType";
 import { CATEGORY_META } from "@/lib/categoryMeta";
@@ -341,15 +342,44 @@ const COLOUR_SWATCH_MAP: Record<string, string> = {
   turquoise: "#30D5C8",
   magenta: "#D6249F",
   marigold: "#F0A500",
+  saffron: "#FF9933",
   multicolour: "#9AA0A6",
   multicolor: "#9AA0A6",
 };
+
+// The big reference palette (Pastel Blue, Baby Blue, Saffron...) by name slug, so a
+// vendor colour that isn't in the short map above still gets its real hex instead
+// of the neutral grey. Built once.
+// Also covers the "Add an item" palette, which has names the reference sheet lacks
+// (Emerald, ...). Keyed by label because its ids are not always the name ("red-1").
+// The reference palette is spread last, so it wins where both have a name.
+const EXTENDED_SWATCH_BY_SLUG: Record<string, string> = Object.fromEntries([
+  ...COLOUR_PALETTE.filter((colour) => colour.swatch.startsWith("#")).map(
+    (colour) => [slugifyColourName(colour.label), colour.swatch] as const,
+  ),
+  ...EXTENDED_COLOUR_PALETTE.flatMap((category) => category.colours.map((colour) => [colour.id, colour.swatch] as const)),
+]);
+
+// Best-effort dot for a vendor-chosen colour NAME: the short map, then the full
+// palette, then the colour word inside the name ("Dark Teal" -> teal, "Saffron
+// (Diwali)" -> saffron). Anything still unknown keeps the neutral grey.
+function swatchForColourName(name: string): string {
+  const slug = slugifyColourName(name);
+  const direct = COLOUR_SWATCH_MAP[slug] ?? EXTENDED_SWATCH_BY_SLUG[slug];
+  if (direct) return direct;
+  const words = slug.split("-").filter(Boolean).reverse();
+  for (const word of words) {
+    const hit = COLOUR_SWATCH_MAP[word] ?? EXTENDED_SWATCH_BY_SLUG[word];
+    if (hit) return hit;
+  }
+  return "#D0D0D0";
+}
 
 function mapColourOptions(names: string[]): ColourOption[] {
   return names.filter((name) => !!name && name.trim().length > 0).map((name) => ({
     id: slugifyColourName(name),
     label: name,
-    swatch: COLOUR_SWATCH_MAP[slugifyColourName(name)] ?? "#D0D0D0",
+    swatch: swatchForColourName(name),
   }));
 }
 
