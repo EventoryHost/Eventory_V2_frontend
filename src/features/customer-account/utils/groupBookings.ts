@@ -60,7 +60,7 @@ export function groupBookingsByEvent(bookings: RawBookingListItem[]): BookingOrd
       packageCount: sorted.length,
       reference: first.bookingId,
       image: sorted.find((row) => row.packageSnapshot?.image)?.packageSnapshot?.image,
-      orderTotal: sorted.reduce((sum, row) => sum + (row.totalAmount || 0), 0),
+      orderTotal: sorted.reduce((sum, row) => sum + (row.grandTotal ?? row.totalAmount ?? 0), 0),
       tokenPaid: sorted.reduce((sum, row) => sum + (row.totalReceived || 0), 0),
       bookedOn: sorted.reduce(
         (earliest, row) => (new Date(row.createdAt) < new Date(earliest) ? row.createdAt : earliest),

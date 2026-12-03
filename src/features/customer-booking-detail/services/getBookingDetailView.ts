@@ -307,9 +307,11 @@ export async function getBookingDetailView(bookingId: string): Promise<BookingDe
   // The focal booking is always part of its own group, even if the list
   // request failed or paged past it.
   if (!group.some((row) => row.bookingId === booking.bookingId)) {
+    const grandTotal = (booking.totalAmount || 0) + ((booking as { convenienceFee?: number | null }).convenienceFee || 0);
     group.unshift({
       ...(booking as unknown as RawBookingListItem),
-      amountDue: Math.max(0, (booking.totalAmount || 0) - (booking.totalReceived || 0)),
+      grandTotal,
+      amountDue: Math.max(0, grandTotal - (booking.totalReceived || 0)),
     });
   }
 
@@ -347,11 +349,9 @@ export async function getBookingDetailView(bookingId: string): Promise<BookingDe
     location: booking.location ?? undefined,
     bookedOn,
 
-    // Totals span the event, not just the booking that was opened. The focal
-    // booking's own grandTotal (which adds its convenience fee) is only
-    // available for that one row, so the group is summed from the list's
-    // per-row figures to keep one consistent basis.
-    orderTotal: group.reduce((sum, row) => sum + (row.totalAmount || 0), 0),
+    // Totals span the event, not just the booking that was opened, so they are
+    // summed from the list's per-row figures (service fee included).
+    orderTotal: group.reduce((sum, row) => sum + (row.grandTotal ?? row.totalAmount ?? 0), 0),
     tokenPaid: group.reduce((sum, row) => sum + (row.totalReceived || 0), 0),
     remaining: group.reduce((sum, row) => sum + (row.amountDue || 0), 0),
 

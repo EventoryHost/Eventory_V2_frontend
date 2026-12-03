@@ -10,7 +10,7 @@ import { clearCheckoutSessionId, getCheckoutSessionId, setCheckoutSessionId } fr
 import { getMetaBrowserIds } from "@/lib/analytics";
 import { getVendorPublic, type RawVendorPublicMinimal } from "@/lib/vendorPublicApi";
 import type { RawCartQuoteLine } from "@/lib/customerCartApi";
-import { buildConvenienceFeeRow } from "@/lib/convenienceFee";
+import { buildConvenienceFeeRow, packagePriceWithFee } from "@/lib/convenienceFee";
 import { formatPrice } from "@/features/customer-cart/utils/currency";
 import {
   formatDayMonth,
@@ -112,7 +112,7 @@ function mapLine(
     eventType: deriveEventType(line.specialRequest),
     cancellationNote,
     cancellationTierStatus,
-    price: formatPrice(line.packageSnapshot.price ?? quoteLine?.currentPrice ?? 0),
+    price: formatPrice(packagePriceWithFee(quoteLine) ?? line.packageSnapshot.price ?? quoteLine?.currentPrice ?? 0),
     packageStillAvailable: stillAvailable,
     isBookable,
     priceChanged: quoteLine?.priceChanged ?? false,
@@ -282,7 +282,7 @@ export async function getBookingSummaryData(): Promise<BookingSummaryData> {
       // (id-matching miss, or the session's lockedQuote just not covering
       // it), and silently defaulting to 0 there made the whole vendor
       // subtotal wrong/short instead of just that one line.
-      if (quoteLine?.lineTotalInclGst != null) return sum + quoteLine.lineTotalInclGst;
+      if (quoteLine?.lineTotalInclGst != null) return sum + quoteLine.lineTotalInclGst + (quoteLine.convenienceFee ?? 0);
       if (quoteLine?.lineSubtotal != null) return sum + quoteLine.lineSubtotal;
       const addonsTotal = line.selectedAddOns.reduce((s, addon) => s + (addon.price ?? 0) * (addon.quantity ?? 1), 0);
       return sum + (line.packageSnapshot.price ?? quoteLine?.currentPrice ?? 0) + addonsTotal;

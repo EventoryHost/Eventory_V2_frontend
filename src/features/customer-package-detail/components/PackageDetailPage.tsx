@@ -219,7 +219,7 @@ export default function PackageDetailPage({
   // base price (step3_policiesAndCharges.teamAndEquipment) — included in the
   // subtotal. Overtime is a rate disclosure only (only charged if the event
   // actually runs over), so it's surfaced separately, not added here.
-  const packageTotal = (selectedVariant?.price ?? 0) + data.pricing.teamAndEquipmentCharge + addonsTotal;
+  const packageTotal = (selectedVariant?.price ?? 0) + addonsTotal;
 
   // Lifted here (rather than inside StickyBookingCard, as it used to be) so
   // the exact same booking state can also drive the mobile sticky bar/sheet
