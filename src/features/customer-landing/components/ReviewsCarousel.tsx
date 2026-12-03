@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
-import ReviewCard, { type ReviewCardProps } from "./ReviewCard";
+import ReviewCard, { initialsOf, type ReviewCardProps } from "./ReviewCard";
 import { STATIC_REVIEWS } from "../data/staticReviews";
 
 const AVATAR_COLORS = ["#0EA5E9", "#FBBF24", "#14B8A6", "#F0596F", "#8B5CF6"];
@@ -15,6 +15,50 @@ const REVIEWS: ReviewCardProps[] = STATIC_REVIEWS.map((review, i) => ({
   name: review.name,
   avatarBg: AVATAR_COLORS[i % AVATAR_COLORS.length],
 }));
+
+/** Phones: a plain swipe row of cards (Figma 3890:48276). */
+function ReviewsMobile() {
+  return (
+    <section className="mt-16 w-full md:hidden">
+      <div className="px-4">
+        <p className="font-figtree text-[12px] leading-[18px] font-semibold tracking-[0.5px] text-[#D92640] uppercase">
+          Why choose eventory
+        </p>
+        <h2 className="mt-2 font-figtree text-[24px] leading-8 font-semibold text-[#030303]">Real events. Real people.</h2>
+      </div>
+
+      <ul
+        aria-label="Customer reviews"
+        className="mt-6 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        {REVIEWS.map((review) => (
+          <li
+            key={review.name}
+            className="flex w-[300px] max-w-[85vw] shrink-0 snap-start flex-col gap-5 rounded-3xl border border-[#FFEDEF] bg-[linear-gradient(150.7deg,#FFF5F6_1%,#FFEBED_99%)] p-6"
+          >
+            <div role="img" aria-label={`${review.rating} out of 5 stars`} className="flex gap-2">
+              {Array.from({ length: 5 }, (_, i) => (
+                // eslint-disable-next-line @next/next/no-img-element -- static local SVG
+                <img key={i} src="/images/customer/review-star.svg" alt="" width={20} height={20} className={i < review.rating ? "" : "opacity-20"} />
+              ))}
+            </div>
+            <p className="flex-1 font-figtree text-[16px] leading-6 font-medium text-[#49040E]">{review.quote}</p>
+            <div className="flex items-center gap-4">
+              <span
+                aria-hidden
+                className="flex size-11 shrink-0 items-center justify-center rounded-full font-figtree text-[16px] font-bold text-white"
+                style={{ backgroundColor: review.avatarBg }}
+              >
+                {initialsOf(review.name)}
+              </span>
+              <p className="font-figtree text-[16px] leading-5 font-semibold tracking-[-0.16px] text-black">{review.name}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
 
 /*
  * Scroll-stack. Cards wait in a row on the right; moving forward flies the
@@ -212,7 +256,9 @@ export default function ReviewsCarousel() {
   const goNext = () => setTarget(Math.floor(state.current.target + 0.02) + 1, true);
 
   return (
-    <section className="mx-auto mt-16 w-full max-w-[1440px] px-4 sm:px-6 lg:px-16">
+    <>
+    <ReviewsMobile />
+    <section className="mx-auto mt-16 hidden w-full max-w-[1440px] px-4 sm:px-6 md:block lg:px-16">
       <div className="flex items-start justify-between gap-4">
         <div>
           <span className="font-figtree text-[13px] font-bold uppercase tracking-wider text-[#F0596F]">
@@ -282,5 +328,6 @@ export default function ReviewsCarousel() {
         ))}
       </div>
     </section>
+    </>
   );
 }

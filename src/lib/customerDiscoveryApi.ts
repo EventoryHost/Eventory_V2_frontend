@@ -285,6 +285,11 @@ export async function getPopularPackages(params: { limit?: number } = {}) {
   return apiFetch<PopularPackagesResponse>(`/customer/packages/popular${toQueryString(params)}`, { auth: false });
 }
 
+/** Two packages for the most-booked event type, two for the next, and so on. */
+export async function getTopEventTypePackages(params: { limit?: number; perType?: number } = {}) {
+  return apiFetch<PopularPackagesResponse>(`/customer/packages/top-event-types${toQueryString(params)}`, { auth: false });
+}
+
 /** step3_policiesAndCharges.packagePricing.price is the authoritative "starting price" — the same field the backend itself filters/sorts/facets on. */
 export function getPackageStartingPrice(pkg: RawPackage): number {
   return pkg.step3_policiesAndCharges?.packagePricing?.price ?? 0;
