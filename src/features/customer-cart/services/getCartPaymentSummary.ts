@@ -48,12 +48,10 @@ export function buildCartPaymentSummary(quote: RawCartQuote | null, vendors: Car
 
   const rows: BookingLineRow[] = [];
   if (quote) {
-    rows.push({ label: "Total booking amount", value: formatPrice(quote.subtotal) });
-    // "Service & security fee" (the convenience fee) is deliberately NOT
-    // shown here — PM wants it surfaced only on the booking summary/review
-    // page, not the cart page's right-side panel. grandTotal below still
-    // includes it (quote.grandTotal is computed server-side with the fee
-    // baked in) — only the line item is hidden here, the total is unchanged.
+    // The service fee is part of this figure: it has no line of its own here.
+    rows.push({ label: "Total booking amount", value: formatPrice(quote.subtotal + quote.convenienceFee) });
+    // "Service & security fee" gets its own line only on the booking
+    // summary/review page, not in the cart panel (PM).
     if (quote.discount) {
       rows.push({ label: "Discount", value: `-${formatPrice(quote.discount)}` });
     }

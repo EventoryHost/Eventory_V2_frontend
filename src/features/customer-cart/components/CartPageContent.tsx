@@ -16,6 +16,7 @@ import {
   type RawCartQuote,
 } from "@/lib/customerCartApi";
 import { ApiError } from "@/lib/apiClient";
+import { packagePriceWithFee } from "@/lib/convenienceFee";
 import type { AppliedCoupon, CartPageData, CartVendor, RecommendedAddon } from "../types";
 import { getCartPageData, mapCartPayload, type VendorCardMeta } from "../services/getCartPageData";
 import { buildCartPaymentSummary } from "../services/getCartPaymentSummary";
@@ -159,13 +160,9 @@ export default function CartPageContent() {
   }, [isHydrated, isLoggedIn]);
 
   // Re-fetched whenever the cart itself changes (data) so the token
-  // amount/rows stay in sync with every add/remove/quantity/coupon change —
-  // logged-out visitors never fetch this at all.
+  // amount/rows stay in sync with every add/remove/quantity/coupon change.
+  // Guests are quoted too, so their cart matches the package page.
   useEffect(() => {
-    if (!isLoggedIn) {
-      setCartQuote(null);
-      return;
-    }
     let cancelled = false;
     getCartQuote()
       .then((response) => {
@@ -511,10 +508,12 @@ export default function CartPageContent() {
             </div>
           )}
 
-          {vendors.map((item) => (
+          {vendors.map((item) => {
+            const price = packagePriceWithFee(cartQuote?.lines.find((line) => line.lineId === item.id));
+            return (
             <CartItemRow
               key={item.id}
-              item={item}
+              item={price == null ? item : { ...item, package: { ...item.package, price } }}
               recommendedAddons={recommendedAddons.filter((a) => a.itemId === item.id)}
               onToggleSelected={handleToggleSelected}
               onRemove={handleRemove}
@@ -525,7 +524,8 @@ export default function CartPageContent() {
               onRemoveAddon={handleRemoveAddon}
               onAddRecommendedAddon={handleAddRecommendedAddon}
             />
-          ))}
+            );
+          })}
 
           {vendors.length === 0 && (
             <div className="rounded-3xl border border-neutral-subtle bg-white p-10 text-center">
@@ -586,9 +586,9 @@ export default function CartPageContent() {
             <PaymentSummary
               vendorCount={data?.vendorCount ?? 0}
               itemCount={data?.itemCount ?? 0}
-              subtotal={data?.subtotal ?? 0}
+              subtotal={cartQuote ? cartQuote.subtotal + cartQuote.convenienceFee : (data?.subtotal ?? 0)}
               discount={data?.discount ?? 0}
-              total={data?.total ?? 0}
+              total={cartQuote?.grandTotal ?? data?.total ?? 0}
               couponCode={couponCode}
               onCouponCodeChange={setCouponCode}
               onApplyCoupon={handleApplyCoupon}
@@ -613,7 +613,7 @@ export default function CartPageContent() {
         <div className="fixed inset-x-3 bottom-3 z-40 flex items-center gap-3 rounded-3xl border border-[#F4F4F5] bg-white py-3 pr-3 pl-4 shadow-[0_8px_14px_rgba(3,3,3,0.14)] md:hidden">
           <div className="flex min-w-0 flex-1 flex-col gap-0.5">
             <span className="font-figtree text-[20px] leading-7 font-bold text-[#030303]">
-              {isLoggedIn ? cartPaymentSummary.grandTotal : formatPrice(data?.total ?? 0)}
+              {isLoggedIn ? cartPaymentSummary.grandTotal : formatPrice(cartQuote?.grandTotal ?? data?.total ?? 0)}
             </span>
             <button
               type="button"

@@ -391,6 +391,8 @@ export interface RawBookingListItem {
   paymentType: RawBooking["paymentType"];
   status: RawBooking["status"];
   totalAmount: number;
+  /** totalAmount + service fee — the figure the customer was quoted. */
+  grandTotal?: number;
   totalReceived: number;
   amountDue: number;
   createdAt: string;

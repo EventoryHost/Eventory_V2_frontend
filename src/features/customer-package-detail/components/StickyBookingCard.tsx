@@ -91,7 +91,7 @@ export default function StickyBookingCard({
     cancellationTiers,
     estimatedTotal,
     convenienceFee,
-    conveniencePreview,
+    feeIncluded,
     detailsComplete,
     locationNotServiceable,
     requestAddToCart,
@@ -119,7 +119,8 @@ export default function StickyBookingCard({
           <div className="flex items-center justify-between gap-3">
             <button type="button" onClick={() => setIsBreakdownOpen(true)} className="text-left">
               <h2 className="font-figtree text-[24px] leading-[33.6px] font-semibold text-[#222] underline decoration-[#ddd]">
-                from {formatPrice(estimatedTotal)}
+                {feeIncluded ? "" : "from "}
+                {formatPrice(estimatedTotal)}
               </h2>
             </button>
             {liveTokenAmount > 0 && (
@@ -333,7 +334,7 @@ export default function StickyBookingCard({
         gstPercent={gstPercent}
         gstAmount={gstAmount}
         convenienceFee={convenienceFee}
-        convenienceFeePending={Boolean(validEventDate && conveniencePreview && !conveniencePreview.configured)}
+        convenienceFeePending={!feeIncluded}
         estimatedTotal={estimatedTotal}
         eventDateIso={validEventDate}
         onViewCancellationPolicy={() => {

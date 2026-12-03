@@ -269,7 +269,7 @@ export default function PriceBreakdownDialog({
                 {convenienceFeePending && (
                   <div className="flex items-end gap-4 text-[#71717B]">
                     <p className="min-w-0 flex-1">Service &amp; security fee</p>
-                    <p className="text-right">Calculated once you set your event date</p>
+                    <p className="text-right">Added once your event details are filled in</p>
                   </div>
                 )}
               </div>

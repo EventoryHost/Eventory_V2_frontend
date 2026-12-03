@@ -254,6 +254,9 @@ export interface RawPdpConvenienceFee {
   fee: number;
   configured: boolean;
   reason?: string | null;
+  /** Total and token exactly as the cart will show them (same backend quote). */
+  displayPrice?: number;
+  tokenAmount?: number | null;
 }
 
 export interface RawPdpPricingPreview {
