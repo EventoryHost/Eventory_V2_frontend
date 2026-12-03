@@ -1,7 +1,7 @@
 import { apiFetch } from "./apiClient";
 import { apiUrl } from "./api";
 import { getAccessToken } from "./customerSession";
-import type { RawConvenienceFeeBreakdown, RawCustomizeRequest as CartCustomizeRequest } from "./customerCartApi";
+import type { RawCustomizeRequest as CartCustomizeRequest } from "./customerCartApi";
 
 // Raw shapes returned by /api/customer/bookings/:bookingId (Eventory_V2_backend
 // customerBookingController.js's getBookingDetail) — the "My Bookings" /
@@ -291,7 +291,6 @@ export interface RawBookingDetailResponse {
     totalAmount: number;
     /** 2026-09-10: new — the platform fee for this booking (0 when not applicable). */
     convenienceFee?: number;
-    convenienceFeeBreakdown?: RawConvenienceFeeBreakdown | null;
     /** 2026-09-10: new — totalAmount + convenienceFee. amountDue is now measured against this. */
     grandTotal?: number;
     totalReceived: number;

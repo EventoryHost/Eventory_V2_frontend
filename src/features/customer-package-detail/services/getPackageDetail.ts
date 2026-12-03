@@ -34,6 +34,7 @@ import { formatHoursLabel, packageDurationsInHours } from "@/lib/formatHours";
 import { sanitizeCityName, getServiceAreaNames } from "@/lib/vendorLocation";
 import { VENDOR_CATEGORIES } from "@/features/customer-vendors/data/filterConfig";
 import { ApiError } from "@/lib/apiClient";
+import { roundUpToken } from "@/lib/tokenAmount";
 import { mockPackageDetail } from "../data/mockPackageDetailData";
 import { formatPrice } from "../utils/formatPrice";
 
@@ -173,14 +174,24 @@ function variantCardContentOf(pkg: RawFullPackage): { setupsCount: number; items
   }
 }
 
+function teamAndEquipmentOf(pkg: RawFullPackage): number {
+  return pkg.step3_policiesAndCharges?.teamAndEquipment?.price ?? 0;
+}
+
+function withTeamAndEquipment(price: number | undefined, pkg: RawFullPackage): number | undefined {
+  return price == null ? undefined : price + teamAndEquipmentOf(pkg);
+}
+
 function mapVariant(pkg: RawFullPackage, mostBookedVariantId?: string | null): PackageVariant {
   return {
     id: pkg._id,
     label: pkg.variantType || "Standard",
     image: pkg.step4_sampleMedia?.media?.[0]?.url,
     ...variantCardContentOf(pkg),
-    price: priceOf(pkg),
-    originalPrice: originalPriceOf(pkg),
+    // Includes the team & equipment charge — the same figure listing cards and
+    // the cart show for this variant.
+    price: priceOf(pkg) + teamAndEquipmentOf(pkg),
+    originalPrice: withTeamAndEquipment(originalPriceOf(pkg), pkg),
     badge: mostBookedVariantId && pkg._id === mostBookedVariantId ? "Most booked" : undefined,
   };
 }
@@ -846,7 +857,7 @@ function tokenAmountFor(pkg: RawFullPackage, price: number): number {
   const settings = pkg.bookingSettings;
   if (settings?.paymentType !== "Token" || !settings.token?.tokenType || settings.token.value == null) return 0;
   const { tokenType, value } = settings.token;
-  return tokenType === "Percentage" ? Math.round((price * value) / 100) : Math.min(value, price);
+  return roundUpToken(tokenType === "Percentage" ? (price * value) / 100 : value, price);
 }
 
 async function buildReviews(packageId: string): Promise<ReviewsSummary> {
@@ -948,7 +959,7 @@ export async function getPackageDetail(packageId: string): Promise<PackageDetail
   // priceOf(groupPkg) (that lighter endpoint carries no pricingPreview) —
   // patch just the current package's own card back to the authoritative
   // number so "Book & pay" and the variant card agree with each other too.
-  variants = variants.map((variant) => (variant.id === pkg._id ? { ...variant, price } : variant));
+  variants = variants.map((variant) => (variant.id === pkg._id ? { ...variant, price: price + teamAndEquipmentOf(pkg) } : variant));
   const slug = VENDOR_TYPE_TO_CATEGORY[pkg.vendorType] ?? "";
   const categoryMeta = CATEGORY_META[slug];
   const setups = pkg.step2_productsAndPricing?.setups ?? [];

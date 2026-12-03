@@ -1,6 +1,5 @@
 import { apiFetch } from "./apiClient";
 import type { RawVendorPublic, RawPackageMedia } from "./customerDiscoveryApi";
-import type { RawConvenienceFeeBreakdown } from "./customerCartApi";
 
 // Raw shapes returned by GET /api/customer/packages/:packageId and
 // GET /api/customer/packages/:packageId/reviews, verified against
@@ -255,7 +254,6 @@ export interface RawPdpConvenienceFee {
   fee: number;
   configured: boolean;
   reason?: string | null;
-  breakdown?: RawConvenienceFeeBreakdown | null;
 }
 
 export interface RawPdpPricingPreview {
@@ -299,6 +297,8 @@ export interface PackageDetailParams {
   date?: string;
   guests?: number;
   time?: string;
+  /** Rupee total of the picked add-ons, for the service-fee preview. */
+  extras?: number;
 }
 
 function toQueryString(params: object) {
@@ -324,10 +324,11 @@ export async function getPackageDetail(packageId: string, params: PackageDetailP
  */
 export async function getConvenienceFeePreview(
   packageId: string,
-  date: string
+  date: string,
+  extras = 0
 ): Promise<RawPdpConvenienceFee | null> {
   try {
-    const response = await getPackageDetail(packageId, { date });
+    const response = await getPackageDetail(packageId, { date, extras: extras > 0 ? extras : undefined });
     return response.pricingPreview.convenienceFee ?? null;
   } catch {
     return null;

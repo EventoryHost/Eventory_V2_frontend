@@ -12,6 +12,7 @@ import { toCustomizeRequestPayload } from "../utils/customizeRequestPayload";
 import { getCancellationTiers } from "../utils/cancellationPolicy";
 import { isSafeInternalPath } from "@/lib/isSafeInternalPath";
 import { trackAddToCart } from "@/lib/analytics";
+import { roundUpToken } from "@/lib/tokenAmount";
 import { useSelectedCity, setSelectedCity } from "@/features/customer-landing/hooks/useSelectedCity";
 
 import type { SlotsState } from "../components/EventTimingSlots";
@@ -171,15 +172,12 @@ export function useBookingForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editItemId, navbarCity]);
 
-  const gstAmount = Math.round((packageTotal * gstPercent) / 100);
+  // To the paisa, as the cart quote does, so both totals agree.
+  const gstAmount = Math.round(packageTotal * gstPercent) / 100;
   const tokenBase = packageTotal + gstAmount;
-  const liveTokenAmount =
-    tokenType === "Percentage" && tokenValue != null
-      ? Math.round((tokenBase * tokenValue) / 100)
-      : tokenType === "Fixed" && tokenValue != null
-        ? Math.min(tokenValue, tokenBase)
-        : tokenAmount;
   const validEventDate = eventDate && !isNaN(Date.parse(eventDate)) ? eventDate : null;
+  // The service fee depends on the line total, so add-ons are part of the preview.
+  const addonsTotal = selectedAddons.reduce((sum, addon) => sum + addon.price * addon.quantity, 0);
   const cancellationTiers = validEventDate ? getCancellationTiers(validEventDate) : null;
 
   useEffect(() => {
@@ -188,13 +186,17 @@ export function useBookingForm({
       return;
     }
     let cancelled = false;
-    getConvenienceFeePreview(packageId, validEventDate).then((preview) => {
-      if (!cancelled) setConveniencePreview(preview);
-    });
+    // Short delay so typing an add-on quantity doesn't fire a request per key.
+    const timer = setTimeout(() => {
+      getConvenienceFeePreview(packageId, validEventDate, addonsTotal).then((preview) => {
+        if (!cancelled) setConveniencePreview(preview);
+      });
+    }, 250);
     return () => {
       cancelled = true;
+      clearTimeout(timer);
     };
-  }, [packageId, validEventDate]);
+  }, [packageId, validEventDate, addonsTotal]);
 
   useEffect(() => {
     const trimmed = location.trim();
@@ -251,13 +253,17 @@ export function useBookingForm({
     };
   }, [packageId, validEventDate]);
 
-  const rawConvenienceFee =
-    conveniencePreview?.configured && validEventDate ? conveniencePreview.fee : 0;
-  const rawEstimatedTotal = packageTotal + gstAmount + rawConvenienceFee;
-  const estimatedTotal = rawEstimatedTotal > 0 ? Math.ceil(rawEstimatedTotal / 100) * 100 : 0;
-  const roundOffGap = estimatedTotal - rawEstimatedTotal;
-  const convenienceFee =
-    conveniencePreview?.configured && validEventDate ? rawConvenienceFee + roundOffGap : 0;
+  // No client-side rounding: the server already prices the total, and the cart
+  // shows exactly that.
+  const convenienceFee = conveniencePreview?.configured && validEventDate ? conveniencePreview.fee : 0;
+  const estimatedTotal = packageTotal + gstAmount + convenienceFee;
+  const rawTokenAmount =
+    tokenType === "Percentage" && tokenValue != null
+      ? (tokenBase * tokenValue) / 100
+      : tokenType === "Fixed" && tokenValue != null
+        ? Math.min(tokenValue, tokenBase)
+        : tokenAmount;
+  const liveTokenAmount = roundUpToken(rawTokenAmount, estimatedTotal);
   const parsedGuestCount = Number(guestCount);
   const validGuestCount = guestCount.trim() && Number.isFinite(parsedGuestCount) && parsedGuestCount > 0;
   const guestCountComplete = requiresGuestCount ? Boolean(validGuestCount) : true;

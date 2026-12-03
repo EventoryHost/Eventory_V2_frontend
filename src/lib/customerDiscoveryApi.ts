@@ -95,6 +95,8 @@ export interface RawPackage {
   };
   step3_policiesAndCharges: {
     packagePricing: { price: number; billingUnit?: string; noOfPeople?: string };
+    /** Flat team & equipment charge, always added on top of the base price. */
+    teamAndEquipment?: { price?: number; billingUnit?: string };
     gstInclusive?: boolean;
     gstRatePercent?: number;
     guestTiers?: { maxGuests: number; price: number }[];
@@ -290,9 +292,14 @@ export async function getTopEventTypePackages(params: { limit?: number; perType?
   return apiFetch<PopularPackagesResponse>(`/customer/packages/top-event-types${toQueryString(params)}`, { auth: false });
 }
 
-/** step3_policiesAndCharges.packagePricing.price is the authoritative "starting price" — the same field the backend itself filters/sorts/facets on. */
+/**
+ * The "starting price" shown on cards: the base price plus the always-charged
+ * team & equipment fee, so the package page and cart don't open higher than
+ * the card did. (The backend still filters and sorts on the base price.)
+ */
 export function getPackageStartingPrice(pkg: RawPackage): number {
-  return pkg.step3_policiesAndCharges?.packagePricing?.price ?? 0;
+  const base = pkg.step3_policiesAndCharges?.packagePricing?.price ?? 0;
+  return base > 0 ? base + (pkg.step3_policiesAndCharges?.teamAndEquipment?.price ?? 0) : 0;
 }
 
 export function getPackageImage(pkg: RawPackage): string | undefined {

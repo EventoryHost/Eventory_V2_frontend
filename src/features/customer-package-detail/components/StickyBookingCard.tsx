@@ -334,8 +334,6 @@ export default function StickyBookingCard({
         gstAmount={gstAmount}
         convenienceFee={convenienceFee}
         convenienceFeePending={Boolean(validEventDate && conveniencePreview && !conveniencePreview.configured)}
-        convenienceFeeReason={conveniencePreview?.reason ?? null}
-        convenienceFeeBreakdown={conveniencePreview?.breakdown ?? null}
         estimatedTotal={estimatedTotal}
         eventDateIso={validEventDate}
         onViewCancellationPolicy={() => {
