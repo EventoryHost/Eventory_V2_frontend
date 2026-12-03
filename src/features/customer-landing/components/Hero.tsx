@@ -12,6 +12,8 @@ import BrandsBar from "./BrandsBar";
 import ReviewsCarousel from "./ReviewsCarousel";
 import ReelsCarousel from "./ReelsCarousel";
 import BlogsSection from "./BlogsSection";
+import BlogsMobile from "./BlogsMobile";
+import ReadyToPlanMobile from "./ReadyToPlanMobile";
 import ReadyToPlanBanner from "./ReadyToPlanBanner";
 
 const Hero = () => {
@@ -64,8 +66,13 @@ const Hero = () => {
       <BrandsBar />
       <ReviewsCarousel />
       <ReelsCarousel />
-      <BlogsSection />
-      <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-16">
+      {/* Phones have their own blogs block and closing banner. */}
+      <BlogsMobile />
+      <div className="hidden md:block">
+        <BlogsSection />
+      </div>
+      <ReadyToPlanMobile href="/packages/browse" />
+      <div className="mx-auto hidden w-full max-w-[1440px] px-4 sm:px-6 md:block lg:px-16">
         <ReadyToPlanBanner primaryHref="/packages/browse" />
       </div>
     </section>
