@@ -11,6 +11,7 @@ import DJStep3PricingAndPolicies from './Step3PricingAndPolicies';
 import DJStep4SampleAndMedia from './Step4SampleAndMedia';
 import { AddonModal, Addon } from '../../components/AddonModal';
 import { GuestTier, PolicyFile, SampleMediaFile } from '../../shared/types';
+import { uploadAuthHeaders } from "@/lib/uploadAuth";
 
 const FLOW_CONFIG = {
     vendorName: 'DJ Artist',
@@ -607,7 +608,7 @@ export default function DJFlow({ onExitFlow }: Props) {
                                 const formData = new FormData();
                                 formData.append('file', pf.file);
                                 formData.append('uploadType', 'policies');
-                                const uploadRes = await fetch('/api/upload', { method: 'POST', body: formData });
+                                const uploadRes = await fetch('/api/upload', { headers: uploadAuthHeaders(), method: 'POST', body: formData });
                                 if (uploadRes.ok) {
                                     const uploadData = await uploadRes.json();
                                     if (uploadData.url) uploadedPolicyUrls.push(uploadData.url);
@@ -626,7 +627,7 @@ export default function DJFlow({ onExitFlow }: Props) {
                                 const formData = new FormData();
                                 formData.append('file', m.file);
                                 formData.append('uploadType', 'media');
-                                const uploadRes = await fetch('/api/upload', { method: 'POST', body: formData });
+                                const uploadRes = await fetch('/api/upload', { headers: uploadAuthHeaders(), method: 'POST', body: formData });
                                 if (uploadRes.ok) {
                                     const uploadData = await uploadRes.json();
                                     if (uploadData.url) mediaUrls.push(uploadData.url);
@@ -810,7 +811,7 @@ export default function DJFlow({ onExitFlow }: Props) {
                     if (media.file) {
                         const formData = new FormData();
                         formData.append('file', media.file);
-                        const uploadRes = await fetch('/api/upload', { method: 'POST', body: formData });
+                        const uploadRes = await fetch('/api/upload', { headers: uploadAuthHeaders(), method: 'POST', body: formData });
                         if (uploadRes.ok) {
                             const data = await uploadRes.json();
                             if (data.url) {

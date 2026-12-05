@@ -10,6 +10,7 @@ import CatererStep2ProductsAndPricing from './Step2ProductsAndPricing';
 import CatererStep3PoliciesAndCharges from './Step3PoliciesAndCharges';
 import CatererStep4SampleAndMedia from './Step4SampleAndMedia';
 import { AddonModal, Addon } from '../../components/AddonModal';
+import { uploadAuthHeaders } from "@/lib/uploadAuth";
 
 const FLOW_CONFIG = { vendorName: 'Caterer', steps: ['Package basics', 'Package Items', 'Policies and Charges', 'Sample and Media'] };
 const VENUE_NEEDS_OPTIONS = ['Prep & pantry area', 'Dining floor space', 'Rest area', 'Hand-wash station space', 'Water supply', 'Buffet layout space', 'Live-counter setup point', 'Refrigeration access', 'Power for chafing & warmers', 'Dish-wash & garbage disposal area'];
@@ -640,7 +641,7 @@ export default function CatererFlow({ onExitFlow }: { onExitFlow?: () => void })
                                 const formData = new FormData();
                                 formData.append('file', pf.file);
                                 formData.append('uploadType', 'policies');
-                                const uploadRes = await fetch('/api/upload', { method: 'POST', body: formData });
+                                const uploadRes = await fetch('/api/upload', { headers: uploadAuthHeaders(), method: 'POST', body: formData });
                                 if (uploadRes.ok) {
                                     const uploadData = await uploadRes.json();
                                     if (uploadData.url) uploadedPolicyUrls.push(uploadData.url);
@@ -658,7 +659,7 @@ export default function CatererFlow({ onExitFlow }: { onExitFlow?: () => void })
                             if (m.file) {
                                 const formData = new FormData();
                                 formData.append('file', m.file);
-                                const uploadRes = await fetch('/api/upload', { method: 'POST', body: formData });
+                                const uploadRes = await fetch('/api/upload', { headers: uploadAuthHeaders(), method: 'POST', body: formData });
                                 if (uploadRes.ok) {
                                     const uploadData = await uploadRes.json();
                                     if (uploadData.url) mediaUrls.push(uploadData.url);
@@ -731,7 +732,7 @@ export default function CatererFlow({ onExitFlow }: { onExitFlow?: () => void })
                     if (pf.file) {
                         const formData = new FormData();
                         formData.append('file', pf.file);
-                        const uploadRes = await fetch('/api/upload', {
+                        const uploadRes = await fetch('/api/upload', { headers: uploadAuthHeaders(),
                             method: 'POST',
                             body: formData
                         });
@@ -751,7 +752,7 @@ export default function CatererFlow({ onExitFlow }: { onExitFlow?: () => void })
                     if (lmf.file) {
                         const formData = new FormData();
                         formData.append('file', lmf.file);
-                        const uploadRes = await fetch('/api/upload', {
+                        const uploadRes = await fetch('/api/upload', { headers: uploadAuthHeaders(),
                             method: 'POST',
                             body: formData
                         });
@@ -833,7 +834,7 @@ export default function CatererFlow({ onExitFlow }: { onExitFlow?: () => void })
                     if (smf.file) {
                         const formData = new FormData();
                         formData.append('file', smf.file);
-                        const uploadRes = await fetch('/api/upload', {
+                        const uploadRes = await fetch('/api/upload', { headers: uploadAuthHeaders(),
                             method: 'POST',
                             body: formData
                         });

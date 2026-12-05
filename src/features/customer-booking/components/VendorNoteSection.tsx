@@ -4,12 +4,13 @@ import { useRef, useState } from "react";
 import { Loader2, Paperclip, X } from "lucide-react";
 import { patchCheckoutSessionLine } from "@/lib/customerCheckoutApi";
 import { ApiError } from "@/lib/apiClient";
+import { uploadAuthHeaders } from "@/lib/uploadAuth";
 
 /** Same S3 upload route the PDP's VendorNotePromptModal uses — returns the uploaded file's public URL. */
 async function uploadNoteAttachment(file: File): Promise<string> {
   const formData = new FormData();
   formData.append("file", file);
-  const response = await fetch("/api/upload", { method: "POST", body: formData });
+  const response = await fetch("/api/upload", { headers: uploadAuthHeaders(), method: "POST", body: formData });
   const data = await response.json();
   if (!response.ok || !data.url) throw new Error(data.details || data.error || "Upload failed");
   return data.url as string;

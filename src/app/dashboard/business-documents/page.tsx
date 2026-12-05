@@ -4,6 +4,7 @@ import { apiUrl } from '@/lib/api';
 import { useRouter } from 'next/navigation';
 import { X, ShieldAlert, FileCheck, FileClock, CloudUpload, Upload, ChevronDown, Eye, Trash2, MoreVertical } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { uploadAuthHeaders } from "@/lib/uploadAuth";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 type DocStatus = 'VERIFIED' | 'UNDER REVIEW' | 'REQUIRED';
@@ -186,7 +187,7 @@ export default function BusinessDocumentsPage() {
             // Upload to S3 via next.js upload route
             const form = new FormData();
             form.append('file', selectedFile);
-            const uploadRes = await fetch('/api/upload', { method: 'POST', body: form });
+            const uploadRes = await fetch('/api/upload', { headers: uploadAuthHeaders(), method: 'POST', body: form });
             if (!uploadRes.ok) {
                 const errJson = await uploadRes.json().catch(() => ({}));
                 throw new Error(errJson.error || 'Upload failed');

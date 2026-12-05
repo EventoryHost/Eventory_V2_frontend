@@ -52,7 +52,9 @@ function PaymentReturnContent() {
         // A milestone payment pays toward one existing booking (bookingId,
         // its Mongo _id — the booking page resolves either id); a token
         // payment creates bookings (bookingIds).
-        const milestoneBooking = result.paymentType === "Milestone" ? result.bookingId : null;
+        // A whole-event "Combined" payment also returns to its Booking Details.
+        const milestoneBooking =
+          result.paymentType === "Milestone" || result.paymentType === "Combined" ? result.bookingId : null;
         if (milestoneBooking) setMilestoneBookingId(milestoneBooking);
 
         if (result.paymentStatus === "PAID") {

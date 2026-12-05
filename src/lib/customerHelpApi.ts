@@ -175,7 +175,20 @@ export interface HelpReport {
   packageRef: string | null;
   urgent?: boolean;
   photoUrl?: string;
+  /** Every photo/file attached (Booking Details "Raise a query", up to 5). */
+  attachments?: { url: string; name: string; kind: "image" | "file" }[];
   missing?: string[];
+  /**
+   * "Ask about this charge": the event-day extra charge on packageRef's
+   * booking. The backend puts it on hold with this ticket.
+   */
+  extraChargeId?: string;
+}
+
+/** What happened to the charge a report asked about (report.extraChargeId). */
+export interface HelpChargeHold {
+  held: boolean;
+  status: "Pending" | "Approved" | "OnHold" | "Removed" | "Withdrawn" | null;
 }
 
 /** Event-day report: "It's sorted now". */
@@ -202,12 +215,14 @@ export async function noteVendorContact(bookingRef: string) {
   await apiFetch<{ success: true }>("/customer/chat/booking-help/contact", { method: "POST", body: { bookingRef } });
 }
 
-export async function createBookingHelpRequest(payload: BookingHelpPayload) {
-  const res = await apiFetch<{ success: true; enquiryId: string; request: HelpRequestState }>(
+export async function createBookingHelpRequest(
+  payload: BookingHelpPayload,
+): Promise<HelpRequestState & { chargeHold?: HelpChargeHold }> {
+  const res = await apiFetch<{ success: true; enquiryId: string; request: HelpRequestState; chargeHold?: HelpChargeHold }>(
     "/customer/chat/booking-help",
     { method: "POST", body: payload },
   );
-  return res.request;
+  return res.chargeHold ? { ...res.request, chargeHold: res.chargeHold } : res.request;
 }
 
 /** GET /customer/chat/area-check — the help panel's location step (Figma 09). */
@@ -268,6 +283,10 @@ export interface HelpConversationSummary {
   status?: "open" | "resolved";
   /** An Event Manager replied since the customer last had it open. */
   unread?: boolean;
+  /** When that unread reply came (identifies it, so it's announced once). */
+  replyAt?: string | null;
+  /** The assigned Event Manager, when there's an unread reply. */
+  emName?: string | null;
 }
 
 export interface HelpConversation<Item = Record<string, unknown>, State = Record<string, unknown>>

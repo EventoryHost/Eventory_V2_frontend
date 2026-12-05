@@ -1,6 +1,7 @@
 'use client';
 import React, { useState, useEffect, useRef } from 'react';
 import { apiUrl } from '@/lib/api';
+import { vendorAuthHeaders } from "@/lib/vendorAuthHeaders";
 import { 
     CalendarCheck, 
     ArrowLeft, 
@@ -51,7 +52,7 @@ export default function FullCalendarPage() {
 
                 const [overviewRes, bookingsRes] = await Promise.all([
                     fetch(apiUrl(`/calendar/vendor/${vendorId}/overview?startDate=${startDateStr}&endDate=${endDateStr}`)),
-                    fetch(apiUrl(`/bookings/vendor/${vendorId}?startDate=${startDateStr}&endDate=${endDateStr}&limit=500`))
+                    fetch(apiUrl(`/bookings/vendor/${vendorId}?startDate=${startDateStr}&endDate=${endDateStr}&limit=500`), { headers: vendorAuthHeaders() })
                 ]);
 
                 const overviewData = await overviewRes.json();

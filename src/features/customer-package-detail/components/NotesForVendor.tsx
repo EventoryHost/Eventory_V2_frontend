@@ -2,12 +2,13 @@
 
 import { useRef, useState } from "react";
 import { Loader2, Paperclip, X, Check } from "lucide-react";
+import { uploadAuthHeaders } from "@/lib/uploadAuth";
 
 /** Same S3 upload route VendorNotePromptModal/VendorNoteSection use — returns the uploaded file's public URL. */
 async function uploadNoteAttachment(file: File): Promise<string> {
   const formData = new FormData();
   formData.append("file", file);
-  const response = await fetch("/api/upload", { method: "POST", body: formData });
+  const response = await fetch("/api/upload", { headers: uploadAuthHeaders(), method: "POST", body: formData });
   const data = await response.json();
   if (!response.ok || !data.url) throw new Error(data.details || data.error || "Upload failed");
   return data.url as string;

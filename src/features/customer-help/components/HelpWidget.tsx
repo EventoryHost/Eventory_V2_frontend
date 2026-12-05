@@ -39,8 +39,10 @@ import {
   OPEN_BOOKING_PROPOSAL_EVENT,
   OPEN_CUSTOMISE_EVENT,
   OPEN_HELP_EVENT,
+  type OpenHelpDetail,
   useHelpPageContext,
 } from "../helpContext";
+import { useEmReplyAlert, type EmReplyAlert } from "../hooks/useEmReplyAlert";
 import { useIsAfterHours } from "../hooks/useIsAfterHours";
 import HelpBriefCard, {
   OCCASIONS,
@@ -55,6 +57,7 @@ import HelpHome from "./HelpHome";
 import HelpPanel from "./HelpPanel";
 import HelpPanelHeader, { type HelpPanelTab } from "./HelpPanelHeader";
 import HelpRequirementsCard from "./HelpRequirementsCard";
+import HelpReplyToast from "./HelpReplyToast";
 import HelpThread from "./HelpThread";
 import HelpWhatsAppCard from "./HelpWhatsAppCard";
 import { scrollWithinPanel } from "./scrollWithinPanel";
@@ -211,8 +214,15 @@ export default function HelpWidget() {
 
   const close = useCallback(() => setOpen(false), []);
 
+  // A page can ask for one chat by id (Booking Details' "Open Help chat").
+  // Read through a ref: openChat is declared further down and changes with it.
+  const openChatRef = useRef<(id: string) => Promise<void>>(async () => {});
   useEffect(() => {
-    const openPanel = () => setOpen(true);
+    const openPanel = (event: Event) => {
+      setOpen(true);
+      const id = (event as CustomEvent<OpenHelpDetail>).detail?.conversationId;
+      if (id) void openChatRef.current(id);
+    };
     window.addEventListener(OPEN_HELP_EVENT, openPanel);
     return () => window.removeEventListener(OPEN_HELP_EVENT, openPanel);
   }, []);
@@ -247,6 +257,26 @@ export default function HelpWidget() {
     }
     setView("thread");
   };
+  // "Your Event Manager replied" popup (useEmReplyAlert): tapping it opens
+  // that chat, or "Your chats" when several have new replies.
+  const replyAlert = useEmReplyAlert({
+    enabled: !open,
+    openConversationId: open && view === "thread" ? convo.conversationId : null,
+  });
+  const openFromAlert = (a: EmReplyAlert) => {
+    replyAlert.dismiss();
+    setOpen(true);
+    if (a.count > 1) {
+      setView("home");
+      setTab("chats");
+    } else {
+      void openChat(a.conversationId);
+    }
+  };
+
+  useEffect(() => {
+    openChatRef.current = openChat;
+  });
   // "New chat": Home, with an empty chat behind it — whatever they ask
   // there starts a new one (see `ask`), never the chat that was open.
   const newChat = () => {
@@ -515,6 +545,7 @@ export default function HelpWidget() {
       {!open && (
         <HelpFloaterDock unread={unread} label={eventDay ? "Help for today" : undefined} onOpen={() => setOpen(true)} />
       )}
+      <HelpReplyToast alert={replyAlert.alert} onOpen={openFromAlert} onDismiss={replyAlert.dismiss} />
       <HelpPanel
         open={open}
         onClose={close}
