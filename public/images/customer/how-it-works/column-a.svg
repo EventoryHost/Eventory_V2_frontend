@@ -1,0 +1,18 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="123.72" height="123.72" viewBox="0 0 123.72 123.72" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="stitch-placeholder-300x300.svg" clip-path="url(#clip0_0_35)">
+<path id="Vector" d="M0 0H123.72V0V123.72V123.72H0V123.72V0V0V0" fill="#6056F0" fill-opacity="0.15"/>
+<g id="Clip path group">
+<mask id="mask0_0_35" style="mask-type:luminance" maskUnits="userSpaceOnUse" x="51" y="51" width="21" height="21">
+<path id="Vector_2" d="M51.9624 51.9624H71.7576V51.9624V71.7576V71.7576H51.9624V71.7576V51.9624V51.9624V51.9624" fill="white"/>
+</mask>
+<g mask="url(#mask0_0_35)">
+<path id="Vector_3" d="M56.8254 68.046C56.5161 68.046 56.2468 67.9314 56.0175 67.7025C55.7886 67.4732 55.674 67.2039 55.674 66.8946V56.8254C55.674 56.5161 55.7886 56.2468 56.0175 56.0175C56.2468 55.7886 56.5161 55.674 56.8254 55.674H66.8946C67.2039 55.674 67.4732 55.7886 67.7025 56.0175C67.9314 56.2468 68.046 56.5161 68.046 56.8254V66.8946C68.046 67.2039 67.9314 67.4732 67.7025 67.7025C67.4732 67.9314 67.2039 68.046 66.8946 68.046H56.8254V68.046M56.8254 66.8946H66.8946V56.8254H56.8254V66.8946V66.8946M57.6844 65.3312H66.0356L63.4923 61.9458L61.2929 64.8157L59.7122 62.6675L57.6844 65.3312V65.3312M56.8254 66.8946V56.8254V66.8946V66.8946" fill="#7168F6"/>
+</g>
+</g>
+</g>
+<defs>
+<clipPath id="clip0_0_35">
+<rect width="123.72" height="123.72" fill="white"/>
+</clipPath>
+</defs>
+</svg>

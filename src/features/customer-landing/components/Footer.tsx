@@ -48,9 +48,103 @@ const BOTTOM_LINKS = [
   { label: "Terms", href: "#" },
 ];
 
+const MOBILE_LEGAL = [
+  { label: "Help Center", href: "#" },
+  { label: "FAQs", href: "#" },
+  { label: "Privacy Policy", href: "#" },
+  { label: "Terms", href: "#" },
+];
+
+const MOBILE_LINK = "font-figtree text-[14px] leading-[20px] font-medium text-[#030303]";
+const MOBILE_HEADING = "font-figtree text-[14px] leading-[18px] font-medium text-[#931023]";
+
+// Phone footer — Figma node 4322:82899 (390px). Desktop footer is untouched.
+function MobileFooter() {
+  const groups = [
+    { title: "Company", links: LINK_GROUPS[0].links.filter((l) => ["About Us", "Become a vendor", "Blog"].includes(l.label)) },
+    { title: "Plan an Event", links: LINK_GROUPS[1].links },
+  ];
+  return (
+    <footer className="flex w-full flex-col gap-6 bg-[#FFFAF1] px-5 pt-8 pb-7 md:hidden">
+      <Link href="/" className="flex w-[165px] items-start gap-1.5">
+        <img src="/images/customer/logo-mark-footer.svg" alt="Eventory" width={44} height={44} className="size-11 shrink-0" />
+        <span className="flex min-w-0 flex-col">
+          <span className="text-[24px] leading-[26px] font-semibold tracking-[-0.72px] text-brand-primary" style={{ fontFamily: "var(--font-lora)" }}>
+            Eventory
+          </span>
+          <span className="font-figtree text-[12px] leading-[18px] text-[#030303]">Make it Happen</span>
+        </span>
+      </Link>
+
+      <div className="flex flex-col gap-8">
+        <div className="flex gap-4">
+          {groups.map((g) => (
+            <div key={g.title} className="flex min-w-0 flex-1 flex-col gap-1">
+              <h3 className={MOBILE_HEADING}>{g.title}</h3>
+              <div className="flex flex-col">
+                {g.links.map((l) => (
+                  <Link key={l.label} href={l.href} prefetch={false} className={`${MOBILE_LINK} py-2.5`}>
+                    {l.label}
+                  </Link>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="flex flex-col gap-1">
+          <h3 className={MOBILE_HEADING}>Contacts</h3>
+          <div className="flex items-center">
+            <a href="tel:+918800725840" data-track-location="footer" className={`${MOBILE_LINK} min-w-0 flex-1 pt-[7px] pb-1.5 whitespace-nowrap`}>
+              +91 8800725840
+            </a>
+            <a href="mailto:Contact@eventory.in" className={`${MOBILE_LINK} min-w-0 flex-1 py-1.5 whitespace-nowrap`}>
+              Contact@eventory.in
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <div className="flex items-center justify-between">
+        <div className="flex gap-2.5">
+          {SOCIALS.map(({ icon, label, href }) => (
+            <a key={label} href={href} target="_blank" rel="noopener noreferrer" aria-label={label} className="block">
+              <img src={icon} alt="" width={40} height={40} />
+            </a>
+          ))}
+        </div>
+        <Image src="/images/customer/footer-startup-india.png" alt="Startup India" width={188} height={45} className="h-auto w-[124px]" />
+      </div>
+
+      <div className="flex flex-col gap-4">
+        <div className="h-px w-full bg-[#FFEDCC]" />
+        <div className="flex flex-wrap gap-x-3">
+          {MOBILE_LEGAL.slice(0, 1).map((l) => (
+            <Link key={l.label} href={l.href} prefetch={false} className={`${MOBILE_LINK} py-2 whitespace-nowrap`}>
+              {l.label}
+            </Link>
+          ))}
+          <button type="button" onClick={() => window.dispatchEvent(new Event(OPEN_HELP_EVENT))} className={`${MOBILE_LINK} py-2`}>
+            Contacts
+          </button>
+          {MOBILE_LEGAL.slice(1).map((l) => (
+            <Link key={l.label} href={l.href} prefetch={false} className={`${MOBILE_LINK} py-2 whitespace-nowrap`}>
+              {l.label}
+            </Link>
+          ))}
+        </div>
+        <p className="font-figtree text-[13px] leading-5 font-medium whitespace-nowrap text-brand-primary">
+          ©Eventory 2026 - 2028 - All Rights Reserved
+        </p>
+      </div>
+    </footer>
+  );
+}
+
 export default function Footer() {
   return (
-    <footer className="w-full bg-[#FFFAF1] px-6 pt-16 pb-8 text-brand-950 lg:px-8">
+    <>
+    <MobileFooter />
+    <footer className="hidden w-full bg-[#FFFAF1] px-6 pt-16 pb-8 text-brand-950 md:block lg:px-8">
       <div className="mx-auto mb-16 flex max-w-7xl flex-col justify-between gap-12 md:flex-row lg:gap-24">
         {/* Logo and Tagline — centered at every breakpoint per the design */}
         <Link href="/" className="flex max-w-[220px] flex-col items-center gap-4">
@@ -177,5 +271,6 @@ export default function Footer() {
         </div>
       </div>
     </footer>
+    </>
   );
 }

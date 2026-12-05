@@ -11,7 +11,7 @@ export type ReviewCardProps = {
   avatarBg?: string;
 };
 
-function initialsOf(name: string): string {
+export function initialsOf(name: string): string {
   return (
     name
       .trim()

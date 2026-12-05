@@ -10,7 +10,9 @@ import {
 } from "./uploadPolicy";
 
 // Per server instance: signed-in uploaders get more room than guests.
-const anonLimiter = makeLimiter(30, 10 * 60_000);
+// Generous: a vendor adding a whole gallery counts as anonymous wherever
+// JWT_SECRET isn't configured.
+const anonLimiter = makeLimiter(120, 10 * 60_000);
 const userLimiter = makeLimiter(300, 10 * 60_000);
 
 const clientIp = (request: NextRequest) =>

@@ -12,6 +12,7 @@ import { toCustomizeRequestPayload } from "../utils/customizeRequestPayload";
 import { getCancellationTiers } from "../utils/cancellationPolicy";
 import { isSafeInternalPath } from "@/lib/isSafeInternalPath";
 import { trackAddToCart } from "@/lib/analytics";
+import { roundUpToken } from "@/lib/tokenAmount";
 import { useSelectedCity, setSelectedCity } from "@/features/customer-landing/hooks/useSelectedCity";
 
 import type { SlotsState } from "../components/EventTimingSlots";
@@ -98,7 +99,9 @@ export function useBookingForm({
   const [inCartItemId, setInCartItemId] = useState<string | null>(null);
   const [isNotePromptOpen, setIsNotePromptOpen] = useState(false);
   const [pendingAction, setPendingAction] = useState<"cart" | "book" | null>(null);
-  const [conveniencePreview, setConveniencePreview] = useState<RawPdpConvenienceFee | null>(null);
+  // Kept with the date + add-on total it was priced for, so an out-of-date
+  // answer is never shown against the new selection.
+  const [feeQuote, setFeeQuote] = useState<{ key: string; preview: RawPdpConvenienceFee } | null>(null);
   const router = useRouter();
   const { isLoggedIn } = useCustomerSession();
   const { city: navbarCity } = useSelectedCity();
@@ -171,30 +174,28 @@ export function useBookingForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editItemId, navbarCity]);
 
-  const gstAmount = Math.round((packageTotal * gstPercent) / 100);
+  // To the paisa, as the cart quote does, so both totals agree.
+  const gstAmount = Math.round(packageTotal * gstPercent) / 100;
   const tokenBase = packageTotal + gstAmount;
-  const liveTokenAmount =
-    tokenType === "Percentage" && tokenValue != null
-      ? Math.round((tokenBase * tokenValue) / 100)
-      : tokenType === "Fixed" && tokenValue != null
-        ? Math.min(tokenValue, tokenBase)
-        : tokenAmount;
   const validEventDate = eventDate && !isNaN(Date.parse(eventDate)) ? eventDate : null;
+  // The service fee depends on the line total, so add-ons are part of the preview.
+  const addonsTotal = selectedAddons.reduce((sum, addon) => sum + addon.price * addon.quantity, 0);
   const cancellationTiers = validEventDate ? getCancellationTiers(validEventDate) : null;
 
   useEffect(() => {
-    if (!validEventDate) {
-      setConveniencePreview(null);
-      return;
-    }
+    if (!validEventDate) return;
     let cancelled = false;
-    getConvenienceFeePreview(packageId, validEventDate).then((preview) => {
-      if (!cancelled) setConveniencePreview(preview);
-    });
+    // Short delay so typing an add-on quantity doesn't fire a request per key.
+    const timer = setTimeout(() => {
+      getConvenienceFeePreview(packageId, validEventDate, addonsTotal).then((preview) => {
+        if (!cancelled && preview) setFeeQuote({ key: `${validEventDate}|${addonsTotal}`, preview });
+      });
+    }, 250);
     return () => {
       cancelled = true;
+      clearTimeout(timer);
     };
-  }, [packageId, validEventDate]);
+  }, [packageId, validEventDate, addonsTotal]);
 
   useEffect(() => {
     const trimmed = location.trim();
@@ -251,13 +252,6 @@ export function useBookingForm({
     };
   }, [packageId, validEventDate]);
 
-  const rawConvenienceFee =
-    conveniencePreview?.configured && validEventDate ? conveniencePreview.fee : 0;
-  const rawEstimatedTotal = packageTotal + gstAmount + rawConvenienceFee;
-  const estimatedTotal = rawEstimatedTotal > 0 ? Math.ceil(rawEstimatedTotal / 100) * 100 : 0;
-  const roundOffGap = estimatedTotal - rawEstimatedTotal;
-  const convenienceFee =
-    conveniencePreview?.configured && validEventDate ? rawConvenienceFee + roundOffGap : 0;
   const parsedGuestCount = Number(guestCount);
   const validGuestCount = guestCount.trim() && Number.isFinite(parsedGuestCount) && parsedGuestCount > 0;
   const guestCountComplete = requiresGuestCount ? Boolean(validGuestCount) : true;
@@ -300,6 +294,25 @@ export function useBookingForm({
       guestCountComplete &&
       !locationNotServiceable
   );
+
+  // Before every detail is filled in, the page shows the package price (with
+  // team & equipment) plus add-ons. Once they are, it shows the cart's own
+  // total and token, taken from the backend — nothing is calculated here.
+  const conveniencePreview =
+    feeQuote && validEventDate && feeQuote.key === `${validEventDate}|${addonsTotal}` ? feeQuote.preview : null;
+  const feeIncluded = Boolean(detailsComplete && conveniencePreview?.configured);
+  const convenienceFee = feeIncluded ? conveniencePreview!.fee : 0;
+  const estimatedTotal = feeIncluded
+    ? (conveniencePreview!.displayPrice ?? packageTotal + gstAmount + convenienceFee)
+    : packageTotal + gstAmount;
+  const rawTokenAmount =
+    tokenType === "Percentage" && tokenValue != null
+      ? (tokenBase * tokenValue) / 100
+      : tokenType === "Fixed" && tokenValue != null
+        ? Math.min(tokenValue, tokenBase)
+        : tokenAmount;
+  const liveTokenAmount =
+    (feeIncluded ? conveniencePreview!.tokenAmount : null) ?? roundUpToken(rawTokenAmount, estimatedTotal);
 
   function buildCartPayload(noteOverride?: string, noteAttachmentsOverride?: string[]) {
     const timeSlot =
@@ -482,6 +495,7 @@ export function useBookingForm({
     cancellationTiers,
     estimatedTotal,
     convenienceFee,
+    feeIncluded,
     conveniencePreview,
     guestCountComplete,
     timingComplete,

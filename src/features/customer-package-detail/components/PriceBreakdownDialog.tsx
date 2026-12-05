@@ -5,8 +5,6 @@ import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { X, ChevronDown, ChevronRight } from "lucide-react";
 import type { IncludedItemEntry, SelectedAddon } from "../types";
-import type { RawConvenienceFeeBreakdown } from "@/lib/customerCartApi";
-import ConvenienceFeeInfo from "@/components/customer/ConvenienceFeeInfo";
 import { formatPrice } from "../utils/formatPrice";
 import { getCancellationTiers, formatShortDate } from "../utils/cancellationPolicy";
 
@@ -47,8 +45,6 @@ export default function PriceBreakdownDialog({
   gstAmount,
   convenienceFee = 0,
   convenienceFeePending = false,
-  convenienceFeeReason = null,
-  convenienceFeeBreakdown = null,
   estimatedTotal,
   eventDateIso,
   onViewCancellationPolicy,
@@ -72,8 +68,6 @@ export default function PriceBreakdownDialog({
   convenienceFee?: number;
   /** A date is picked but the backend couldn't compute the fee: show "calculated once you set your event date" instead of ₹0. */
   convenienceFeePending?: boolean;
-  convenienceFeeReason?: string | null;
-  convenienceFeeBreakdown?: RawConvenienceFeeBreakdown | null;
   estimatedTotal: number;
   eventDateIso: string | null;
   onViewCancellationPolicy: () => void;
@@ -268,17 +262,14 @@ export default function PriceBreakdownDialog({
                 )}
                 {convenienceFee > 0 && (
                   <div className="flex items-end gap-4">
-                    <p className="flex min-w-0 flex-1 items-center gap-1">
-                      Service &amp; security fee
-                      <ConvenienceFeeInfo reason={convenienceFeeReason} breakdown={convenienceFeeBreakdown} />
-                    </p>
+                    <p className="min-w-0 flex-1">Service &amp; security fee</p>
                     <p className="shrink-0 whitespace-nowrap">{formatPrice(convenienceFee)}</p>
                   </div>
                 )}
                 {convenienceFeePending && (
                   <div className="flex items-end gap-4 text-[#71717B]">
                     <p className="min-w-0 flex-1">Service &amp; security fee</p>
-                    <p className="text-right">Calculated once you set your event date</p>
+                    <p className="text-right">Added once your event details are filled in</p>
                   </div>
                 )}
               </div>

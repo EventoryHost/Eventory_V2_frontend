@@ -52,7 +52,7 @@ export default function TrendingEventCard({
   return (
     <Link
       href="/packages"
-      className="relative block h-auto w-[300px] shrink-0 overflow-hidden rounded-[24px] border border-[#FFE5E9] bg-[#1E0306] sm:w-[420px] lg:h-[326px] lg:w-[868px]"
+      className="relative block h-[200px] w-[calc(100vw-32px)] shrink-0 snap-start overflow-hidden rounded-2xl border border-[#FFE5E9] bg-[#1E0306] sm:h-auto sm:w-[420px] sm:snap-align-none sm:rounded-[24px] lg:h-[326px] lg:w-[868px]"
     >
       {/* Event photo now fills the whole card — left-to-right dark scrim
           keeps the left side solid enough for the white text to stay
@@ -60,12 +60,27 @@ export default function TrendingEventCard({
           Figma node 2948:30789 — a warm maroon-tinted scrim (matching the
           card's own background color) instead of flat black. */}
       <div className="absolute inset-0 z-0">
-        <Image src={image} alt="" fill className="object-cover" />
+        <Image src={image} alt="" fill sizes="(min-width: 1024px) 868px, (min-width: 640px) 420px, 100vw" className="object-cover" />
         <div className="absolute inset-0 bg-gradient-to-r from-[rgba(61,5,13,0.92)] via-[45%] via-[rgba(61,5,13,0.35)] to-[rgba(61,5,13,0.05)] lg:to-transparent" />
       </div>
 
       <div className="absolute top-0 left-6 z-10">
         <TrendingTagIcon label={badge} />
+      </div>
+
+      {/* Phone layout — Figma 3641:63024 */}
+      <div className="relative z-10 flex h-full flex-col justify-center gap-4 px-3 pt-6 pb-3 sm:hidden">
+        <div className="flex flex-col text-white">
+          <h3 className="font-figtree text-[20px] leading-7 font-semibold">{title}</h3>
+          <p className="font-figtree text-[14px] leading-5">{subtitle}</p>
+        </div>
+        <span className="flex items-center gap-1.5 font-figtree text-[14px] leading-[18px] tracking-[-0.14px] text-white">
+          <Calendar size={16} />
+          {date}
+        </span>
+        <span className="self-start rounded-xl bg-white px-3 py-2 font-figtree text-[14px] leading-5 font-medium text-brand-primary">
+          {ctaLabel}
+        </span>
       </div>
 
       {/* REAL BUG FIXED: title/subtitle/date/button used to be three
@@ -79,7 +94,7 @@ export default function TrendingEventCard({
           any of them wraps. The button is no longer pinned to the card's
           bottom edge — it now simply follows the content with its own gap,
           which can never collide with the text above it. */}
-      <div className="relative z-10 flex w-full flex-col items-start gap-5 px-6 py-10 lg:absolute lg:top-16 lg:left-8 lg:w-auto lg:max-w-[600px] lg:px-0 lg:py-0">
+      <div className="relative z-10 hidden w-full flex-col items-start gap-5 sm:flex px-6 py-10 lg:absolute lg:top-16 lg:left-8 lg:w-auto lg:max-w-[600px] lg:px-0 lg:py-0">
         <div className="flex flex-col gap-3">
           {/* Kept to one line at the lg breakpoint — the card is wide
               enough (868px) for every real title, and wrapping to two

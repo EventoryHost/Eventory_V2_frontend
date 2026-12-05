@@ -59,7 +59,7 @@ export default function ConnectionBanner() {
     <div
       role="status"
       aria-live="polite"
-      className="pointer-events-none fixed inset-x-0 top-[84px] z-[60] flex justify-center px-4"
+      className="pointer-events-none fixed inset-x-0 top-[130px] z-[60] lg:top-[84px] flex justify-center px-4"
     >
       <div className="pointer-events-auto flex max-w-[480px] items-center gap-1.5 rounded-xl bg-[#FFFBEB] px-3 py-2.5 shadow-[0px_4px_12px_rgba(3,3,3,0.08)]">
         {/* eslint-disable-next-line @next/next/no-img-element -- static local icon */}

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import EventCalendar from "./EventCalendar";
+import MobileEventCalendar from "./MobileEventCalendar";
 import UpcomingEventList from "./UpcomingEventList";
 
 function tomorrow(): Date {
@@ -17,7 +18,13 @@ export default function EventCalendarSection() {
 
   return (
     <>
-      <EventCalendar selectedDate={selectedDate} onSelectDate={setSelectedDate} />
+      {/* Phone: collapsible week strip (Figma 3641:63160/63165). md+: the full month grid. */}
+      <div className="-mx-4 md:hidden">
+        <MobileEventCalendar selectedDate={selectedDate} onSelectDate={setSelectedDate} />
+      </div>
+      <div className="hidden md:contents">
+        <EventCalendar selectedDate={selectedDate} onSelectDate={setSelectedDate} />
+      </div>
       <UpcomingEventList date={selectedDate} />
     </>
   );
