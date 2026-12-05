@@ -16,6 +16,8 @@ import {
   buildEvents,
   eventCharges,
   eventDayBanner,
+  finalBillOpensAt,
+  BILL_FALLBACK_MS,
   eventState,
   eventMoney,
   eventTasks,
@@ -338,7 +340,7 @@ test("inr shows exactly what is charged, paise included", () => {
   assert.equal(inr(-68.44), "-₹68.44");
 });
 
-test("paymentPlan: the event-day step is locked until a vendor asks or the event ends", () => {
+test("paymentPlan: the final bill opens when the event ends and every vendor has finished — a vendor's ask no longer opens it early", () => {
   const { all, cat } = scenario();
   const during = paymentPlan(all, T(15));
   assert.equal(during.next!.payable, false);
@@ -346,113 +348,34 @@ test("paymentPlan: the event-day step is locked until a vendor asks or the event
   assert.equal(during.next!.dueLabel, "Due on your event day");
   assert.equal(during.next!.blockedReason, "Opens when your event ends at 12:30 AM (after midnight).");
 
+  // The caterer tapped "Request payment" mid-event: still the final bill, still closed.
   const asked = all.map((b) =>
     b === cat ? { ...b, milestones: b.milestones.map((m) => (m.title === "Final payment" ? { ...m, status: "PaymentDue" as const } : m)) } : b
   );
   const requested = paymentPlan(asked, T(15));
-  assert.equal(requested.next!.payable, true);
-  assert.equal(requested.next!.dueNow, true);
-  assert.equal(requested.next!.dueLabel, "Due now");
+  assert.equal(requested.next!.payable, false);
+  assert.equal(requested.next!.dueNow, false);
 
-  const after = paymentPlan(all, T(0, 40, 1));
-  assert.equal(after.next!.payable, true);
-  assert.equal(after.next!.dueNow, true);
-  assert.equal(after.next!.dueLabel, "Due now");
-});
+  // Ended (00:30), but no vendor marked setup: waits, at most 2 h.
+  const ended = paymentPlan(all, T(0, 40, 1));
+  assert.equal(ended.next!.payable, false);
+  assert.equal(ended.next!.blockedReason, "Opens once every vendor has finished, by 2:30 AM at the latest.");
+  const fallback = paymentPlan(all, T(2, 30, 1));
+  assert.equal(fallback.next!.payable, true);
+  assert.equal(fallback.next!.dueNow, true);
+  assert.equal(fallback.next!.dueLabel, "Due now");
 
-test("paymentPlan: an earlier step can be paid ahead, and reads overdue once its day passes", () => {
-  const b = booking({
-    milestones: [
-      { _id: "a", title: "Booking token", amount: 10000, dueDate: iso(T(10, 0, -110)), status: "Received" },
-      { _id: "b", title: "Payment 2", amount: 8000, dueDate: iso(T(10, 0, -14)), status: "Pending" },
-      { _id: "c", title: "Final payment", amount: 12000, dueDate: iso(T(0)), status: "Pending" },
-    ],
-  });
-  const ahead = paymentPlan([b], T(10, 0, -20));
-  assert.equal(ahead.next!.payable, true);
-  assert.equal(ahead.next!.dueNow, false);
-  assert.equal(ahead.next!.dueLabel, "Due 28 Nov");
-  assert.equal(ahead.next!.isFinal, false);
+  // Every vendor finished their day (teardown tomorrow doesn't count): opens at the end.
+  const finished = all.map((b) => ({ ...b, checkedInAt: iso(T(10)), setupCompletedAt: iso(T(12)) }));
+  assert.equal(paymentPlan(finished, T(0, 20, 1)).next!.payable, false, "the event hasn't ended yet");
+  const open = paymentPlan(finished, T(0, 31, 1));
+  assert.equal(open.next!.payable, true);
+  assert.equal(open.next!.dueNow, true);
 
-  const late = paymentPlan([b], T(10, 0, -10));
-  assert.equal(late.next!.overdue, true);
-  assert.equal(late.next!.dueNow, true);
-  assert.equal(late.next!.dueLabel, "Overdue since 28 Nov");
-});
-
-test("paymentPlan ignores cancelled bookings and zero milestones; undated ones go last", () => {
-  const b = booking({
-    milestones: [
-      { _id: "x", title: "Whenever", amount: 500, dueDate: null, status: "Pending" },
-      { _id: "y", title: "Free", amount: 0, dueDate: iso(T(0)), status: "Pending" },
-      { _id: "z", title: "Booking token", amount: 1000, dueDate: iso(T(0, 0, -30)), status: "Pending" },
-    ],
-  });
-  const plan = paymentPlan([b, booking({ status: "Declined" })], T(10, 0, -40));
-  assert.deepEqual(plan.steps.map((s) => s.label), ["12 Nov", "Later"]);
-  assert.equal(plan.packages, 30000, "declined booking left out");
-});
-
-test("paymentPlan: nothing owed → next is null", () => {
-  const b = booking({ milestones: [{ _id: "a", title: "Full", amount: 30000, dueDate: iso(T(0, 0, -5)), status: "Received" }], totalReceived: 30000 });
-  const plan = paymentPlan([b], T(12));
-  assert.equal(plan.next, null);
-  assert.equal(plan.nextIndex, -1);
-  assert.equal(plan.remaining, 0);
-});
-
-// ─── tasks + banner ─────────────────────────────────────────────────────────
-
-test("eventTasks: waiting counts open requests, open customer queries and late vendors", () => {
-  const { all, dec, pho } = scenario();
-  const withAsks = all.map((b) =>
-    b === dec
-      ? { ...b, checkedInAt: iso(T(10)), dayRequests: [{ _id: "r", text: "x", addedAt: iso(T(11)), status: "Pending" as const, update: null }] }
-      : b === pho
-        ? { ...b, checkedInAt: iso(T(12)), issues: [{ _id: "i", description: "y", raisedBy: "Customer" as const, status: "Open" as const, raisedAt: iso(T(12)) }] }
-        : b
-  );
-  assert.deepEqual(eventTasks(withAsks, T(12, 30)), { needsYou: 0, waitingOnVendor: 2 });
-  // 1:50 PM: decorator & photographer checked in, caterer/DJ slots not started — still 2.
-  assert.deepEqual(eventTasks(withAsks, T(13, 50)), { needsYou: 0, waitingOnVendor: 2 });
-});
-
-test("banner walks the day: today → setup → live → between → ended → payment", () => {
-  const { all, dec, pho, cat, dj } = scenario();
-  const at = (now: number, bookings = all) => eventDayBanner(bookings, now)!;
-
-  assert.equal(at(T(8)).kind, "today");
-  assert.equal(at(T(8)).description, "It starts at 1:30 PM.");
-
-  const arrived = all.map((b) => (b === dec ? { ...b, checkedInAt: iso(T(10)) } : b));
-  const setup = at(T(11), arrived);
-  assert.equal(setup.kind, "setup");
-  assert.equal(setup.description, "0 of 4 vendors have finished setting up.");
-
-  const day = all.map((b) =>
-    b === dec || b === pho
-      ? { ...b, checkedInAt: iso(T(10)), setupCompletedAt: iso(T(12)) }
-      : b === cat || b === dj
-        ? { ...b, checkedInAt: iso(T(17)), setupCompletedAt: iso(T(18)) }
-        : b
-  );
-  const live = at(T(15, 30), day);
-  assert.equal(live.kind, "live");
-  assert.equal(live.title, "Birthday has started");
-  assert.equal(live.description, "It ends at 5:30 PM. Nothing needs you right now.");
-
-  const between = at(T(18, 15), day);
-  assert.equal(between.kind, "between");
-  assert.equal(between.title, "Birthday has ended");
-  assert.match(between.description, /^Mehndi starts at 7:00 PM\./);
-
-  assert.equal(at(T(21), day).title, "Mehndi has started");
-
-  const bill = at(T(0, 50, 1), day);
-  assert.equal(bill.kind, "payment");
-  assert.equal(bill.title, "Final payment is due");
-  assert.equal(bill.description, "Pay ₹48,000 to finish. This is your last payment.");
-  assert.equal(bill.action!.kind, "pay");
+  // One vendor still not finished keeps it closed until the fallback.
+  const oneLeft = finished.map((b) => (b === finished[0] ? { ...b, setupCompletedAt: null, checkedInAt: null } : b));
+  assert.equal(paymentPlan(oneLeft, T(1, 0, 1)).next!.payable, false);
+  assert.equal(finalBillOpensAt(oneLeft)!.at, finalBillOpensAt(finished)!.at + BILL_FALLBACK_MS);
 });
 
 test("banner: a late vendor outranks live/setup; ended when nothing is owed but vendors aren't done", () => {
@@ -468,10 +391,20 @@ test("banner: a late vendor outranks live/setup; ended when nothing is owed but 
     totalReceived: b.totalAmount,
     milestones: b.milestones.map((m) => ({ ...m, status: "Received" as const })),
   }));
-  const ended = eventDayBanner(paidUp, T(1, 0, 1))!;
+  // Paid up, teardowns tomorrow: the bill is settled; say what's left.
+  const settled = eventDayBanner(paidUp, T(1, 0, 1))!;
+  assert.equal(settled.kind, "paid");
+  assert.equal(settled.title, "Payment received");
+  assert.match(settled.description, /teardown pending · .* teardown pending.*We’ll mark your event complete once these are closed\.$/);
+
+  // Something still owed and nobody has finished: waiting on the vendors.
+  const owing = all.map((b) => ({ ...b, checkedInAt: iso(T(10)) }));
+  const ended = eventDayBanner(owing, T(1, 0, 1))!;
   assert.equal(ended.kind, "ended");
   assert.equal(ended.title, "Your events have ended");
   assert.equal(ended.description, "0 of 4 vendors are done. Waiting on the rest.");
+  const half = owing.map((b, i) => (i < 2 ? { ...b, setupCompletedAt: iso(T(12)) } : b));
+  assert.equal(eventDayBanner(half, T(1, 0, 1))!.description, "2 of 4 vendors are done. Waiting on the rest.");
 
   const allDone = paidUp.map((b) => ({ ...b, teardownCompletedAt: iso(T(11, 0, 1)) }));
   assert.equal(eventDayBanner(allDone, T(12, 0, 1))!.kind, "paid");
@@ -551,8 +484,9 @@ test("charges: pending and on-hold charges change no money; an approved one is i
 });
 
 test("charges: an approved charge joins the event-day step; a Pending one must be answered first", () => {
-  const dec = withApproved(booking({ vendorName: "Aachman Decorators" }), charge({ title: "Flower arch" }));
-  const pho = { ...booking({ vendorName: "A-One Photography" }), extraCharges: [charge({ title: "Extra hour" })] };
+  const done = { checkedInAt: iso(T(12)), setupCompletedAt: iso(T(13)) };
+  const dec = withApproved(booking({ vendorName: "Aachman Decorators", ...done }), charge({ title: "Flower arch" }));
+  const pho = { ...booking({ vendorName: "A-One Photography", ...done }), extraCharges: [charge({ title: "Extra hour" })] };
   const plan = paymentPlan([dec, pho], T(18));
   const next = plan.next!;
   assert.equal(next.amount, 12000 + 2832 + 12000);

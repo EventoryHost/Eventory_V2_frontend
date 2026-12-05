@@ -85,7 +85,8 @@ export default function BookingDetailContent({
   const [payOpen, setPayOpen] = useState(false);
   const [paying, setPaying] = useState(false);
   const [payError, setPayError] = useState<string | null>(null);
-  const [invoiceBusy, setInvoiceBusy] = useState(false);
+  /** The booking ref whose invoice is being prepared. */
+  const [invoiceBusy, setInvoiceBusy] = useState<string | null>(null);
   const [invoiceError, setInvoiceError] = useState<string | null>(null);
   /** Booking reference the "Raise a query" form is open for. */
   const [queryFor, setQueryFor] = useState<string | null>(null);
@@ -321,22 +322,24 @@ export default function BookingDetailContent({
     else scrollToEventDay();
   }
 
-  async function downloadInvoice() {
-    if (!view || invoiceBusy) return;
-    setInvoiceBusy(true);
+  /** One booking's invoice (one vendor's); the page's own booking by default. */
+  async function downloadInvoice(reference?: string) {
+    const ref = reference ?? view?.reference;
+    if (!ref || invoiceBusy) return;
+    setInvoiceBusy(ref);
     setInvoiceError(null);
     try {
-      const blob = await downloadBookingInvoice(view.reference);
+      const blob = await downloadBookingInvoice(ref);
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-      link.download = `${view.reference}.pdf`;
+      link.download = `${ref}.pdf`;
       link.click();
       URL.revokeObjectURL(url);
     } catch (err: unknown) {
       setInvoiceError(err instanceof Error ? err.message : "Could not download that invoice");
     } finally {
-      setInvoiceBusy(false);
+      setInvoiceBusy(null);
     }
   }
 
@@ -503,8 +506,8 @@ export default function BookingDetailContent({
                 view={view}
                 now={now}
                 onReviewProposal={setReviewingProposal}
-                onInvoice={downloadInvoice}
-                invoiceBusy={invoiceBusy}
+                onInvoice={() => downloadInvoice()}
+                invoiceBusy={invoiceBusy !== null}
                 onRaiseQuery={setQueryFor}
                 chargeActions={chargeActions}
               />

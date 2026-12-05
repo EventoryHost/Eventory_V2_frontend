@@ -637,6 +637,24 @@ export interface EDPaymentPlan {
  * except a step due on or after the event day: that one opens when a vendor
  * asks for it (PaymentDue) or once the whole event has ended.
  */
+/** The final bill opens at the event's end + this when some vendor never marked setup. */
+export const BILL_FALLBACK_MS = 2 * 60 * 60 * 1000;
+
+/**
+ * When the event's final bill opens (PM 2026-12-05; same rule as the
+ * backend's utils/finalBill.js): the whole event has ended AND every vendor
+ * has finished their day-of steps — setup done; a next-day teardown doesn't
+ * count — or BILL_FALLBACK_MS after the end, whatever the vendors tapped.
+ * A vendor's "Request payment" no longer opens it early.
+ */
+export function finalBillOpensAt(bookings: EDBooking[], events: EDEvent[] = buildEvents(activeBookings(bookings))) {
+  const span = eventSpan(events);
+  if (!span) return null;
+  const active = activeBookings(bookings);
+  const allDone = active.every((b) => b.status === "Completed" || !!b.setupCompletedAt || !!b.teardownCompletedAt);
+  return { at: allDone ? span.end : span.end + BILL_FALLBACK_MS, allDone, end: span.end };
+}
+
 export function paymentPlan(bookings: EDBooking[], now: number, events: EDEvent[] = buildEvents(bookings)): EDPaymentPlan {
   const active = activeBookings(bookings);
   const firstDay = (() => {
@@ -681,7 +699,8 @@ export function paymentPlan(bookings: EDBooking[], now: number, events: EDEvent[
   const today = istMidnight(now);
   const span = eventSpan(events);
   const firstEventDay = span ? istMidnight(span.start) : null;
-  const eventEnded = span ? now >= span.end : false;
+  const bill = finalBillOpensAt(active, events);
+  const billOpen = bill ? now >= bill.at : false;
   // A payment due on (or after) the event day can't be late while the event
   // is still on — an overnight event ends after midnight. It turns overdue
   // from the IST day after the event's last day instead.
@@ -721,8 +740,10 @@ export function paymentPlan(bookings: EDBooking[], now: number, events: EDEvent[
     const step = steps[nextIndex];
     const amount = sumRupees(step.unpaid.map((m) => m.amount));
     const onEventDay = firstEventDay != null && step.day != null && step.day >= firstEventDay;
-    const payable = !onEventDay || step.requested || eventEnded;
-    const dueNow = payable && (step.requested || step.overdue || (onEventDay && eventEnded));
+    // The event-day step is the final bill: it opens by the rule above.
+    // Earlier instalments are payable any time, due once requested/overdue.
+    const payable = !onEventDay || billOpen;
+    const dueNow = payable && (onEventDay ? billOpen : step.requested || step.overdue);
     const isFinal = steps.slice(nextIndex + 1).every((s) => s.state === "paid");
     const extrasAmount = sumRupees(step.unpaid.filter((m) => m.extraChargeId).map((m) => m.amount));
     const packageAmount = (toPaise(amount) - toPaise(extrasAmount)) / 100;
@@ -756,7 +777,12 @@ export function paymentPlan(bookings: EDBooking[], now: number, events: EDEvent[
       overdue: step.overdue,
       payable,
       dueNow,
-      blockedReason: payable || !span ? null : `Opens when your event ends at ${relativeClock(span.end, now)}.`,
+      blockedReason:
+        payable || !span || !bill
+          ? null
+          : now < span.end
+            ? `Opens when your event ends at ${relativeClock(span.end, now)}.`
+            : `Opens once every vendor has finished, by ${relativeClock(bill.at, now)} at the latest.`,
       isFinal,
       remainingAfter: Math.max(0, toPaise(money.remaining) - toPaise(amount)) / 100,
       packageAmount,
@@ -954,29 +980,38 @@ function baseBanner(bookings: EDBooking[], now: number): EDBanner | null {
   }
 
   if (now >= span.end) {
-    const done = progress.filter((p) => p.state === "done").length;
-    if (plan.remaining <= 0 && done === progress.length) {
+    // Nothing left to pay: the bill is settled (paid, or it settled itself).
+    // Say what still keeps the event from being complete.
+    if (plan.remaining <= 0) {
       const { pending, held } = eventCharges(active);
-      const open = [
+      const open = active.filter((b) => b.status !== "Completed" && vendorProgress(b, now).state !== "done");
+      const queries = active.reduce((n, b) => n + (b.issues ?? []).filter((i) => i.raisedBy === "Customer" && i.status === "Open").length, 0);
+      const parts = [
+        ...open.map((b) =>
+          b.setupCompletedAt || b.checkedInAt ? `${b.vendorName ?? "A vendor"} teardown pending` : `${b.vendorName ?? "A vendor"} is still finishing`
+        ),
+        queries ? `${queries} open ${queries === 1 ? "query" : "queries"}` : null,
         pending.length ? `${pending.length} extra charge${pending.length === 1 ? "" : "s"} to approve` : null,
         held.length === 1 ? "a charge on hold" : held.length > 1 ? `${held.length} charges on hold` : null,
       ].filter((p): p is string => !!p);
-      const list = open.join(" · ");
+      const list = parts.join(" · ");
       return {
         kind: "paid",
         art: "all-set",
         title: "Payment received",
-        description: open.length
-          ? `${list.charAt(0).toUpperCase()}${list.slice(1)}. We’ll mark your event complete once ${pending.length + held.length === 1 ? "it’s" : "these are"} closed.`
+        description: parts.length
+          ? `${list.charAt(0).toUpperCase()}${list.slice(1)}. We’ll mark your event complete once ${parts.length === 1 ? "it’s" : "these are"} closed.`
           : "Everything is paid and every vendor is done. We’ll mark your event complete shortly.",
         action: scroll,
       };
     }
+    // The bill isn't open yet: waiting on vendors to finish their day.
+    const finished = active.filter((b) => b.status === "Completed" || !!b.setupCompletedAt || !!b.teardownCompletedAt).length;
     return {
       kind: "ended",
       art: "event-ended",
       title: multi ? "Your events have ended" : "Your event has ended",
-      description: `${done} of ${progress.length} vendors are done. Waiting on the rest.`,
+      description: `${finished} of ${active.length} vendors are done. Waiting on the rest.`,
       action: scroll,
     };
   }

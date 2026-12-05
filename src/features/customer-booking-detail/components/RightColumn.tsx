@@ -77,8 +77,10 @@ export default function RightColumn({
   onPay: () => void;
   paying: boolean;
   payError: string | null;
-  onInvoice: () => void;
-  invoiceBusy: boolean;
+  /** Downloads one booking's invoice (one vendor's). */
+  onInvoice: (reference: string) => void;
+  /** The booking ref whose invoice is being prepared. */
+  invoiceBusy: string | null;
 }) {
   const [sheet, setSheet] = useState(false);
   const { steps, next, nextIndex } = plan;
@@ -89,6 +91,11 @@ export default function RightColumn({
   const reached = allPaid ? steps.length - 1 : Math.max(0, nextIndex);
   const fraction = steps.length > 1 ? reached / (steps.length - 1) : 0;
   const policy = view.cancellationPolicy;
+  // Bookings that went ahead and have a payment on them; the backend has no
+  // invoice for a declined/cancelled vendor or one nothing was paid to yet.
+  const invoiceRefs = view.eventBookings.filter(
+    (b) => (b.status === "Confirmed" || b.status === "Completed") && b.totalReceived > 0
+  );
 
   return (
     <aside id="booking-payments" aria-label="Payments and policy" className="flex w-full scroll-mt-24 flex-col items-center gap-2 overflow-hidden rounded-2xl border border-[#E4E4E7] bg-white lg:sticky lg:top-24 lg:w-[360px]">
@@ -119,15 +126,35 @@ export default function RightColumn({
           <span className="font-medium">Remaining</span>
           <span className="font-semibold tabular-nums">{inr(plan.remaining)}</span>
         </div>
-        <button
-          type="button"
-          onClick={onInvoice}
-          disabled={invoiceBusy}
-          className="flex w-full items-center justify-center gap-2 rounded-full bg-[#F4F4F5] px-3 py-2 text-[14px] font-medium leading-5 text-[#3F3F47] transition-colors hover:bg-[#EBEBEC] disabled:opacity-60"
-        >
-          {invoiceBusy ? "Preparing…" : "Download invoice"}
-          <Download className="h-4 w-4" strokeWidth={1.75} />
-        </button>
+{invoiceRefs.length <= 1 ? (
+          <button
+            type="button"
+            onClick={() => onInvoice(invoiceRefs[0]?.bookingId ?? view.reference)}
+            disabled={invoiceBusy !== null}
+            className="flex w-full items-center justify-center gap-2 rounded-full bg-[#F4F4F5] px-3 py-2 text-[14px] font-medium leading-5 text-[#3F3F47] transition-colors hover:bg-[#EBEBEC] disabled:opacity-60"
+          >
+            {invoiceBusy ? "Preparing…" : "Download invoice"}
+            <Download className="h-4 w-4" strokeWidth={1.75} />
+          </button>
+        ) : (
+          // Each vendor bills separately, so a multi-vendor event has one invoice per vendor.
+          <div className="flex flex-col gap-2">
+            <span className="text-[14px] font-medium leading-5 text-[#3F3F47]">Invoices</span>
+            {invoiceRefs.map((b) => (
+              <button
+                key={b.bookingId}
+                type="button"
+                onClick={() => onInvoice(b.bookingId)}
+                disabled={invoiceBusy !== null}
+                className="flex w-full items-center justify-between gap-2 rounded-full bg-[#F4F4F5] px-4 py-2 text-[14px] font-medium leading-5 text-[#3F3F47] transition-colors hover:bg-[#EBEBEC] disabled:opacity-60"
+              >
+                {/* By package: always distinct, even when one vendor has two bookings. */}
+                <span className="truncate">{invoiceBusy === b.bookingId ? "Preparing…" : b.packageName}</span>
+                <Download className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+              </button>
+            ))}
+          </div>
+        )}
       </section>
 
       <span aria-hidden className="h-px w-[calc(100%-32px)] bg-[#E4E4E7]" />
