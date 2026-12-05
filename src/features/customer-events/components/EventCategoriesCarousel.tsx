@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import CarouselDots from "./CarouselDots";
 import EventCategoryCard, {
   type EventCategoryCardProps,
 } from "./EventCategoryCard";
@@ -54,13 +55,14 @@ export default function EventCategoriesCarousel() {
   };
 
   return (
+    <>
     <div
       ref={scrollRef}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={endDrag}
       onPointerLeave={endDrag}
-      className={`flex gap-6 overflow-x-auto pb-2 select-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
+      className={`flex snap-x snap-mandatory gap-2 overflow-x-auto pb-2 select-none sm:snap-none sm:gap-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
         isPointerDown ? "cursor-grabbing" : "cursor-grab"
       }`}
     >
@@ -68,5 +70,7 @@ export default function EventCategoriesCarousel() {
         <EventCategoryCard key={i} {...category} />
       ))}
     </div>
+    <CarouselDots scrollRef={scrollRef} count={CATEGORIES.length} />
+    </>
   );
 }

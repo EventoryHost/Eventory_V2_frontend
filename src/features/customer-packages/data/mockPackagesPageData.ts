@@ -269,6 +269,7 @@ export const mockPackagesPageData: PackagesPageData = {
     decorator: buildCategoryBlocks(
       "decorator",
       [
+        "Car Decoration",
         "Balloons",
         "Table Decoration",
         "Lights Decoration",
@@ -277,7 +278,6 @@ export const mockPackagesPageData: PackagesPageData = {
         "Theme Decor",
         "Entrance Decor",
         "Ceiling Decor",
-        "Car Decoration",
       ],
       [
         { title: "Birthday Balloon Arch", price: 5000 },

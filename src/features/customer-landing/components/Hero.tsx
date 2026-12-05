@@ -8,7 +8,6 @@ import HowEventoryWorks from "./HowEventoryWorks";
 import NeedHelpBanner from "./NeedHelpBanner";
 import WhyChooseEventory from "./WhyChooseEventory";
 import CorporateEventsBanner from "./CorporateEventsBanner";
-import BrandsBar from "./BrandsBar";
 import ReviewsCarousel from "./ReviewsCarousel";
 import ReelsCarousel from "./ReelsCarousel";
 import BlogsSection from "./BlogsSection";
@@ -63,7 +62,6 @@ const Hero = () => {
       <NeedHelpBanner />
       <WhyChooseEventory />
       <CorporateEventsBanner />
-      <BrandsBar />
       <ReviewsCarousel />
       <ReelsCarousel />
       {/* Phones have their own blogs block and closing banner. */}

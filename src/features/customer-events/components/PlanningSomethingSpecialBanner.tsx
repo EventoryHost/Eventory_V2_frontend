@@ -18,7 +18,7 @@ export default function PlanningSomethingSpecialBanner() {
           fill
           className="object-cover"
         />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#FFF0F2] via-[#FFF0F2]/85 to-[#FFF0F2]/10 lg:to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#FFFBF5] via-[#FFFBF5]/80 via-[55%] to-transparent md:from-[#FFF0F2] md:via-[#FFF0F2]/85 md:to-[#FFF0F2]/10 lg:to-transparent" />
       </div>
 
       <div className="relative z-10 flex h-full max-w-full lg:max-w-[656px] flex-col items-start justify-center gap-8 lg:gap-12 p-8 lg:p-12 text-left">
