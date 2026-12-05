@@ -67,7 +67,7 @@ const FESTIVE_OFFER: FestiveOffer = {
   id: "festive-offer",
   image: "/images/customer/packages/festive-packages-banner-1.png",
   title: "Exclusive Festive Packages",
-  subtitle: "Book now for upcoming Diwali & festive season events",
+  subtitle: "Book now for upcoming Diwali & Wedding season events",
   discountLabel: "Up to 30%",
   discountCaption: "DISCOUNT",
   ctaLabel: "Get started - It's Free",

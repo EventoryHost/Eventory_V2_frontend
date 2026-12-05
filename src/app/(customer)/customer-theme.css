@@ -163,3 +163,63 @@
   from { transform: scaleX(0); }
   to { transform: scaleX(1); }
 }
+
+/* "How it works" showcase (desktop + phone). Background "shells" (one per slot) slide and
+   resize into the next step's layout with a clip-path morph, while each slot's content
+   (.hiw-t) fades out, then rises in one after another; photos settle with a slow
+   zoom-out. Only opacity/transform/clip-path are animated, so it all stays on the GPU. */
+.hiw-shell {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  will-change: clip-path;
+  transition:
+    clip-path var(--hiw-morph, 700ms) cubic-bezier(0.65, 0, 0.35, 1),
+    background-color var(--hiw-morph, 700ms) cubic-bezier(0.65, 0, 0.35, 1);
+}
+.hiw-layer {
+  position: absolute;
+  overflow: hidden;
+}
+.hiw-t {
+  visibility: hidden;
+  opacity: 0;
+  transform: translate3d(0, 14px, 0);
+  will-change: opacity, transform;
+  transition:
+    opacity 480ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 480ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: var(--d, 0ms);
+}
+.hiw-t[data-state="in"],
+.hiw-panel[data-state="in"] .hiw-t {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+.hiw-t[data-state="out"],
+.hiw-panel[data-state="out"] .hiw-t {
+  visibility: visible;
+  opacity: 0;
+  transform: translate3d(0, -8px, 0);
+  transition:
+    opacity var(--hiw-exit, 200ms) cubic-bezier(0.4, 0, 1, 1),
+    transform var(--hiw-exit, 200ms) cubic-bezier(0.4, 0, 1, 1);
+  transition-delay: 0ms;
+}
+.hiw-t .hiw-kb {
+  transform: scale(1.05);
+  transition: transform 1000ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: calc(var(--d, 0ms) + 60ms);
+}
+.hiw-t[data-state="in"] .hiw-kb,
+.hiw-panel[data-state="in"] .hiw-t .hiw-kb {
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hiw-shell,
+  .hiw-t,
+  .hiw-t .hiw-kb { transition: none !important; }
+  .hiw-t { transform: none; }
+}

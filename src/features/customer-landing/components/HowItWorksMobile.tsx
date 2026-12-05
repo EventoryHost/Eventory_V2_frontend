@@ -4,6 +4,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "framer-motion";
+import { clipRect, useStepTransition } from "./useStepTransition";
 
 /**
  * Phone and tablet version of the four-step showcase (Figma 3890:48910 /
@@ -22,6 +23,30 @@ const TAB_GAP = 12;
 const SWIPE_PX = 50;
 const STEP_SECONDS = 6;
 const STEPS = ["Free customization", "Decor lead assigned", "Easy comparisons", "Free booking"];
+
+type Role = "text" | "vis" | "a" | "b";
+const ROLES: Role[] = ["text", "vis", "a", "b"];
+type Rect = [number, number, number, number];
+
+// Backgrounds drawn by the morphing shells (each tile's own box is measured, so the
+// shells follow the real layout). `bw` is the border width drawn in colour `bc`.
+type Look = { bg: string; bc: string; bw: number; r: number };
+const look = (bg: string, bc: string, bw: number, r = 16): Look => ({ bg, bc, bw, r });
+const LOOKS: Record<Role, Look>[] = [
+  { text: look("#FAFAFA", "#FDE2E6", 6), vis: look("#FDECD6", "#FDECD6", 0), a: look("#F0596F", "#F0596F", 0), b: look("#FEF5F7", "#FDE2E6", 4) },
+  { text: look("#FFFFFF", "#FEF3C6", 6), vis: look("#2A1812", "#2A1812", 0), a: look("#FFFFFF", "#FEF3C6", 4), b: look("#F0596F", "#F0596F", 0) },
+  { text: look("#FFFFFF", "#FDE2E6", 6), vis: look("#FEF5F7", "#FDE2E6", 4), a: look("#F0596F", "#F0596F", 0), b: look("#FFFFFF", "#FEF5F7", 6, 24) },
+  { text: look("#FFFFFF", "#FDE2E6", 6), vis: look("#FFFFFF", "#F4F4F5", 1), a: look("#F0596F", "#F0596F", 0), b: look("#FFFFFF", "#F4F4F5", 1) },
+];
+
+const STAGGER_MS = 70;
+/** Marks a tile so its box can be measured for the shells, and staggers its fade-in. */
+function tile(role: Role) {
+  return {
+    "data-tile": role,
+    style: { "--d": `${ROLES.indexOf(role) * STAGGER_MS}ms` } as React.CSSProperties,
+  };
+}
 
 const FINE = "font-figtree text-[11px] leading-4";
 const SMALL = "font-figtree text-[12px] leading-[18px]";
@@ -57,7 +82,7 @@ function TextTile({
   className: string;
 }) {
   return (
-    <div className={`flex shrink-0 flex-col gap-2 rounded-2xl border-solid px-4 ${className}`}>
+    <div {...tile("text")} className={`hiw-t flex shrink-0 flex-col gap-2 rounded-2xl border-solid px-4 ${className}`}>
       <p className={`${FINE} w-fit rounded-full bg-[#FEF5F7] px-3 py-1 font-medium text-[#F0596F]`}>{eyebrow}</p>
       <h3 className={`font-figtree text-[24px] leading-8 font-medium ${INK}`}>
         {title}
@@ -89,11 +114,11 @@ function CustomizationPanel() {
         accent="No Extra Fee"
         breakAccent
         body="Adjust color palettes, swap elements, or customize the entire setup to match your style."
-        className="border-[6px] border-[#FDE2E6] bg-[#FAFAFA] py-3.5"
+        className="border-[6px] border-transparent py-3.5"
       />
 
-      <div className="relative flex min-h-0 flex-1 items-end overflow-hidden rounded-2xl p-4">
-        <img src={`${DIR}/custom.webp`} alt="Pink balloon and arch birthday decor" loading="lazy" decoding="async" className="absolute inset-0 size-full object-cover" />
+      <div {...tile("vis")} className="hiw-t relative flex min-h-0 flex-1 items-end overflow-hidden rounded-2xl p-4">
+        <img src={`${DIR}/custom.webp`} alt="Pink balloon and arch birthday decor" loading="lazy" decoding="async" className="hiw-kb absolute inset-0 size-full object-cover" />
         <div aria-hidden className="relative flex w-full flex-col gap-2 rounded-2xl bg-white p-2.5">
           <div className="flex items-start justify-between gap-2">
             <div>
@@ -119,7 +144,7 @@ function CustomizationPanel() {
       </div>
 
       <div className="flex h-[162px] shrink-0 gap-3">
-        <div className="flex w-[181px] shrink-0 flex-col gap-2 rounded-2xl bg-[#F0596F] px-3 pt-2 pb-3">
+        <div {...tile("a")} className="hiw-t flex w-[181px] shrink-0 flex-col gap-2 rounded-2xl px-3 pt-2 pb-3">
           <div className="flex items-center gap-2">
             <IconDisc icon="swap" />
             <p className={`${BASE} font-medium whitespace-nowrap text-white`}>Swap Any Element</p>
@@ -133,7 +158,7 @@ function CustomizationPanel() {
             ))}
           </div>
         </div>
-        <div aria-hidden className="flex min-w-0 flex-1 flex-col gap-2 overflow-hidden rounded-2xl border-4 border-[#FDE2E6] bg-[#FEF5F7] p-3">
+        <div {...tile("b")} aria-hidden className="hiw-t flex min-w-0 flex-1 flex-col gap-2 overflow-hidden rounded-2xl border-4 border-transparent p-3">
           <p className={`${FINE} font-medium text-[#B91D34]`}>YOUR REQUESTS</p>
           <div className="flex items-center justify-between gap-1.5 rounded-xl bg-white p-2 whitespace-nowrap">
             <div className="min-w-0">
@@ -174,11 +199,11 @@ function ManagerPanel() {
         accent="Every Time"
         breakAccent
         body="An on-ground manager handles setup, styling, and timelines so you can just enjoy the party."
-        className="border-[6px] border-[#FEF3C6] bg-white py-[18px]"
+        className="border-[6px] border-transparent py-[18px]"
       />
 
-      <div className="relative flex min-h-0 flex-1 flex-col justify-end overflow-hidden rounded-2xl p-2">
-        <img src={`${DIR}/manager.webp`} alt="Event managers going over the plan at a venue" loading="lazy" decoding="async" className="absolute inset-0 size-full object-cover" />
+      <div {...tile("vis")} className="hiw-t relative flex min-h-0 flex-1 flex-col justify-end overflow-hidden rounded-2xl p-2">
+        <img src={`${DIR}/manager.webp`} alt="Event managers going over the plan at a venue" loading="lazy" decoding="async" className="hiw-kb absolute inset-0 size-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-b from-[rgba(74,4,14,0)] to-[rgba(74,4,14,0.5)]" />
         <div aria-hidden className="absolute top-3 left-3 flex items-center gap-2 rounded-full bg-white py-1 pr-3 pl-1">
           <span className="flex size-5 items-center justify-center rounded-full bg-[#00A63E]">
@@ -210,7 +235,7 @@ function ManagerPanel() {
       </div>
 
       <div aria-hidden className="flex h-[170px] shrink-0 gap-3">
-        <div className="flex min-w-0 flex-1 flex-col gap-2 overflow-hidden rounded-2xl border-4 border-[#FEF3C6] bg-white p-3">
+        <div {...tile("a")} className="hiw-t flex min-w-0 flex-1 flex-col gap-2 overflow-hidden rounded-2xl border-4 border-transparent p-3">
           <div className="flex items-center gap-1.5">
             <span className="flex size-6 items-center justify-center rounded-full bg-[#04222D]">
               <Icon name="person-small" size={13} />
@@ -224,7 +249,7 @@ function ManagerPanel() {
             Yes! Arch is up, centerpieces go on at 5:30. Just enjoy the party.
           </p>
         </div>
-        <div className="flex min-w-0 flex-1 flex-col gap-2 rounded-2xl bg-[#F0596F] p-3">
+        <div {...tile("b")} className="hiw-t flex min-w-0 flex-1 flex-col gap-2 rounded-2xl p-3">
           <div className="flex items-center gap-2">
             <IconDisc icon="clock" />
             <p className={`${BASE} font-medium whitespace-nowrap text-white`}>Right on Time</p>
@@ -264,10 +289,10 @@ function ComparisonPanel() {
         title="Compare"
         accent="at a Glance"
         body="Evaluate stage sizes, floral volumes, and lighting specs side by side to pick what matches your scale."
-        className="border-[6px] border-[#FDE2E6] bg-white py-3.5"
+        className="border-[6px] border-transparent py-3.5"
       />
 
-      <div aria-hidden className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border-4 border-[#FDE2E6] bg-[#FEF5F7] p-3">
+      <div {...tile("vis")} aria-hidden className="hiw-t flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border-4 border-transparent p-3">
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl bg-white">
           <div className="flex shrink-0 items-center justify-between px-3 pt-2 pb-1.5">
             <div>
@@ -300,7 +325,7 @@ function ComparisonPanel() {
         </div>
       </div>
 
-      <div className="flex shrink-0 flex-col gap-2 rounded-2xl bg-[#F0596F] p-3">
+      <div {...tile("a")} className="hiw-t flex shrink-0 flex-col gap-2 rounded-2xl p-3">
         <div className="flex items-center gap-2">
           <IconDisc icon="compare" />
           <p className={`${BASE} font-medium text-white`}>Up to 3 at Once</p>
@@ -327,7 +352,7 @@ function ComparisonPanel() {
         </div>
       </div>
 
-      <div aria-hidden className="flex shrink-0 flex-wrap gap-1.5 rounded-3xl border-[6px] border-[#FEF5F7] bg-white p-3">
+      <div {...tile("b")} aria-hidden className="hiw-t flex shrink-0 flex-wrap gap-1.5 rounded-3xl border-[6px] border-transparent p-3">
         {["LARGEST STAGE", "MOST SETUP", "BEST PRICE", "INSTANT COMPARISONS"].map((tag) => (
           <span key={tag} className={`${FINE} rounded-md bg-[#FDEEF0] px-2 py-1 font-medium text-[#F0596F]`}>
             {tag}
@@ -352,10 +377,10 @@ function BookingPanel() {
         title="Lock Your Date"
         accent="For Free"
         body="Secure your favorite decor theme and reserve your celebration on the calendar without paying a single rupee upfront."
-        className="border-[6px] border-[#FDE2E6] bg-white py-3.5"
+        className="border-[6px] border-transparent py-3.5"
       />
 
-      <div className="flex shrink-0 flex-col gap-0.5 rounded-2xl bg-[#F0596F] p-3 text-white">
+      <div {...tile("a")} className="hiw-t flex shrink-0 flex-col gap-0.5 rounded-2xl p-3 text-white">
         <p className={`${SMALL} font-medium`}>Free Booking</p>
         <p className="flex items-end gap-1.5">
           <span className="font-figtree text-[28px] leading-9">₹0</span>
@@ -363,7 +388,7 @@ function BookingPanel() {
         </p>
       </div>
 
-      <div aria-hidden className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-hidden rounded-2xl border border-[#F4F4F5] bg-white p-3">
+      <div {...tile("vis")} aria-hidden className="hiw-t flex min-h-0 flex-1 flex-col gap-3.5 overflow-hidden rounded-2xl border border-transparent p-3">
         <div className="flex shrink-0 items-start gap-3">
           <div className="w-[52px] shrink-0 overflow-hidden rounded-xl border border-[#E4E4E7] text-center">
             <p className={`${FINE} bg-[#931023] py-0.5 font-semibold text-white`}>DEC</p>
@@ -403,7 +428,7 @@ function BookingPanel() {
         </div>
       </div>
 
-      <div className="flex shrink-0 rounded-2xl border border-[#F4F4F5] bg-white px-4 py-3">
+      <div {...tile("b")} className="hiw-t flex shrink-0 rounded-2xl border border-transparent px-4 py-3">
         {guarantees.map(([label, value]) => (
           <div key={label} className="min-w-0 flex-1">
             <p className={`${FINE} font-semibold text-[#B91D34]`}>{label}</p>
@@ -418,37 +443,53 @@ function BookingPanel() {
 const PANELS = [CustomizationPanel, ManagerPanel, ComparisonPanel, BookingPanel];
 
 export default function HowItWorksMobile() {
-  const [active, setActive] = useState(0);
   const [width, setWidth] = useState(DESIGN_W);
   const [touching, setTouching] = useState(false);
   const [focused, setFocused] = useState(false);
   const [inView, setInView] = useState(false);
+  const [rects, setRects] = useState<Record<Role, Rect>[] | null>(null);
   const reducedMotion = useReducedMotion();
+  const { active, shellStep, stateOf, goTo, step: stepBy, stageRef } = useStepTransition(STEPS.length, reducedMotion);
   const frameRef = useRef<HTMLDivElement>(null);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
     const frame = frameRef.current;
-    if (!frame) return;
+    const stage = stageRef.current;
+    if (!frame || !stage) return;
     const resize = new ResizeObserver(([entry]) => {
       if (entry.contentRect.width > 0) setWidth(entry.contentRect.width);
     });
     resize.observe(frame);
+    // The shells follow each tile's real box, so re-measure whenever any tile resizes
+    // (screen width, font loading). offset* ignores the scale/fade transforms.
+    const tiles = new ResizeObserver(() => {
+      setRects(
+        PANELS.map((_, i) => {
+          const boxes = {} as Record<Role, Rect>;
+          stage.querySelectorAll<HTMLElement>(`#hiwm-panel-${i} [data-tile]`).forEach((el) => {
+            boxes[el.dataset.tile as Role] = [el.offsetLeft, el.offsetTop, el.offsetWidth, el.offsetHeight];
+          });
+          return boxes;
+        }),
+      );
+    });
+    stage.querySelectorAll("[data-tile]").forEach((el) => tiles.observe(el));
     // The timer only runs while the section is actually on screen.
     const visible = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting), { threshold: 0.4 });
     visible.observe(frame);
     return () => {
       resize.disconnect();
+      tiles.disconnect();
       visible.disconnect();
     };
-  }, []);
+  }, [stageRef]);
 
   const scale = Math.min(1, width / DESIGN_W);
   const stageWidth = Math.max(DESIGN_W, width);
   // Keeps the active tab fully in view, right-aligned once it would run off.
   const railOffset = Math.min(0, width - (active * (TAB_W + TAB_GAP) + TAB_W));
   const paused = touching || focused || !inView;
-  const go = (step: number) => setActive((current) => (current + step + STEPS.length) % STEPS.length);
 
   function onTouchEnd(event: React.TouchEvent) {
     setTouching(false);
@@ -457,15 +498,15 @@ export default function HowItWorksMobile() {
     if (!start) return;
     const dx = event.changedTouches[0].clientX - start.x;
     const dy = event.changedTouches[0].clientY - start.y;
-    if (Math.abs(dx) >= SWIPE_PX && Math.abs(dx) > Math.abs(dy)) go(dx < 0 ? 1 : -1);
+    if (Math.abs(dx) >= SWIPE_PX && Math.abs(dx) > Math.abs(dy)) stepBy(dx < 0 ? 1 : -1, true);
   }
 
   function onTabKeyDown(event: React.KeyboardEvent) {
-    const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
-    if (!step) return;
+    const delta = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+    if (!delta) return;
     event.preventDefault();
-    const next = (active + step + STEPS.length) % STEPS.length;
-    setActive(next);
+    const next = (active + delta + STEPS.length) % STEPS.length;
+    goTo(next, true);
     document.getElementById(`hiwm-tab-${next}`)?.focus({ preventScroll: true });
   }
 
@@ -508,7 +549,7 @@ export default function HowItWorksMobile() {
                   aria-selected={selected}
                   aria-controls={`hiwm-panel-${i}`}
                   tabIndex={selected ? 0 : -1}
-                  onClick={() => setActive(i)}
+                  onClick={() => goTo(i, true)}
                   className="flex shrink-0 flex-col gap-2.5 text-left focus-visible:underline focus:outline-none"
                   style={{ width: TAB_W }}
                 >
@@ -538,7 +579,7 @@ export default function HowItWorksMobile() {
                                 animationPlayState: paused ? "paused" : "running",
                               }
                         }
-                        onAnimationEnd={() => go(1)}
+                        onAnimationEnd={() => stepBy(1, false)}
                       />
                     )}
                   </span>
@@ -550,9 +591,30 @@ export default function HowItWorksMobile() {
 
         <div className="relative mt-4" style={{ height: STAGE_H * scale }}>
           <div
+            ref={stageRef}
             className="absolute top-0 left-0 origin-top-left"
-            style={{ width: stageWidth, height: STAGE_H, transform: `scale(${scale})` }}
+            style={{ width: stageWidth, height: STAGE_H, transform: `scale(${scale})`, opacity: rects ? 1 : 0 }}
           >
+            {/* Background shells: the border colour is the outer one, the fill the inner one. */}
+            {rects &&
+              ROLES.map((role) => {
+                const rect = rects[shellStep]?.[role];
+                if (!rect) return null;
+                const { bg, bc, bw, r } = LOOKS[shellStep][role];
+                return (
+                  <div key={role} aria-hidden>
+                    <div
+                      className="hiw-shell"
+                      style={{ clipPath: clipRect(rect, 0, stageWidth, STAGE_H, r), backgroundColor: bw ? bc : bg }}
+                    />
+                    <div
+                      className="hiw-shell"
+                      style={{ clipPath: clipRect(rect, bw, stageWidth, STAGE_H, r), backgroundColor: bg }}
+                    />
+                  </div>
+                );
+              })}
+
             {PANELS.map((Panel, i) => (
               <div
                 key={STEPS[i]}
@@ -560,9 +622,8 @@ export default function HowItWorksMobile() {
                 role="tabpanel"
                 aria-labelledby={`hiwm-tab-${i}`}
                 inert={i !== active}
-                className={`absolute inset-0 transition-[opacity,transform] duration-500 ease-out motion-reduce:transition-none ${
-                  i === active ? "z-10 translate-y-0 opacity-100" : "z-0 translate-y-3 opacity-0"
-                }`}
+                data-state={stateOf(i)}
+                className="hiw-panel pointer-events-none absolute inset-0"
               >
                 <Panel />
               </div>
