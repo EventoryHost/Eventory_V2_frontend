@@ -22,6 +22,10 @@ export interface PromoBanner {
   subtitle: string;
   ctaLabel: string;
   ctaHref: string;
+  /** Phone banner meta row (e.g. "14 March 2026"). Hidden when absent. */
+  date?: string;
+  /** Phone banner meta row (e.g. "2K+ People booked"). Hidden when absent. */
+  peopleBooked?: string;
 }
 
 export interface PackageCategoryItem {

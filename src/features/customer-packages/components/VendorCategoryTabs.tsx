@@ -21,8 +21,8 @@ export default function VendorCategoryTabs({
   onSelect: (id: string) => void;
 }) {
   return (
-    <div className="mx-4 rounded-t-3xl bg-white px-3 py-5 sm:mx-6 sm:px-4 sm:py-6 lg:mx-auto lg:w-fit lg:rounded-t-[64px] lg:rounded-b-none lg:border lg:border-b-0 lg:border-black/5 lg:px-12 lg:py-6 lg:shadow-[0px_4px_20px_rgba(0,0,0,0.04)]">
-      <div className="flex gap-5 overflow-x-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:justify-center sm:gap-10 sm:px-2 lg:gap-12">
+    <div className="border-b border-[#F4F4F5] bg-white px-3 pt-2 sm:mx-6 sm:rounded-t-3xl sm:border-b-0 sm:px-4 sm:py-6 lg:mx-auto lg:w-fit lg:rounded-t-[64px] lg:rounded-b-none lg:border lg:border-b-0 lg:border-black/5 lg:px-12 lg:py-6 lg:shadow-[0px_4px_20px_rgba(0,0,0,0.04)]">
+      <div className="flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:justify-center sm:gap-10 sm:px-2 lg:gap-12">
         {categories.map((category) => {
           const isActive = category.id === activeId;
           const icon = CATEGORY_META[category.id]?.icon;
@@ -40,8 +40,8 @@ export default function VendorCategoryTabs({
               type="button"
               onClick={() => onSelect(category.id)}
               aria-pressed={isActive}
-              className={`flex shrink-0 cursor-pointer flex-col items-center gap-2 transition-opacity ${
-                isDimmed ? "opacity-45 hover:opacity-75" : ""
+              className={`flex shrink-0 cursor-pointer flex-col items-center gap-1 px-2.5 transition-opacity sm:gap-2 sm:px-0 ${
+                isDimmed ? "sm:opacity-45 sm:hover:opacity-75" : ""
               }`}
             >
               {icon ? (
@@ -49,11 +49,15 @@ export default function VendorCategoryTabs({
               ) : (
                 <span className="text-[22px] leading-none sm:text-[28px]">{category.icon}</span>
               )}
-              <span className="font-figtree text-[12px] font-semibold whitespace-nowrap text-brand-950 sm:text-[18px]">
+              <span
+                className={`font-figtree text-[12px] leading-[18px] whitespace-nowrap text-[#030303] sm:text-[18px] sm:leading-normal sm:font-semibold sm:text-brand-950 ${
+                  isActive ? "font-semibold" : "font-medium"
+                }`}
+              >
                 {category.label}
               </span>
               <span
-                className={`h-[6px] w-full rounded-t-[6px] transition-colors ${
+                className={`h-[3px] w-full rounded-[2px] transition-colors sm:h-[6px] sm:rounded-[6px] sm:rounded-b-none ${
                   isActive ? "bg-brand-primary" : "bg-transparent"
                 }`}
               />
