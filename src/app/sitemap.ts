@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { browsePackages, browseVendors } from "@/lib/customerDiscoveryApi";
+import { getVendorPublic } from "@/lib/vendorPublicApi";
 import { SITE_URL } from "@/lib/siteConfig";
 
 // Regenerated at most once a day.
@@ -59,8 +60,23 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       const res = await browseVendors({ page, limit: PAGE_SIZE });
       return { items: res.vendors, totalPages: res.totalPages };
     });
+    // The browse list includes vendors whose profile page 404s (deactivated /
+    // incomplete). Only list vendors whose page will actually load. A failed
+    // check is treated as "dead" so a hiccup never puts a 404 in the sitemap.
+    const live: typeof vendors = [];
+    for (let i = 0; i < vendors.length; i += 10) {
+      const batch = vendors.slice(i, i + 10);
+      const checks = await Promise.all(
+        batch.map((vendor) =>
+          getVendorPublic(vendor.id)
+            .then((res) => Boolean(res?.vendor))
+            .catch(() => false)
+        )
+      );
+      batch.forEach((vendor, idx) => checks[idx] && live.push(vendor));
+    }
     entries.push(
-      ...vendors.map((vendor) => ({ url: `${SITE_URL}/vendors/${vendor.id}`, lastModified: toDate(vendor.createdAt) }))
+      ...live.map((vendor) => ({ url: `${SITE_URL}/vendors/${vendor.id}`, lastModified: toDate(vendor.createdAt) }))
     );
   } catch (error) {
     console.error("[sitemap] could not load vendors", error);

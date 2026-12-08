@@ -16,7 +16,7 @@ import {
   type RawCartQuote,
 } from "@/lib/customerCartApi";
 import { ApiError } from "@/lib/apiClient";
-import { packagePriceWithFee } from "@/lib/convenienceFee";
+import { lineTotalWithFee } from "@/lib/convenienceFee";
 import type { AppliedCoupon, CartPageData, CartVendor, RecommendedAddon } from "../types";
 import { getCartPageData, mapCartPayload, type VendorCardMeta } from "../services/getCartPageData";
 import { buildCartPaymentSummary } from "../services/getCartPaymentSummary";
@@ -509,7 +509,7 @@ export default function CartPageContent() {
           )}
 
           {vendors.map((item) => {
-            const price = packagePriceWithFee(cartQuote?.lines.find((line) => line.lineId === item.id));
+            const price = lineTotalWithFee(cartQuote?.lines.find((line) => line.lineId === item.id));
             return (
             <CartItemRow
               key={item.id}

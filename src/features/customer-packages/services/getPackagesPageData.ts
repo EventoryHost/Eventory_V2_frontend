@@ -120,14 +120,16 @@ export async function getPackagesPageData(): Promise<PackagesPageData> {
       hasPackagesByCategory[categoryId] = realItemLists.some((items) => items.length > 0);
       let productBlockIndex = 0;
 
-      const nextBlocks: PackagesPageBlock[] = blocks.map((block) => {
+      const nextBlocks: (PackagesPageBlock | null)[] = blocks.map((block) => {
         // The estimator's groups are per vendor category and are NOT
         // necessarily the tab being viewed, so each group is filled from
         // its own category's packages rather than this tab's.
         if (block.type === "budgetEstimator") {
           const vendorGroups = block.data.vendorGroups.map((group) => {
             const groupPackages = realPackagesByCategory.get(group.categoryId)?.[0] ?? [];
-            if (groupPackages.length === 0) return group;
+            // No real packages: never fall back to the mock rows — their
+            // /packages/budget-* links 404 (and Search Console reports them).
+            if (groupPackages.length === 0) return { ...group, suggestions: [] };
             return { ...group, suggestions: groupPackages.map(toBudgetSuggestion) };
           });
           return {
@@ -148,7 +150,8 @@ export async function getPackagesPageData(): Promise<PackagesPageData> {
         // six tiles that 404.
         if (block.type === "magicalMoments") {
           const realItems = realItemLists[1] ?? realItemLists[0] ?? [];
-          if (realItems.length === 0) return block;
+          // Mock tiles link to non-existent /packages/<slug> pages: drop the block instead.
+          if (realItems.length === 0) return null;
           return { ...block, data: { ...block.data, packages: realItems } };
         }
 
@@ -156,12 +159,12 @@ export async function getPackagesPageData(): Promise<PackagesPageData> {
 
         const realItems = realItemLists[productBlockIndex];
         productBlockIndex += 1;
-        if (!realItems || realItems.length === 0) return block;
+        if (!realItems || realItems.length === 0) return null;
 
         return { ...block, data: { ...block.data, items: realItems } };
       });
 
-      return [categoryId, nextBlocks];
+      return [categoryId, nextBlocks.filter((block): block is PackagesPageBlock => block !== null)];
     })
   );
 

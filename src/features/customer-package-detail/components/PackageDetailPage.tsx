@@ -359,6 +359,8 @@ export default function PackageDetailPage({
             packageTitle={data.title}
             categoryLabel={data.categoryLabel}
             teamAndEquipmentCharge={data.pricing.teamAndEquipmentCharge}
+            vendorName={data.vendor.name}
+            serviceAreaGroups={data.serviceAreaGroups}
             includedItems={data.includedItems}
             selectedAddons={selectedAddons}
             editItemId={editCartItem?._id}

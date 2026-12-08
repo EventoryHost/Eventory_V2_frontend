@@ -174,6 +174,21 @@ function variantCardContentOf(pkg: RawFullPackage): { setupsCount: number; items
   }
 }
 
+// Service areas grouped as [{ city, areas }] for the location modal. Handles the
+// real `[{ area, sublocalities }]` shape and legacy plain strings (no sublocalities:
+// the area itself is the only chip).
+function serviceAreaGroupsOf(
+  serviceAreas: Array<string | { area?: string; sublocalities?: string[] }> | null | undefined
+): { city: string; areas: string[] }[] {
+  if (!Array.isArray(serviceAreas)) return [];
+  return serviceAreas.flatMap((item) => {
+    const city = (typeof item === "string" ? item : item?.area)?.trim();
+    if (!city) return [];
+    const subs = typeof item === "string" ? [] : (item.sublocalities ?? []).map((s) => s.trim()).filter(Boolean);
+    return [{ city, areas: subs.length > 0 ? subs : [city] }];
+  });
+}
+
 function teamAndEquipmentOf(pkg: RawFullPackage): number {
   return pkg.step3_policiesAndCharges?.teamAndEquipment?.price ?? 0;
 }
@@ -1002,6 +1017,7 @@ export async function getPackageDetail(packageId: string): Promise<PackageDetail
     // runtime for any vendor who's re-saved since 2026-10-07) — a plain
     // spread here would render "[object Object]" chips for those vendors.
     locationList: getServiceAreaNames(vendor?.serviceAreas),
+    serviceAreaGroups: serviceAreaGroupsOf(vendor?.serviceAreas),
     gallery: mapGallery(pkg),
     variants,
     defaultVariantId: pkg._id,

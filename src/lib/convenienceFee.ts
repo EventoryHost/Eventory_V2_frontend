@@ -36,3 +36,15 @@ export function packagePriceWithFee(line: RawCartQuoteLine | undefined): number 
   if (!line?.convenienceFeeConfigured || line.lineTotalInclGst == null) return null;
   return line.lineTotalInclGst + (line.convenienceFee ?? 0) - (line.addonsTotal ?? 0) - (line.chargeableItemsTotal ?? 0);
 }
+
+/**
+ * One cart line's full total: package + add-ons + GST + service fee. This is
+ * what the cart card shows, so a single-item cart's card matches the Grand
+ * total. (packagePriceWithFee subtracts the pre-GST add-on amount from a
+ * GST-inclusive total, so it leaves the add-ons' GST and fee inside the
+ * package price and never lines up with the Grand total once add-ons exist.)
+ */
+export function lineTotalWithFee(line: RawCartQuoteLine | undefined): number | null {
+  if (!line?.convenienceFeeConfigured || line.lineTotalInclGst == null) return null;
+  return line.lineTotalInclGst + (line.convenienceFee ?? 0);
+}

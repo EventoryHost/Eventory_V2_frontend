@@ -68,6 +68,25 @@ const nextConfig: NextConfig = {
     const longCache = [{ key: "Cache-Control", value: "public, max-age=2592000, stale-while-revalidate=86400" }];
     return [{ source: "/images/:path*", headers: longCache }];
   },
+  // Legacy URLs from the old Eventory site that Google still crawls (reported as
+  // 404 in Search Console). Old vendor/gallery IDs don't map to the new IDs, so
+  // they go to the closest listing page. Permanent so Google drops the old URLs.
+  async redirects() {
+    const permanent = true;
+    return [
+      { source: "/SearchPage", destination: "/vendors", permanent },
+      { source: "/allVendors", destination: "/vendors", permanent },
+      { source: "/vendorDetails/:path*", destination: "/vendors", permanent },
+      { source: "/gallery/:path*", destination: "/vendors", permanent },
+      { source: "/EventType", destination: "/events", permanent },
+      { source: "/EventListing", destination: "/events", permanent },
+      { source: "/customerlogin", destination: "/login", permanent },
+      { source: "/customerloginnew", destination: "/login", permanent },
+      { source: "/customersignup", destination: "/signup", permanent },
+      { source: "/about", destination: "/about-us", permanent },
+      { source: "/business", destination: "/become-a-vendor", permanent },
+    ];
+  },
   images: {
     // Optimized images (/_next/image) were revalidated every 4 hours; their
     // source URLs are unique per upload, so a month is safe.

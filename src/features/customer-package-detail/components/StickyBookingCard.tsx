@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Image from "next/image";
 import { MapPin, ShieldCheck, Users, Loader2 } from "lucide-react";
 import AuthModal from "@/features/customer-auth/components/AuthModal";
@@ -16,6 +17,7 @@ import EventTimingSlots from "./EventTimingSlots";
 import LocationSuggestionList from "./LocationSuggestionList";
 import { useLocationSuggestions } from "../hooks/useLocationSuggestions";
 import LocationServiceability from "./LocationServiceability";
+import ServiceableLocationsModal from "./ServiceableLocationsModal";
 import type { UseBookingFormResult } from "../hooks/useBookingForm";
 
 export default function StickyBookingCard({
@@ -32,6 +34,8 @@ export default function StickyBookingCard({
   packageTitle,
   categoryLabel,
   teamAndEquipmentCharge,
+  vendorName,
+  serviceAreaGroups,
 }: {
   /** Shared booking state/logic — one instance, lifted to PackageDetailPage and passed to both this (desktop) card and the mobile sticky bar/sheet, so there's a single source of truth for the in-flight booking rather than two independently-drifting copies of the same form. */
   form: UseBookingFormResult;
@@ -49,6 +53,9 @@ export default function StickyBookingCard({
   categoryLabel: string;
   /** The vendor's flat crew and equipment charge (0 when none), shown as its own line in the price breakdown. */
   teamAndEquipmentCharge: number;
+  /** For the "Available in these areas" modal opened from the location notice. */
+  vendorName: string;
+  serviceAreaGroups: { city: string; areas: string[] }[];
   /** Set when editing an existing cart line (see PackageDetailPage) — only used here to vary the Save/Add-to-cart button copy. */
   editItemId?: string;
 }) {
@@ -106,6 +113,9 @@ export default function StickyBookingCard({
     setLocationDetectError(null);
   });
 
+  const [isAreasOpen, setIsAreasOpen] = useState(false);
+  const locationUnavailable = serviceability.status === "ready" && !serviceability.data.serviceable;
+
   return (
     <div id="booking-card" className="relative">
       {/* top-0 lets this card scroll all the way up under the fixed navbar
@@ -140,7 +150,7 @@ export default function StickyBookingCard({
             placeholder="Choose Event Type"
             options={eventTypeOptions}
             triggerId="event-type-select"
-            variant="outlined"
+            variant="pdp"
           />
 
           <label className="block">
@@ -173,7 +183,11 @@ export default function StickyBookingCard({
                   }
                 }}
                 placeholder="Enter your pincode or city"
-                className="w-full rounded-xl border border-[#E4E4E7] bg-white py-3 pr-11 pl-3.5 font-figtree text-[14px] leading-5 text-[#3F3F47] outline-none placeholder:text-[#9F9FA9] focus:border-brand-primary"
+                className={`w-full rounded-xl border bg-white py-3 pr-11 pl-3.5 font-figtree text-[14px] leading-5 outline-none placeholder:text-[#9F9FA9] ${
+                  locationUnavailable
+                    ? "border-[#C81E0D] text-[#030303]"
+                    : "border-[#E4E4E7] text-[#3F3F47] focus:border-brand-primary"
+                }`}
               />
               <button
                 type="button"
@@ -200,7 +214,7 @@ export default function StickyBookingCard({
             {locationDetectError && (
               <p className="mt-1.5 font-figtree text-[11px] font-medium text-error-700">{locationDetectError}</p>
             )}
-            <LocationServiceability state={serviceability} />
+            <LocationServiceability state={serviceability} onCheckLocations={() => setIsAreasOpen(true)} />
           </label>
 
           <SearchDatePicker
@@ -237,6 +251,19 @@ export default function StickyBookingCard({
             </label>
           )}
         </form>
+
+        <ServiceableLocationsModal
+          isOpen={isAreasOpen}
+          onClose={() => setIsAreasOpen(false)}
+          vendorName={vendorName}
+          groups={serviceAreaGroups}
+          currentLocation={location}
+          onConfirm={(value) => {
+            setLocation(value);
+            setIsLocationAutoFilled(false);
+            setLocationDetectError(null);
+          }}
+        />
 
         <div className="mt-5 flex gap-3">
           <button
