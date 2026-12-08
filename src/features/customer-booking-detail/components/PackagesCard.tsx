@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import { ChevronRight, CircleAlert, CircleX, Clock3, Send } from "lucide-react";
+import { OPEN_HELP_EVENT } from "@/features/customer-help/helpContext";
 import type { BookingDetailView, BookingPackageRow } from "../types";
 import { inr } from "../utils/eventDay";
 import { vendorTypeIcon, vendorTypeLabel } from "../utils/vendorTypes";
@@ -60,18 +61,21 @@ export default function PackagesCard({
   view,
   onOpenPackage,
   onReviewProposal,
+  compact = false,
 }: {
   view: BookingDetailView;
   /** Opens one package's full details (BookingPackagePanel). */
   onOpenPackage: (reference: string) => void;
   onReviewProposal: (reference: string) => void;
+  /** Phone/tablet (Figma 4409:136953): a package waiting on the customer is one tappable row. */
+  compact?: boolean;
 }) {
   const [sheetOpen, setSheetOpen] = useState(false);
 
   return (
-    <section aria-labelledby="packages-title" className="flex flex-col rounded-2xl border border-[#E4E4E7] bg-white p-4 sm:p-5">
+    <section aria-labelledby="packages-title" className={`flex flex-col rounded-2xl border border-[#E4E4E7] bg-white ${compact ? "p-4" : "p-4 sm:p-5"}`}>
       <div className="flex items-center justify-between pb-4">
-        <h2 id="packages-title" className="text-[20px] font-semibold leading-7 text-[#030303]">
+        <h2 id="packages-title" className={`font-semibold text-[#030303] ${compact ? "text-[16px] leading-6" : "text-[20px] leading-7"}`}>
           Your packages
         </h2>
         <button
@@ -84,36 +88,40 @@ export default function PackagesCard({
         </button>
       </div>
 
-      <ul className="flex flex-col">
-        {view.packages.map((row, index) => {
-          const state = packageState(row, view);
-          return (
-            <li
-              key={row.id}
-              className={`flex min-h-20 items-center gap-3 py-2 pl-2 pr-1 sm:pr-4 ${index > 0 ? "border-t border-[#E4E4E7]" : ""}`}
-            >
-              <Thumb src={row.image} className="size-12" />
-              <div className="flex min-w-0 flex-1 flex-col">
-                <p className="truncate text-[16px] font-semibold leading-6 text-[#030303]">{row.name}</p>
-                <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-[14px] leading-5 text-[#71717B]">
-                  <span className="truncate">{row.vendorName ?? "Vendor"}</span>
-                  <span aria-hidden>·</span>
-                  <StatusText state={state} />
+      {compact ? (
+        <CompactRows view={view} onReviewProposal={onReviewProposal} />
+      ) : (
+        <ul className="flex flex-col">
+          {view.packages.map((row, index) => {
+            const state = packageState(row, view);
+            return (
+              <li
+                key={row.id}
+                className={`flex min-h-20 items-center gap-3 py-2 pl-2 pr-1 sm:pr-4 ${index > 0 ? "border-t border-[#E4E4E7]" : ""}`}
+              >
+                <Thumb src={row.image} className="size-12" />
+                <div className="flex min-w-0 flex-1 flex-col">
+                  <p className="truncate text-[16px] font-semibold leading-6 text-[#030303]">{row.name}</p>
+                  <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-[14px] leading-5 text-[#71717B]">
+                    <span className="truncate">{row.vendorName ?? "Vendor"}</span>
+                    <span aria-hidden>·</span>
+                    <StatusText state={state} />
+                  </div>
                 </div>
-              </div>
-              {state === "reply" && (
-                <button
-                  type="button"
-                  onClick={() => onReviewProposal(row.reference)}
-                  className="shrink-0 rounded-full bg-brand-primary px-4 py-2 text-[14px] font-semibold leading-5 text-white transition-colors hover:bg-[#E14E64]"
-                >
-                  Review proposal
-                </button>
-              )}
-            </li>
-          );
-        })}
-      </ul>
+                {state === "reply" && (
+                  <button
+                    type="button"
+                    onClick={() => onReviewProposal(row.reference)}
+                    className="shrink-0 rounded-full bg-brand-primary px-4 py-2 text-[14px] font-semibold leading-5 text-white transition-colors hover:bg-[#E14E64]"
+                  >
+                    Review proposal
+                  </button>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
 
       {sheetOpen && (
         <PackagesSheet
@@ -126,6 +134,69 @@ export default function PackagesCard({
         />
       )}
     </section>
+  );
+}
+
+/**
+ * Phone/tablet package rows (Figma 4409:136953 / 4409:137609 / 4409:137402).
+ * No room for a button beside the name, so a package waiting on the
+ * customer's reply is a tappable row with a chevron (opens Review Proposal),
+ * and one whose vendor can't do the event is tinted with "Get help".
+ */
+function CompactRows({ view, onReviewProposal }: { view: BookingDetailView; onReviewProposal: (reference: string) => void }) {
+  return (
+    <ul className="flex flex-col overflow-hidden rounded-lg">
+      {view.packages.map((row, index) => {
+        const state = packageState(row, view);
+        const failed = state === "cant" || state === "cancelled";
+        const body = (
+          <>
+            <Thumb src={row.image} className="size-12" />
+            <div className="flex min-w-0 flex-1 flex-col">
+              <p className="truncate text-[16px] font-semibold leading-6 text-[#030303]">{row.name}</p>
+              {failed ? (
+                <StatusText state={state} />
+              ) : (
+                <div className="flex min-w-0 items-center gap-x-1.5 text-[14px] leading-5 text-[#71717B]">
+                  <span className="min-w-0 truncate">{row.vendorName ?? "Vendor"}</span>
+                  <span aria-hidden>·</span>
+                  <StatusText state={state} />
+                </div>
+              )}
+              {failed && (
+                <button
+                  type="button"
+                  onClick={() => window.dispatchEvent(new CustomEvent(OPEN_HELP_EVENT))}
+                  className="self-start py-1.5 text-[14px] font-semibold leading-5 text-[#F0596F] hover:underline"
+                >
+                  Get help
+                </button>
+              )}
+            </div>
+          </>
+        );
+        const rowClass = `flex w-full items-center gap-3 py-2 pl-2 text-left ${index > 0 ? "border-t border-[#EBEBEB]" : ""} ${
+          failed ? "bg-[#FFF2F1] pr-1.5" : "bg-white pr-1"
+        }`;
+        return (
+          <li key={row.id}>
+            {state === "reply" ? (
+              <button
+                type="button"
+                onClick={() => onReviewProposal(row.reference)}
+                aria-label={`${row.name}: review proposal`}
+                className={`${rowClass} transition-colors hover:bg-[#FAFAFA]`}
+              >
+                {body}
+                <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-[#F0596F]" strokeWidth={1.75} />
+              </button>
+            ) : (
+              <div className={rowClass}>{body}</div>
+            )}
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 

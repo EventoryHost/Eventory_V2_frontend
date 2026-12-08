@@ -29,10 +29,12 @@ import {
   toPaise,
 } from "../utils/eventDay";
 import type { BookingDetailView } from "../types";
+import { useIsDesktop } from "../hooks/useIsDesktop";
 import BookingPackagePanel from "./BookingPackagePanel";
 import ReviewProposalPanel, { type ProposalOutcome } from "./ReviewProposalPanel";
 import BookingStatusBanner, { type StatusBannerAction } from "./BookingStatusBanner";
 import EventSummaryHeader from "./EventSummaryHeader";
+import { EventDetailsCard, MobileTopBar } from "./MobileBookingHeader";
 import PackagesCard from "./PackagesCard";
 import RightColumn from "./RightColumn";
 import TimelineCard from "./TimelineCard";
@@ -67,6 +69,8 @@ export default function BookingDetailContent({
 }) {
   const { isLoggedIn, isHydrated } = useCustomerSession();
   const router = useRouter();
+  /** Desktop: two columns. Phone/tablet (Figma 4409:136849): one column, payments after the event details. */
+  const isDesktop = useIsDesktop();
 
   const [view, setView] = useState<BookingDetailView | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -440,195 +444,241 @@ export default function BookingDetailContent({
   const queriedCharge = chargeQuery ? findCharge(chargeQuery.ref, chargeQuery.id) : null;
   const queriedChargeBooking = chargeQuery ? view?.eventBookings.find((b) => b.bookingId === chargeQuery.ref) : null;
 
+  const noticeEl = notice && (
+    <div
+      role="status"
+      className="flex items-start justify-between gap-3 rounded-2xl border border-[#B9F8CF] bg-[#F0FDF4] px-4 py-3 text-[14px] leading-5 text-[#016630]"
+    >
+      <span>{notice}</span>
+      <button type="button" onClick={() => setNotice(null)} className="shrink-0 text-[12px] font-medium hover:underline">
+        Dismiss
+      </button>
+    </div>
+  );
+
+  const bannerEl = (compact: boolean) =>
+    banner && (
+      <BookingStatusBanner
+        art={banner.art}
+        title={banner.title}
+        description={banner.description}
+        action={banner.action}
+        isBusy={paying}
+        compact={compact}
+      />
+    );
+
+  const invoiceErrorEl = (className: string) =>
+    invoiceError && (
+      <p role="alert" className={`text-[12px] leading-4 text-[#C81E0D] ${className}`}>
+        {invoiceError}
+      </p>
+    );
+
   return (
-    <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-8 px-4 py-8 sm:px-6 lg:px-16">
-      <div className="flex flex-col gap-4">
-        <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1 text-[14px] leading-5">
-          {BREADCRUMBS.map((crumb) => (
-            <span key={crumb.href} className="flex items-center gap-1">
-              <Link href={crumb.href} className="text-[#1447E6] hover:underline">
-                {crumb.label}
-              </Link>
-              <ChevronRight className="h-4 w-4 text-[#1447E6]" />
+    <>
+      <MobileTopBar view={view} />
+      <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-4 px-4 pb-8 pt-4 max-lg:bg-white sm:gap-5 sm:px-6 sm:pt-5 lg:gap-8 lg:px-16 lg:py-8">
+        <div className="flex flex-col gap-4 max-lg:hidden">
+          <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1 text-[14px] leading-5">
+            {BREADCRUMBS.map((crumb) => (
+              <span key={crumb.href} className="flex items-center gap-1">
+                <Link href={crumb.href} className="text-[#1447E6] hover:underline">
+                  {crumb.label}
+                </Link>
+                <ChevronRight className="h-4 w-4 text-[#1447E6]" />
+              </span>
+            ))}
+            <span aria-current="page" className="font-semibold text-[#1447E6]">
+              Booking Details
             </span>
-          ))}
-          <span aria-current="page" className="font-semibold text-[#1447E6]">
-            Booking Details
-          </span>
-        </nav>
+          </nav>
 
-        <h1 className="text-[24px] font-semibold leading-[1.35] tracking-[-0.48px] text-[#030303]">Booking Details</h1>
-      </div>
-
-      {!hasSettled ? (
-        <p className="text-[14px] leading-5 text-[#71717B]">Loading this booking…</p>
-      ) : !view ? (
-        <div className="flex flex-col items-start gap-3">
-          <p className="text-[14px] leading-5 text-[#C81E0D]">{error ?? "Could not load this booking"}</p>
-          <Link
-            href="/account/bookings"
-            className="rounded-full border border-[#E4E4E7] px-4 py-1.5 text-[14px] font-medium text-[#27272A] transition-colors hover:bg-[#FAFAFA]"
-          >
-            Back to my bookings
-          </Link>
+          <h1 className="text-[24px] font-semibold leading-[1.35] tracking-[-0.48px] text-[#030303]">Booking Details</h1>
         </div>
-      ) : (
-        <>
-          <div className="flex flex-col gap-8 lg:flex-row lg:items-start">
-            <div className="flex min-w-0 flex-1 flex-col gap-8">
-              <EventSummaryHeader view={view} />
 
-              {notice && (
-                <div
-                  role="status"
-                  className="flex items-start justify-between gap-3 rounded-2xl border border-[#B9F8CF] bg-[#F0FDF4] px-4 py-3 text-[14px] leading-5 text-[#016630]"
-                >
-                  <span>{notice}</span>
-                  <button type="button" onClick={() => setNotice(null)} className="shrink-0 text-[12px] font-medium hover:underline">
-                    Dismiss
-                  </button>
+        {!hasSettled ? (
+          <p className="text-[14px] leading-5 text-[#71717B]">Loading this booking…</p>
+        ) : !view ? (
+          <div className="flex flex-col items-start gap-3">
+            <p className="text-[14px] leading-5 text-[#C81E0D]">{error ?? "Could not load this booking"}</p>
+            <Link
+              href="/account/bookings"
+              className="rounded-full border border-[#E4E4E7] px-4 py-1.5 text-[14px] font-medium text-[#27272A] transition-colors hover:bg-[#FAFAFA]"
+            >
+              Back to my bookings
+            </Link>
+          </div>
+        ) : (
+          <>
+            {isDesktop ? (
+              <div className="flex flex-col gap-8 lg:flex-row lg:items-start">
+                <div className="flex min-w-0 flex-1 flex-col gap-8">
+                  <EventSummaryHeader view={view} />
+
+                  {noticeEl}
+
+                  {bannerEl(false)}
+
+                  <PackagesCard view={view} onOpenPackage={setOpenPackage} onReviewProposal={setReviewingProposal} />
+
+                  <TimelineCard
+                    view={view}
+                    now={now}
+                    onReviewProposal={setReviewingProposal}
+                    onInvoice={() => downloadInvoice()}
+                    invoiceBusy={invoiceBusy !== null}
+                    onRaiseQuery={setQueryFor}
+                    chargeActions={chargeActions}
+                  />
+                  {invoiceErrorEl("-mt-6")}
                 </div>
-              )}
 
-              {banner && (
-                <BookingStatusBanner
-                  art={banner.art}
-                  title={banner.title}
-                  description={banner.description}
-                  action={banner.action}
-                  isBusy={paying}
+                {plan && (
+                  <RightColumn
+                    view={view}
+                    plan={plan}
+                    onPay={openPayment}
+                    paying={paying}
+                    payError={payOpen ? null : payError}
+                    onInvoice={downloadInvoice}
+                    invoiceBusy={invoiceBusy}
+                  />
+                )}
+              </div>
+            ) : (
+              // Phone/tablet: banner, event details, payments, price breakdown,
+              // policy, packages, timeline (Figma 4409:136850).
+              <div className="flex flex-col gap-4 sm:gap-5">
+                {noticeEl}
+                {bannerEl(true)}
+                <EventDetailsCard view={view} />
+                {plan && (
+                  <RightColumn
+                    view={view}
+                    plan={plan}
+                    onPay={openPayment}
+                    paying={paying}
+                    payError={payOpen ? null : payError}
+                    onInvoice={downloadInvoice}
+                    invoiceBusy={invoiceBusy}
+                    stacked
+                  />
+                )}
+                {invoiceErrorEl("-mt-2")}
+                <PackagesCard view={view} onOpenPackage={setOpenPackage} onReviewProposal={setReviewingProposal} compact />
+                <TimelineCard
+                  view={view}
+                  now={now}
+                  onReviewProposal={setReviewingProposal}
+                  onInvoice={() => downloadInvoice()}
+                  invoiceBusy={invoiceBusy !== null}
+                  onRaiseQuery={setQueryFor}
+                  chargeActions={chargeActions}
+                  compact
                 />
-              )}
+              </div>
+            )}
 
-              <PackagesCard view={view} onOpenPackage={setOpenPackage} onReviewProposal={setReviewingProposal} />
-
-              <TimelineCard
-                view={view}
-                now={now}
-                onReviewProposal={setReviewingProposal}
-                onInvoice={() => downloadInvoice()}
-                invoiceBusy={invoiceBusy !== null}
-                onRaiseQuery={setQueryFor}
-                chargeActions={chargeActions}
-              />
-              {invoiceError && (
-                <p role="alert" className="-mt-6 text-[12px] leading-4 text-[#C81E0D]">
-                  {invoiceError}
-                </p>
-              )}
-            </div>
-
-            {plan && (
-              <RightColumn
-                view={view}
+            {payOpen && plan?.next && (
+              <PaymentModal
                 plan={plan}
-                onPay={openPayment}
+                bookings={view.eventBookings}
+                eventTitle={events.length > 1 ? events.map((e) => e.name).join(" & ") : view.eventTitle}
+                now={now}
+                onClose={() => setPayOpen(false)}
+                onPay={pay}
                 paying={paying}
-                payError={payOpen ? null : payError}
-                onInvoice={downloadInvoice}
-                invoiceBusy={invoiceBusy}
+                error={chargeError ?? payError}
+                onOpenCharge={(item) => openCharge(item, true)}
+                onApproveCharge={approveCharge}
+                onAskCharge={askAboutCharge}
+                chargeBusyId={chargeBusyId}
               />
             )}
-          </div>
 
-          {payOpen && plan?.next && (
-            <PaymentModal
-              plan={plan}
-              bookings={view.eventBookings}
-              eventTitle={events.length > 1 ? events.map((e) => e.name).join(" & ") : view.eventTitle}
-              now={now}
-              onClose={() => setPayOpen(false)}
-              onPay={pay}
-              paying={paying}
-              error={chargeError ?? payError}
-              onOpenCharge={(item) => openCharge(item, true)}
-              onApproveCharge={approveCharge}
-              onAskCharge={askAboutCharge}
-              chargeBusyId={chargeBusyId}
-            />
-          )}
+            {chargeOpen && openedCharge && (
+              <ExtraChargeModal
+                key={openedCharge.charge._id}
+                item={openedCharge}
+                booking={view.eventBookings.find((b) => b.bookingId === openedCharge.ref)}
+                now={now}
+                addsTo={chargeAddsTo}
+                onClose={() => setChargeOpen(null)}
+                onBack={
+                  chargeOpen.fromPay && plan?.next
+                    ? () => {
+                        setChargeOpen(null);
+                        openPayment();
+                      }
+                    : undefined
+                }
+                onApprove={() => approveCharge(openedCharge)}
+                onAsk={() => askAboutCharge(openedCharge)}
+                busy={chargeBusyId === openedCharge.charge._id}
+                error={chargeError}
+              />
+            )}
 
-          {chargeOpen && openedCharge && (
-            <ExtraChargeModal
-              key={openedCharge.charge._id}
-              item={openedCharge}
-              booking={view.eventBookings.find((b) => b.bookingId === openedCharge.ref)}
-              now={now}
-              addsTo={chargeAddsTo}
-              onClose={() => setChargeOpen(null)}
-              onBack={
-                chargeOpen.fromPay && plan?.next
-                  ? () => {
-                      setChargeOpen(null);
-                      openPayment();
-                    }
-                  : undefined
-              }
-              onApprove={() => approveCharge(openedCharge)}
-              onAsk={() => askAboutCharge(openedCharge)}
-              busy={chargeBusyId === openedCharge.charge._id}
-              error={chargeError}
-            />
-          )}
+            {chargesListOpen && charges && (
+              <ChargesListModal
+                items={charges.pending}
+                bookings={view.eventBookings}
+                now={now}
+                onClose={() => setChargesListOpen(false)}
+                onOpen={(item) => openCharge(item)}
+                onApprove={approveCharge}
+                onAsk={askAboutCharge}
+                busyId={chargeBusyId}
+                error={chargeError}
+              />
+            )}
 
-          {chargesListOpen && charges && (
-            <ChargesListModal
-              items={charges.pending}
-              bookings={view.eventBookings}
-              now={now}
-              onClose={() => setChargesListOpen(false)}
-              onOpen={(item) => openCharge(item)}
-              onApprove={approveCharge}
-              onAsk={askAboutCharge}
-              busyId={chargeBusyId}
-              error={chargeError}
-            />
-          )}
+            {chargeQuery && queriedCharge && queriedChargeBooking && (
+              <QueryModal
+                booking={queriedChargeBooking}
+                charge={queriedCharge.charge}
+                allReferences={view.eventBookings.map((b) => b.bookingId)}
+                now={now}
+                onClose={() => setChargeQuery(null)}
+                onSent={() => setReloadKey((k) => k + 1)}
+              />
+            )}
 
-          {chargeQuery && queriedCharge && queriedChargeBooking && (
-            <QueryModal
-              booking={queriedChargeBooking}
-              charge={queriedCharge.charge}
-              allReferences={view.eventBookings.map((b) => b.bookingId)}
-              now={now}
-              onClose={() => setChargeQuery(null)}
-              onSent={() => setReloadKey((k) => k + 1)}
-            />
-          )}
+            {queryBooking && (
+              <QueryModal
+                booking={queryBooking}
+                allReferences={view.eventBookings.map((b) => b.bookingId)}
+                now={now}
+                onClose={() => setQueryFor(null)}
+                onSent={() => {
+                  setReloadKey((k) => k + 1);
+                }}
+              />
+            )}
 
-          {queryBooking && (
-            <QueryModal
-              booking={queryBooking}
-              allReferences={view.eventBookings.map((b) => b.bookingId)}
-              now={now}
-              onClose={() => setQueryFor(null)}
-              onSent={() => {
-                setReloadKey((k) => k + 1);
-              }}
-            />
-          )}
+            {openPackage && (
+              <BookingPackagePanel
+                bookingReference={openPackage}
+                onClose={() => setOpenPackage(null)}
+                onReviewProposal={(reference) => {
+                  setOpenPackage(null);
+                  setReviewingProposal(reference);
+                }}
+              />
+            )}
 
-          {openPackage && (
-            <BookingPackagePanel
-              bookingReference={openPackage}
-              onClose={() => setOpenPackage(null)}
-              onReviewProposal={(reference) => {
-                setOpenPackage(null);
-                setReviewingProposal(reference);
-              }}
-            />
-          )}
-
-          {reviewingProposal && (
-            <ReviewProposalPanel
-              bookingReference={reviewingProposal}
-              onClose={() => setReviewingProposal(null)}
-              onResolved={handleProposalResolved}
-              onStale={() => setReloadKey((key) => key + 1)}
-            />
-          )}
-        </>
-      )}
-    </div>
+            {reviewingProposal && (
+              <ReviewProposalPanel
+                bookingReference={reviewingProposal}
+                onClose={() => setReviewingProposal(null)}
+                onResolved={handleProposalResolved}
+                onStale={() => setReloadKey((key) => key + 1)}
+              />
+            )}
+          </>
+        )}
+      </div>
+    </>
   );
 }

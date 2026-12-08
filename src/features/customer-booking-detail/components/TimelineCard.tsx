@@ -170,6 +170,7 @@ export default function TimelineCard({
   invoiceBusy,
   onRaiseQuery,
   chargeActions,
+  compact = false,
 }: {
   view: BookingDetailView;
   now: number;
@@ -178,6 +179,8 @@ export default function TimelineCard({
   invoiceBusy?: boolean;
   onRaiseQuery: (reference: string) => void;
   chargeActions: ChargeActions;
+  /** Phone/tablet (Figma 4409:136999): the timeline sits on the page, not in a card. */
+  compact?: boolean;
 }) {
   const step = (id: string) => view.journey.find((s) => s.id === id);
   const started = step("started");
@@ -194,7 +197,10 @@ export default function TimelineCard({
   const railOf = (s?: BookingJourneyStep): RailState => (s?.state === "done" ? "done" : s?.state === "current" ? "now" : "next");
 
   return (
-    <section aria-labelledby="timeline-title" className="flex flex-col gap-4 rounded-2xl border border-[#E4E4E7] bg-white px-4 py-6 sm:px-6 sm:py-7">
+    <section
+      aria-labelledby="timeline-title"
+      className={`flex flex-col gap-4 ${compact ? "" : "rounded-2xl border border-[#E4E4E7] bg-white px-4 py-6 sm:px-6 sm:py-7"}`}
+    >
       <h2 id="timeline-title" className="text-[20px] font-semibold leading-7 text-[#030303]">
         Timeline
       </h2>
@@ -250,11 +256,11 @@ export default function TimelineCard({
               <span className="shrink-0 text-[12px] leading-[18px] text-[#3F3F47]">{weekdayDayMonth(span.start)}</span>
             </div>
 
-            <div id="event-day" className="flex scroll-mt-24 flex-col gap-8 sm:pl-8">
+            <div id="event-day" className="flex scroll-mt-24 flex-col gap-8 lg:pl-8">
               {events.map((event) => (
                 <section key={event.id} aria-label={event.name} className="flex flex-col gap-4">
                   <EventStrip event={event} now={now} multi={events.length > 1} />
-                  <div className="flex flex-col gap-4 pt-2 sm:pl-8">
+                  <div className="flex flex-col gap-4 pt-2 lg:pl-8">
                     {event.vendors.map((ref) => {
                       const booking = byRef.get(ref);
                       if (!booking) return null;

@@ -175,7 +175,12 @@ function InlineBrief({
   );
 }
 
-export default function HelpWidget() {
+export default function HelpWidget({
+  hideFloaterBelowLg = false,
+}: {
+  /** A page with its own Help button on phones/tablets (Booking Details' "?") hides the floater there. */
+  hideFloaterBelowLg?: boolean;
+} = {}) {
   const [open, setOpen] = useState(false);
   // Kept here, not in the panel, so closing and reopening resumes the chat.
   const [view, setView] = useState<View>("home");
@@ -542,9 +547,14 @@ export default function HelpWidget() {
 
   return (
     <>
-      {!open && (
-        <HelpFloaterDock unread={unread} label={eventDay ? "Help for today" : undefined} onOpen={() => setOpen(true)} />
-      )}
+      {!open &&
+        (hideFloaterBelowLg ? (
+          <div className="max-lg:hidden">
+            <HelpFloaterDock unread={unread} label={eventDay ? "Help for today" : undefined} onOpen={() => setOpen(true)} />
+          </div>
+        ) : (
+          <HelpFloaterDock unread={unread} label={eventDay ? "Help for today" : undefined} onOpen={() => setOpen(true)} />
+        ))}
       <HelpReplyToast alert={replyAlert.alert} onOpen={openFromAlert} onDismiss={replyAlert.dismiss} />
       <HelpPanel
         open={open}

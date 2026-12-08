@@ -45,6 +45,7 @@ export default function BookingStatusBanner({
   action,
   isBusy,
   error,
+  compact = false,
 }: {
   art: keyof typeof BANNER_ART;
   title: string;
@@ -52,7 +53,31 @@ export default function BookingStatusBanner({
   action?: StatusBannerAction | null;
   isBusy?: boolean;
   error?: string | null;
+  /** Phone/tablet (Figma 4409:136878): the action sits under the text, not beside it. */
+  compact?: boolean;
 }) {
+  if (compact) {
+    return (
+      <div className="flex flex-col gap-2">
+        <section aria-label="Booking status" aria-live="polite" className="flex items-center gap-3 rounded-2xl border border-[#E4E4E7] bg-white p-3">
+          <Image src={BANNER_ART[art]} alt="" width={68} height={57} className="h-[57px] w-[68px] shrink-0 object-contain" />
+          <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
+            <div className="flex flex-col">
+              <p className="text-[20px] leading-7 text-[#030303]">{title}</p>
+              <p className="text-[14px] font-medium leading-[21px] text-[#71717B]">{description}</p>
+            </div>
+            {action && <BannerAction action={action} isBusy={isBusy} compact />}
+          </div>
+        </section>
+        {error && (
+          <p role="alert" className="text-[12px] leading-4 text-[#C81E0D]">
+            {error}
+          </p>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-2">
       <section
@@ -80,7 +105,7 @@ export default function BookingStatusBanner({
   );
 }
 
-function BannerAction({ action, isBusy }: { action: StatusBannerAction; isBusy?: boolean }) {
+function BannerAction({ action, isBusy, compact }: { action: StatusBannerAction; isBusy?: boolean; compact?: boolean }) {
   const label = isBusy ? "Opening…" : action.label;
   const content =
     action.style === "link" ? (
@@ -92,7 +117,9 @@ function BannerAction({ action, isBusy }: { action: StatusBannerAction; isBusy?:
       label
     );
   const className =
-    action.style === "link"
+    compact && action.style === "link"
+      ? "flex items-center gap-1 text-[14px] leading-5 text-[#F0596F] hover:underline"
+      : action.style === "link"
       ? "flex shrink-0 items-center gap-1 rounded-full px-3 text-[14px] font-medium leading-5 text-[#D92640] hover:underline"
       : action.style === "primary"
         ? "shrink-0 rounded-full bg-brand-primary px-5 py-2 text-[14px] font-semibold leading-5 text-white transition-colors hover:bg-[#E14E64] disabled:opacity-60"
