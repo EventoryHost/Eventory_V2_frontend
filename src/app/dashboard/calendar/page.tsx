@@ -1,6 +1,7 @@
 'use client';
 import React, { useState, useEffect, useCallback } from 'react';
 import { apiUrl } from '@/lib/api';
+import { vendorAuthHeaders } from "@/lib/vendorAuthHeaders";
 import { 
     Calendar as CalendarIcon, 
     Bell, 
@@ -251,7 +252,7 @@ export default function CalendarPage() {
 
             const [overviewRes, bookingsRes, scheduleRes] = await Promise.all([
                 fetch(apiUrl(`/calendar/vendor/${vendorId}/overview?startDate=${start}&endDate=${end}`)),
-                fetch(apiUrl(`/bookings/vendor/${vendorId}?startDate=${start}&endDate=${end}&limit=100`)),
+                fetch(apiUrl(`/bookings/vendor/${vendorId}?startDate=${start}&endDate=${end}&limit=100`), { headers: vendorAuthHeaders() }),
                 fetch(apiUrl(`/calendar/vendor/${vendorId}/schedule?date=${targetDateStr}`))
             ]);
 

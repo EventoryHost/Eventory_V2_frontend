@@ -33,6 +33,37 @@ export interface RawBookingMilestone {
   dueDate: string | null;
   status: "Pending" | "PaymentDue" | "Received";
   receivedDate: string | null;
+  /** Set on the milestone collecting an approved event-day extra charge. */
+  extraChargeId?: string | null;
+}
+
+/**
+ * An event-day extra charge, as the customer sees it (backend
+ * extraChargeService.customerChargeView). Only Approved charges are part of
+ * the booking's money — via their own milestone (milestoneId).
+ */
+export interface RawExtraCharge {
+  _id: string;
+  title: string;
+  reason: string | null;
+  proofPhotos: string[];
+  /** The vendor's price before GST. */
+  amount: number;
+  taxRatePct: number;
+  /** The package's GST is inclusive: nothing was added. */
+  taxIncluded: boolean;
+  tax: number;
+  /** What the customer approves and pays. */
+  total: number;
+  status: "Pending" | "Approved" | "OnHold" | "Removed" | "Withdrawn";
+  raisedBy: "Vendor" | "Admin";
+  raisedAt: string;
+  decidedBy: "Customer" | "Admin" | "Vendor" | null;
+  decidedAt: string | null;
+  heldAt: string | null;
+  holdTicket: string | null;
+  milestoneId: string | null;
+  paid: boolean;
 }
 
 export interface RawBookingPackageSnapshot {
@@ -129,6 +160,8 @@ export interface RawBooking {
   paymentMilestones: RawBookingMilestone[];
   totalAmount: number;
   totalReceived: number;
+  /** Eventory's Service & security fee (GST included), frozen at checkout. Checkout folds it into the last milestone. */
+  convenienceFee?: number | null;
   notes: string | null;
   /** Status transition trail — the only status timestamps the model keeps. */
   confirmedAt: string | null;
@@ -165,7 +198,40 @@ export interface RawBooking {
   teardownCompletedAt?: string | null;
   /** The vendor's on-ground contact for the day. */
   groundStaff?: { name: string; phone: string } | null;
+  /** Proof-of-setup photo URLs the vendor submitted with setup done. */
+  setupPhotos?: string[];
+  /** When the vendor asked for the balance on the day (milestones then read PaymentDue). */
+  paymentRequestedAt?: string | null;
+  /** Changes the customer asked for on the day, and the vendor's latest answer to each. */
+  dayRequests?: RawDayRequest[];
+  /** Issues raised on the booking (by the customer, the vendor, or from a Help report). */
+  issues?: RawBookingIssue[];
+  /** Event-day extra charges the vendor raised. */
+  extraCharges?: RawExtraCharge[];
+  /**
+   * The customer event this booking belongs to — shared by every booking
+   * from one checkout. null for bookings made outside checkout.
+   */
+  eventGroupId?: string | null;
   createdAt: string;
+}
+
+export interface RawDayRequest {
+  _id: string;
+  text: string;
+  addedAt: string;
+  status: "Pending" | "Updated";
+  update: { message: string | null; photos: string[]; sentAt: string } | null;
+}
+
+export interface RawBookingIssue {
+  _id: string;
+  category: string;
+  description: string;
+  raisedBy: "Vendor" | "Customer";
+  status: "Open" | "Resolved";
+  raisedAt: string;
+  resolvedAt: string | null;
 }
 
 export interface RawBookingRefund {
@@ -215,6 +281,18 @@ export async function addDayRequest(bookingId: string, text: string) {
     auth: true,
     body: { text },
   });
+}
+
+/**
+ * POST /customer/bookings/:id/extra-charges/:chargeId/approve — "This looks
+ * right". `expectedTotal` is the total the customer was shown: a different
+ * stored total is refused (409 AMOUNT_CHANGED) and nothing is approved.
+ */
+export async function approveExtraCharge(bookingId: string, chargeId: string, expectedTotal: number) {
+  return apiFetch<{ status: "SUCCESS"; charge: RawExtraCharge }>(
+    `/customer/bookings/${bookingId}/extra-charges/${chargeId}/approve`,
+    { method: "POST", auth: true, body: { expectedTotal } }
+  );
 }
 
 /** POST /customer/bookings/:id/cancel — 409 once online cancelling has closed. */
@@ -307,6 +385,27 @@ export interface RawBookingDetailResponse {
 
 export async function getBookingDetail(bookingId: string) {
   return apiFetch<RawBookingDetailResponse>(`/customer/bookings/${bookingId}`, { auth: true });
+}
+
+/** One booking of an event group, in the same shape GET /customer/bookings/:id returns. */
+export type RawBookingGroupEntry = Omit<RawBookingDetailResponse, "status">;
+
+export interface RawBookingGroupResponse {
+  status: "SUCCESS";
+  /** null when the opened booking was made outside checkout (grouped by event type + day). */
+  eventGroupId: string | null;
+  focalBookingId: string;
+  /** The opened booking first, then the rest by event date. */
+  bookings: RawBookingGroupEntry[];
+}
+
+/**
+ * GET /customer/bookings/:id/group — every booking in the opened booking's
+ * event (one checkout = one event), each with its full detail. What the
+ * Booking Details page renders as one event.
+ */
+export async function getBookingGroup(bookingId: string) {
+  return apiFetch<RawBookingGroupResponse>(`/customer/bookings/${encodeURIComponent(bookingId)}/group`, { auth: true });
 }
 
 /** 409 codes Accept Proposal can come back with (ApiError.code). */

@@ -29,6 +29,9 @@ export default function CustomerLayout({
   // shared layout keeps the original Footer.
   const pathname = usePathname();
   const isBecomeVendorPage = pathname === "/become-a-vendor";
+  // Booking Details has its own top bar on phones and tablets (Figma
+  // 4409:136851), so the site header is hidden there below 1024px.
+  const hasOwnMobileHeader = /^\/bookings\/[^/]+\/?$/.test(pathname ?? "");
 
   // Personalized popup (abandoned checkout / recently viewed / similar
   // events): logged-in customers only — checkouts and browsing history are
@@ -50,11 +53,17 @@ export default function CustomerLayout({
       // real viewport as expected.
       className={`${lora.variable} min-h-screen flex flex-col overflow-x-clip bg-customer-bg text-brand-950`}
     >
-      <Navbar />
+      {hasOwnMobileHeader ? (
+        <div className="max-lg:hidden">
+          <Navbar />
+        </div>
+      ) : (
+        <Navbar />
+      )}
       <main className="flex-1">{children}</main>
       {isBecomeVendorPage ? <BecomeVendorFooter /> : <Footer />}
       <ConnectionBanner />
-      <HelpWidget />
+      <HelpWidget hideFloaterBelowLg={hasOwnMobileHeader} />
       <RetargetingPrompt key={customerId ?? "guest"} customerId={customerId} enabled={showRetargetingPrompt} />
     </div>
   );

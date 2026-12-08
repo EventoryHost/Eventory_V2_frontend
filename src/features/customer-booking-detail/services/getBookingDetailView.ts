@@ -1,17 +1,20 @@
+import { ApiError } from "@/lib/apiClient";
 import {
   getBookingDetail,
+  getBookingGroup,
   getBookings,
   type RawBooking,
+  type RawBookingGroupEntry,
   type RawBookingListItem,
   type RawPolicySlot,
 } from "@/lib/customerBookingApi";
-import { formatAmount } from "@/features/customer-account/utils/groupBookings";
 import type {
   BookingDetailView,
   BookingJourneyStep,
   BookingJourneyVendor,
   BookingPackageRow,
 } from "../types";
+import { eventMoney, inr, type EDBooking } from "../utils/eventDay";
 import { isProposalAwaitingReview, isReopened } from "../utils/proposal";
 
 /** Statuses the vendor hasn't acted on yet — the backend's PRE_ACCEPTANCE set. */
@@ -215,7 +218,7 @@ function buildJourney(
       title: "Booking started",
       // Everything received so far — the checkout token plus any milestones.
       description: tokenPaid
-        ? `${formatAmount(tokenPaid)} paid. Your event is underway.`
+        ? `${inr(tokenPaid)} paid. Your event is underway.`
         : "Your event is underway.",
       date: bookedOn,
     },
@@ -277,43 +280,94 @@ function buildJourney(
   }));
 }
 
+/** A detail booking in the list-row shape the journey/package builders read. */
+function asListItem(booking: RawBooking): RawBookingListItem {
+  return {
+    ...(booking as unknown as RawBookingListItem),
+    // What is really still owed: the unpaid milestones, which carry the
+    // service fee and round-off on top of totalAmount (see eventMoney).
+    amountDue: ["Cancelled", "Declined"].includes(booking.status) ? 0 : eventMoney([asEventDayBooking(booking)]).remaining,
+  };
+}
+
+/** The event-day engine's view of one booking (see utils/eventDay.ts). */
+function asEventDayBooking(booking: RawBooking): EDBooking {
+  return {
+    bookingId: booking.bookingId,
+    vendorName: vendorNameOf(booking) ?? "Vendor",
+    vendorType: booking.packageSnapshot?.vendorType,
+    packageName: booking.packageSnapshot?.name ?? "Package",
+    image: booking.packageSnapshot?.image,
+    eventType: booking.eventType,
+    eventDate: booking.eventDate,
+    startTime: booking.startTime,
+    endTime: booking.endTime,
+    status: booking.status,
+    totalAmount: booking.totalAmount || 0,
+    totalReceived: booking.totalReceived || 0,
+    convenienceFee: booking.convenienceFee ?? null,
+    milestones: booking.paymentMilestones ?? [],
+    checkedInAt: booking.checkedInAt ?? null,
+    setupCompletedAt: booking.setupCompletedAt ?? null,
+    teardownCompletedAt: booking.teardownCompletedAt ?? null,
+    setupPhotos: booking.setupPhotos ?? [],
+    dayRequests: booking.dayRequests ?? [],
+    issues: booking.issues ?? [],
+    extraCharges: booking.extraCharges ?? [],
+  };
+}
+
+/**
+ * The opened booking's event: every booking from the same checkout, each
+ * with its full detail (GET /customer/bookings/:id/group). Falls back to the
+ * older approach — the opened booking's detail plus its same-type, same-day
+ * siblings from the three list tabs — if the group endpoint isn't there yet
+ * (a backend older than this frontend): on a 404 or a 5xx from it. An
+ * unknown booking 404s there too, and the fallback's own detail call then
+ * throws the same "Booking not found".
+ */
+async function loadEventGroup(bookingId: string): Promise<RawBookingGroupEntry[]> {
+  try {
+    const res = await getBookingGroup(bookingId);
+    if (res.bookings.length) return res.bookings;
+  } catch (err) {
+      if (!(err instanceof ApiError) || (err.status !== 404 && err.status < 500)) throw err;
+  }
+
+  const detail = await getBookingDetail(bookingId);
+  const lists = await Promise.all(
+    (["active", "past", "cancelled"] as const).map((tab) => getBookings({ tab, limit: 50 }).catch(() => null))
+  );
+  const siblings = lists
+    .flatMap((list) => list?.bookings ?? [])
+    .filter(
+      (row) =>
+        row.bookingId !== detail.booking.bookingId &&
+        (row.eventType ?? "Event") === (detail.booking.eventType ?? "Event") &&
+        eventDayKey(row.eventDate) === eventDayKey(detail.booking.eventDate)
+    );
+  // List rows lack the detail-only fields; they render with what they have
+  // (no milestones/event-day data) — this path only runs on an old backend.
+  const asEntry = (row: RawBookingListItem): RawBookingGroupEntry => ({
+    ...detail,
+    booking: { ...(row as unknown as RawBooking), paymentMilestones: [] },
+    paymentTimeline: [],
+  });
+  return [detail, ...siblings.map(asEntry)];
+}
+
 /**
  * Loads everything the Booking Details page shows.
  *
  * A "booking" is one vendor's package in backend terms, while this page is
- * about the whole EVENT, so the focal booking's siblings are pulled from the
- * list endpoint and grouped the same way My Bookings groups them (event type
- * + calendar day). All three tabs are fetched because one event can easily
- * have, say, two confirmed packages and one cancelled, which live in
- * different tabs.
+ * about the whole EVENT: every booking bought in the same checkout (see
+ * loadEventGroup). Totals, the journey and the event-day view span them all.
  */
 export async function getBookingDetailView(bookingId: string): Promise<BookingDetailView> {
-  const detail = await getBookingDetail(bookingId);
+  const entries = await loadEventGroup(bookingId);
+  const detail = entries[0];
   const booking = detail.booking;
-
-  const lists = await Promise.all(
-    (["active", "past", "cancelled"] as const).map((tab) =>
-      getBookings({ tab, limit: 50 }).catch(() => null)
-    )
-  );
-
-  const rows = lists.flatMap((list) => list?.bookings ?? []);
-  const group = rows.filter(
-    (row) =>
-      (row.eventType ?? "Event") === (booking.eventType ?? "Event") &&
-      eventDayKey(row.eventDate) === eventDayKey(booking.eventDate)
-  );
-
-  // The focal booking is always part of its own group, even if the list
-  // request failed or paged past it.
-  if (!group.some((row) => row.bookingId === booking.bookingId)) {
-    const grandTotal = (booking.totalAmount || 0) + ((booking as { convenienceFee?: number | null }).convenienceFee || 0);
-    group.unshift({
-      ...(booking as unknown as RawBookingListItem),
-      grandTotal,
-      amountDue: Math.max(0, grandTotal - (booking.totalReceived || 0)),
-    });
-  }
+  const group = entries.map((entry) => asListItem(entry.booking));
 
   const bookedOn = group.reduce(
     (earliest, row) => (new Date(row.createdAt) < new Date(earliest) ? row.createdAt : earliest),
@@ -349,11 +403,15 @@ export async function getBookingDetailView(bookingId: string): Promise<BookingDe
     location: booking.location ?? undefined,
     bookedOn,
 
-    // Totals span the event, not just the booking that was opened, so they are
-    // summed from the list's per-row figures (service fee included).
-    orderTotal: group.reduce((sum, row) => sum + (row.grandTotal ?? row.totalAmount ?? 0), 0),
-    tokenPaid: group.reduce((sum, row) => sum + (row.totalReceived || 0), 0),
-    remaining: group.reduce((sum, row) => sum + (row.amountDue || 0), 0),
+    // Totals span the event's live bookings, on the same ledger as the
+    // payment plan (utils/eventDay.ts eventMoney), so every figure on the
+    // page agrees with what "Pay" charges.
+    ...(() => {
+      const money = eventMoney(
+        entries.map((entry) => asEventDayBooking(entry.booking)).filter((b) => !["Cancelled", "Declined"].includes(b.status))
+      );
+      return { orderTotal: money.total, tokenPaid: money.received, remaining: money.remaining };
+    })(),
 
     packages,
     respondedCount: group.filter((row) => !AWAITING_STATUSES.includes(row.status)).length,
@@ -364,6 +422,7 @@ export async function getBookingDetailView(bookingId: string): Promise<BookingDe
       endTime: booking.endTime,
     }),
     paymentTimeline: detail.paymentTimeline,
+    eventBookings: entries.map((entry) => asEventDayBooking(entry.booking)),
     cancellationPolicy: {
       ...policyOf(detail.cancellationPolicy?.cancellationPolicy ?? null),
       note: detail.cancellationPolicy?.note ?? "",

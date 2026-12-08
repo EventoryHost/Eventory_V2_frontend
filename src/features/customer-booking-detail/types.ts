@@ -1,4 +1,5 @@
 import type { RawBookingMilestone } from "@/lib/customerBookingApi";
+import type { EDBooking } from "./utils/eventDay";
 
 /** A vendor row nested under a journey step (the confirmation and event-ready states). */
 export interface BookingJourneyVendor {
@@ -79,5 +80,11 @@ export interface BookingDetailView {
   journey: BookingJourneyStep[];
   /** The opened booking's milestones — what "Pay" in the sidebar and the banner charge. */
   paymentTimeline: RawBookingMilestone[];
+  /**
+   * Every booking of the event in the event-day engine's shape
+   * (utils/eventDay.ts) — the events, vendor progress, updates, banner and
+   * the combined payment plan are all derived from these plus the clock.
+   */
+  eventBookings: EDBooking[];
   cancellationPolicy: { title?: string; text?: string; fileUrl?: string; note: string };
 }
