@@ -16,6 +16,18 @@
 /* Landing search bar's dropdown panels (SearchDropdownPanel, the Event
    Date calendar) — 8px drop + 0.98→1 scale over 200ms, anchored to the
    field's left edge, per Figma node 2240:10112's own spec. */
+/* Phone/tablet menu drawer sliding in from the right (NavDrawer). */
+@keyframes drawer-in {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
 @keyframes dropdown-enter {
   from {
     opacity: 0;
@@ -222,4 +234,31 @@
   .hiw-t,
   .hiw-t .hiw-kb { transition: none !important; }
   .hiw-t { transform: none; }
+}
+
+/* Thin scrollbar that fades away when not scrolling. Add the `is-scrolling`
+   class while the element is being scrolled (see ServiceableLocationsModal). */
+.fade-scrollbar::-webkit-scrollbar {
+  width: 2px;
+}
+.fade-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.fade-scrollbar::-webkit-scrollbar-thumb {
+  background-color: transparent;
+  border-radius: 999px;
+  transition: background-color 400ms ease;
+}
+.fade-scrollbar.is-scrolling::-webkit-scrollbar-thumb {
+  background-color: #c4c4cb;
+}
+/* Firefox has no ::-webkit-scrollbar; it gets a thin bar that switches colour. */
+@supports not selector(::-webkit-scrollbar) {
+  .fade-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+  }
+  .fade-scrollbar.is-scrolling {
+    scrollbar-color: #c4c4cb transparent;
+  }
 }

@@ -1,12 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import Image from "next/image";
-import { MapPin, ShieldCheck, Users, Loader2 } from "lucide-react";
+import { MapPin, Users, Loader2 } from "lucide-react";
 import AuthModal from "@/features/customer-auth/components/AuthModal";
 import type { IncludedItemEntry, SelectedAddon } from "../types";
 import { formatPrice } from "../utils/formatPrice";
-import { formatDayMonth } from "../utils/cancellationPolicy";
 import PriceBreakdownDialog from "./PriceBreakdownDialog";
 import CancellationPolicyDialog from "./CancellationPolicyDialog";
 import VendorNotePromptModal from "./VendorNotePromptModal";
@@ -72,6 +70,7 @@ export default function StickyBookingCard({
     serviceability,
     location,
     setLocation,
+    setVerifiedLocation,
     isLocationAutoFilled,
     setIsLocationAutoFilled,
     isDetectingLocation,
@@ -95,7 +94,6 @@ export default function StickyBookingCard({
     gstAmount,
     liveTokenAmount,
     validEventDate,
-    cancellationTiers,
     estimatedTotal,
     convenienceFee,
     feeIncluded,
@@ -117,12 +115,12 @@ export default function StickyBookingCard({
   const locationUnavailable = serviceability.status === "ready" && !serviceability.data.serviceable;
 
   return (
-    <div id="booking-card" className="relative">
+    <div id="booking-card" className="sticky top-20 z-10">
       {/* top-0 lets this card scroll all the way up under the fixed navbar
           (z-50, 71.6px tall) instead of stopping below it — trades a slice
           of the card's own top being covered for noticeably more of its
           bottom (the Book Now button) staying inside the viewport. */}
-      <div className="sticky top-0 z-10 rounded-[22px] bg-white px-5 py-4 shadow-[0_5px_8px_rgba(0,0,0,0.08)]">
+      <div className="rounded-[22px] bg-white px-5 py-4 shadow-[0_5px_8px_rgba(0,0,0,0.08)]">
         {/* Figma node 3233:26781 — price (tap for breakdown) with a "Token
             Required" pill on the right when a token amount applies. */}
         <div className="mb-5">
@@ -259,6 +257,7 @@ export default function StickyBookingCard({
           groups={serviceAreaGroups}
           currentLocation={location}
           onConfirm={(value) => {
+            setVerifiedLocation(value);
             setLocation(value);
             setIsLocationAutoFilled(false);
             setLocationDetectError(null);
@@ -294,12 +293,10 @@ export default function StickyBookingCard({
           </button>
         </div>
 
-        {!detailsComplete && (
+        {!detailsComplete && !locationUnavailable && (
           <p className="mt-3 text-center font-figtree text-[12px] font-medium text-error-700">
             {locationNotServiceable
-              ? serviceability.status === "ready" && !serviceability.data.serviceable
-                ? "This vendor doesn't serve your location — try a different address"
-                : "Pick a locality from the suggestions, or add a 6-digit pincode, so we can confirm this vendor serves it"
+              ? "Pick a locality from the suggestions, or add a 6-digit pincode, so we can confirm this vendor serves it"
               : requiresGuestCount
                 ? "Fill in event type, date, time, location and guest count to continue"
                 : "Fill in event type, date, time and location to continue"}
@@ -308,22 +305,6 @@ export default function StickyBookingCard({
 
         {cartError && (
           <p className="mt-3 text-center font-figtree text-[12px] font-medium text-error-700">{cartError}</p>
-        )}
-
-        {validEventDate && cancellationTiers ? (
-          <button
-            type="button"
-            onClick={() => setIsCancellationOpen(true)}
-            className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-success-700/20 bg-success-subtle px-3 py-3 font-figtree text-[12px] font-medium text-success-700 transition hover:border-success-700/40"
-          >
-            <ShieldCheck className="h-4 w-4" />
-            Free cancellation till {formatDayMonth(cancellationTiers.fullRefundCutoff)}
-          </button>
-        ) : (
-          <div className="mt-4 flex items-center justify-center gap-2 font-figtree text-[14px] leading-5 text-[#5E5E5E]">
-            <Image src="/images/customer/package-detail/calendar-search.svg" alt="" width={18} height={18} />
-            Pick a date to see your free-cancellation cut-off
-          </div>
         )}
       </div>
 

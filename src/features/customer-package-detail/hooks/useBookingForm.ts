@@ -84,6 +84,8 @@ export function useBookingForm({
   const [endTime, setEndTime] = useState("");
   const [slotsState, setSlotsState] = useState<SlotsState>({ status: "idle" });
   const [serviceability, setServiceability] = useState<ServiceabilityState>({ status: "idle" });
+  // A location picked from the "Available in these areas" list is served by definition, so it needs no pincode check.
+  const [verifiedLocation, setVerifiedLocation] = useState<string | null>(null);
   const selectedSlotRef = useRef("");
   selectedSlotRef.current = startTime && endTime ? `${startTime} - ${endTime}` : "";
   const [location, setLocation] = useState("");
@@ -247,6 +249,10 @@ export function useBookingForm({
       setServiceability({ status: "idle" });
       return;
     }
+    if (verifiedLocation !== null && trimmed === verifiedLocation.trim()) {
+      setServiceability({ status: "idle" });
+      return;
+    }
     const pincode = trimmed.match(/\b\d{6}\b/)?.[0];
     if (!pincode) {
       setServiceability({ status: "no-pincode" });
@@ -267,7 +273,7 @@ export function useBookingForm({
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [packageId, location]);
+  }, [packageId, location, verifiedLocation]);
 
   useEffect(() => {
     if (!validEventDate) {
@@ -328,7 +334,9 @@ export function useBookingForm({
   // unverifiable (no pincode, still loading, or the check errored) or
   // confirmed out of the vendor's service area.
   const locationNotServiceable = Boolean(
-    location.trim() && !(serviceability.status === "ready" && serviceability.data.serviceable)
+    location.trim() &&
+      !(verifiedLocation !== null && location.trim() === verifiedLocation.trim()) &&
+      !(serviceability.status === "ready" && serviceability.data.serviceable)
   );
   const detailsComplete = Boolean(
     eventType &&
@@ -512,6 +520,7 @@ export function useBookingForm({
     serviceability,
     location,
     setLocation,
+    setVerifiedLocation,
     isLocationAutoFilled,
     setIsLocationAutoFilled,
     isDetectingLocation,

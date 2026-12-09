@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { suggestServiceLocations } from "@/lib/customerDiscoveryApi";
 import { suggestionText } from "../hooks/useLocationSuggestions";
@@ -26,6 +26,15 @@ export default function ServiceableLocationsModal({
 }) {
   const [selected, setSelected] = useState<{ city: string; area: string } | null>(null);
   const [isResolving, setIsResolving] = useState(false);
+  const [isScrolling, setIsScrolling] = useState(false);
+  const scrollTimer = useRef<number | undefined>(undefined);
+
+  function handleScroll() {
+    setIsScrolling(true);
+    window.clearTimeout(scrollTimer.current);
+    scrollTimer.current = window.setTimeout(() => setIsScrolling(false), 700);
+  }
+  useEffect(() => () => window.clearTimeout(scrollTimer.current), []);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -40,12 +49,13 @@ export default function ServiceableLocationsModal({
   const shownLocation = currentLocation.split(",")[0]?.trim() || currentLocation;
   const vendor = vendorName || "This vendor";
 
-  async function confirm() {
-    if (!selected) return;
+  async function choose(city: string, area: string) {
+    if (isResolving) return;
+    setSelected({ city, area });
     setIsResolving(true);
     // The availability check needs a pincode, so look one up for the chosen area.
     // If none is found, the plain "Area, City" text is used.
-    const fallback = selected.area === selected.city ? selected.city : `${selected.area}, ${selected.city}`;
+    const fallback = area === city ? city : `${area}, ${city}`;
     let text = fallback;
     try {
       const matches = await suggestServiceLocations(fallback);
@@ -72,7 +82,7 @@ export default function ServiceableLocationsModal({
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <p className="font-figtree text-[20px] leading-7 font-semibold text-[#030303]">Available in these areas</p>
             <p className="font-figtree text-[14px] leading-5 text-[#71717B]">
-              {vendor} sets up at events in the areas below. Pick one to update your event location.
+              {vendor} sets up at events in the areas below. Tap one to update your event location.
             </p>
           </div>
           <button
@@ -90,13 +100,17 @@ export default function ServiceableLocationsModal({
             <div className="flex items-center gap-2.5 rounded-xl border border-[#FFCAC5] bg-[#FFF2F1] px-3.5 py-2.5">
               <img src="/images/customer/package-detail/modal-pin.svg" alt="" width={18} height={18} className="shrink-0" />
               <p className="min-w-0 flex-1 font-figtree text-[14px] leading-5 text-[#C81E0D]">
-                <span className="font-semibold">{shownLocation}</span> is outside this vendor&rsquo;s service area
+                <span className="font-semibold">{shownLocation}</span>{" "}
+                is outside this vendor&rsquo;s service area
               </p>
             </div>
           </div>
         )}
 
-        <div className="flex flex-col gap-5 overflow-y-auto px-6 py-5">
+        <div
+          onScroll={handleScroll}
+          className={`fade-scrollbar flex flex-col gap-5 overflow-y-auto px-6 py-5 ${isScrolling ? "is-scrolling" : ""}`}
+        >
           {groups.length === 0 ? (
             <p className="font-figtree text-[14px] leading-5 text-[#71717B]">
               This vendor hasn&rsquo;t listed specific areas yet.
@@ -118,7 +132,7 @@ export default function ServiceableLocationsModal({
                         key={area}
                         type="button"
                         aria-pressed={isSelected}
-                        onClick={() => setSelected({ city: group.city, area })}
+                        onClick={() => void choose(group.city, area)}
                         className={`cursor-pointer rounded-full border px-3.5 py-2 font-figtree text-[14px] leading-5 font-medium whitespace-nowrap ${
                           isSelected
                             ? "border-[#EA1D3B] bg-[#FDEEF0] text-[#B4112A]"
@@ -135,16 +149,6 @@ export default function ServiceableLocationsModal({
           )}
         </div>
 
-        <div className="flex items-center justify-end border-t border-[#E4E4E7] bg-white px-6 py-4">
-          <button
-            type="button"
-            onClick={confirm}
-            disabled={!selected || isResolving}
-            className="cursor-pointer rounded-full border border-transparent bg-brand-primary px-6 py-2.5 font-figtree text-[16px] leading-6 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            Confirm
-          </button>
-        </div>
       </div>
     </div>,
     document.body
