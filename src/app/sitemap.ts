@@ -9,7 +9,7 @@ export const revalidate = 86400;
 const PAGE_SIZE = 50; // the discovery API caps `limit` at 50
 const MAX_PAGES = 40; // safety cap per list (2,000 items)
 
-const STATIC_PATHS = ["/", "/packages", "/packages/browse", "/vendors", "/events", "/about-us", "/become-a-vendor", "/blogs"];
+const STATIC_PATHS = ["/", "/packages", "/packages/browse", "/vendors", "/events", "/about-us", "/become-a-vendor", "/blogs", "/privacy-policy", "/terms"];
 
 // Add new blog posts here (one entry per folder under src/app/(customer)/blogs/).
 const BLOG_SLUGS = [

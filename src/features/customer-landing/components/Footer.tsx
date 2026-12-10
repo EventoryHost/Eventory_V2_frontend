@@ -35,14 +35,14 @@ const SOCIALS = [
 
 const BOTTOM_LINKS = [
   { label: "Help Center", href: "#" },
-  { label: "Privacy Policy", href: "#" },
-  { label: "Terms", href: "#" },
+  { label: "Privacy Policy", href: "/privacy-policy" },
+  { label: "Terms", href: "/terms" },
 ];
 
 const MOBILE_LEGAL = [
   { label: "Help Center", href: "#" },
-  { label: "Privacy Policy", href: "#" },
-  { label: "Terms", href: "#" },
+  { label: "Privacy Policy", href: "/privacy-policy" },
+  { label: "Terms", href: "/terms" },
 ];
 
 const MOBILE_LINK = "font-figtree text-[14px] leading-[20px] font-medium text-[#030303]";

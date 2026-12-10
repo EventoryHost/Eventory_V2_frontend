@@ -35,8 +35,8 @@ const SOCIALS = [
 
 const BOTTOM_LINKS = [
   { label: "Help Center", href: "#" },
-  { label: "Privacy Policy", href: "#" },
-  { label: "Terms", href: "#" },
+  { label: "Privacy Policy", href: "/privacy-policy" },
+  { label: "Terms", href: "/terms" },
 ];
 
 export default function BecomeVendorFooter() {
