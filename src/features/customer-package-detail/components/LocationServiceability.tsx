@@ -14,7 +14,14 @@ export type ServiceabilityState =
  * NO_AREAS_DECLARED are serviceable but not confirmed local matches, so
  * they show nothing rather than overclaiming.
  */
-export default function LocationServiceability({ state }: { state: ServiceabilityState }) {
+export default function LocationServiceability({
+  state,
+  onCheckLocations,
+}: {
+  state: ServiceabilityState;
+  /** When given, an unavailable location shows the short red notice (Figma 4236:43435) with a "Check locations" link that calls this. */
+  onCheckLocations?: () => void;
+}) {
   if (state.status === "idle") return null;
   // The check itself failed. Saying nothing left the customer blocked with no explanation.
   if (state.status === "error") {
@@ -28,11 +35,7 @@ export default function LocationServiceability({ state }: { state: Serviceabilit
     return <p className="mt-1.5 font-figtree text-[11px] font-medium text-[#71717B]">Checking availability for your location…</p>;
   }
   if (state.status === "no-pincode") {
-    return (
-      <p className="mt-1.5 font-figtree text-[11px] font-medium text-[#71717B]">
-        Pick a locality from the suggestions, or add a 6-digit pincode, to check if this vendor serves your area.
-      </p>
-    );
+    return null;
   }
 
   const { data } = state;
@@ -40,6 +43,17 @@ export default function LocationServiceability({ state }: { state: Serviceabilit
     return data.basis === "SERVICE_AREA_MATCH" ? (
       <p className="mt-1.5 font-figtree text-[12px] font-medium text-success-700">Available at your location</p>
     ) : null;
+  }
+
+  if (onCheckLocations) {
+    return (
+      <p className="mt-1 font-figtree text-[11px] leading-4 text-[#C81E0D]">
+        This Package isn&rsquo;t available at your location.{" "}
+        <button type="button" onClick={onCheckLocations} className="cursor-pointer underline">
+          Check locations
+        </button>
+      </p>
+    );
   }
 
   const cities = data.vendorServiceAreas?.cities ?? [];

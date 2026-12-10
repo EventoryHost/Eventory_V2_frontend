@@ -302,8 +302,8 @@ export default function PackageDetailPage({
       {/* Header (Figma node 3233:25522) sits in the left column with the
           booking card (node 3233:26781) beside it, both starting at the same
           row; the card stays sticky as the rest of the page scrolls past. */}
-      <div className="relative grid grid-cols-1 gap-10 pt-6 md:pt-0 lg:grid-cols-3 lg:gap-x-[55px]">
-        <div className="space-y-10 lg:col-span-2">
+      <div className="relative grid grid-cols-1 gap-10 pt-6 md:pt-0 lg:grid-cols-[minmax(0,1fr)_421px] lg:gap-x-10">
+        <div className="space-y-10">
           <PackageHeaderInfo data={data} onCreateQuotation={scrollToBookingCard} />
 
           {data.variants.length > 1 && (
@@ -359,6 +359,8 @@ export default function PackageDetailPage({
             packageTitle={data.title}
             categoryLabel={data.categoryLabel}
             teamAndEquipmentCharge={data.pricing.teamAndEquipmentCharge}
+            vendorName={data.vendor.name}
+            serviceAreaGroups={data.serviceAreaGroups}
             includedItems={data.includedItems}
             selectedAddons={selectedAddons}
             editItemId={editCartItem?._id}

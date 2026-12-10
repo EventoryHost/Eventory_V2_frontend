@@ -13,6 +13,7 @@ import { getCancellationTiers } from "../utils/cancellationPolicy";
 import { isSafeInternalPath } from "@/lib/isSafeInternalPath";
 import { trackAddToCart } from "@/lib/analytics";
 import { roundUpToken } from "@/lib/tokenAmount";
+import { getBookingPrefs, saveBookingPrefs } from "@/lib/bookingPrefs";
 import { useSelectedCity, setSelectedCity } from "@/features/customer-landing/hooks/useSelectedCity";
 
 import type { SlotsState } from "../components/EventTimingSlots";
@@ -83,6 +84,8 @@ export function useBookingForm({
   const [endTime, setEndTime] = useState("");
   const [slotsState, setSlotsState] = useState<SlotsState>({ status: "idle" });
   const [serviceability, setServiceability] = useState<ServiceabilityState>({ status: "idle" });
+  // A location picked from the "Available in these areas" list is served by definition, so it needs no pincode check.
+  const [verifiedLocation, setVerifiedLocation] = useState<string | null>(null);
   const selectedSlotRef = useRef("");
   selectedSlotRef.current = startTime && endTime ? `${startTime} - ${endTime}` : "";
   const [location, setLocation] = useState("");
@@ -141,6 +144,49 @@ export function useBookingForm({
     }
     if (prefillEventDetails.guestCount != null) setGuestCount(String(prefillEventDetails.guestCount));
   }, [prefillEventDetails]);
+
+  // Open with what the customer already gave on the landing search or on an
+  // earlier package page. Skipped when editing a cart line (that has its own
+  // saved details). Event type is only used if this package offers it.
+  const [prefsReady, setPrefsReady] = useState(false);
+  useEffect(() => {
+    if (editItemId || prefillEventDetails) {
+      setPrefsReady(true);
+      return;
+    }
+    const prefs = getBookingPrefs();
+    if (prefs.date) setEventDate(prefs.date);
+    // The landing search can save several types (comma-joined); use the first this package offers.
+    const savedType = prefs.eventType?.split(",").map((t) => t.trim()).find((t) => eventCategories.includes(t));
+    if (savedType) setEventType(savedType);
+    if (requiresGuestCount && prefs.guestCount) setGuestCount(prefs.guestCount);
+    // Kept only if this package offers that exact slot: the slots load below clears it otherwise.
+    if (prefs.date && prefs.startTime && prefs.endTime) {
+      setStartTime(prefs.startTime);
+      setEndTime(prefs.endTime);
+    }
+    if (prefs.location) {
+      setLocation(prefs.location);
+      setIsLocationAutoFilled(false);
+    }
+    setPrefsReady(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [packageId]);
+
+  // Remember every change for the next package page. Only runs after the saved
+  // values were applied above, so the empty initial state never overwrites them.
+  useEffect(() => {
+    if (!prefsReady || editItemId) return;
+    const validDate = eventDate && !isNaN(Date.parse(eventDate)) ? eventDate : undefined;
+    saveBookingPrefs({
+      date: validDate,
+      eventType,
+      guestCount: requiresGuestCount ? guestCount.trim() : undefined,
+      location: isLocationAutoFilled ? undefined : location.trim(),
+      startTime,
+      endTime,
+    });
+  }, [prefsReady, editItemId, eventDate, eventType, guestCount, location, isLocationAutoFilled, requiresGuestCount, startTime, endTime]);
 
   async function detectAndFillLocation(showErrors: boolean) {
     setIsDetectingLocation(true);
@@ -203,6 +249,10 @@ export function useBookingForm({
       setServiceability({ status: "idle" });
       return;
     }
+    if (verifiedLocation !== null && trimmed === verifiedLocation.trim()) {
+      setServiceability({ status: "idle" });
+      return;
+    }
     const pincode = trimmed.match(/\b\d{6}\b/)?.[0];
     if (!pincode) {
       setServiceability({ status: "no-pincode" });
@@ -223,7 +273,7 @@ export function useBookingForm({
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [packageId, location]);
+  }, [packageId, location, verifiedLocation]);
 
   useEffect(() => {
     if (!validEventDate) {
@@ -284,7 +334,9 @@ export function useBookingForm({
   // unverifiable (no pincode, still loading, or the check errored) or
   // confirmed out of the vendor's service area.
   const locationNotServiceable = Boolean(
-    location.trim() && !(serviceability.status === "ready" && serviceability.data.serviceable)
+    location.trim() &&
+      !(verifiedLocation !== null && location.trim() === verifiedLocation.trim()) &&
+      !(serviceability.status === "ready" && serviceability.data.serviceable)
   );
   const detailsComplete = Boolean(
     eventType &&
@@ -295,12 +347,13 @@ export function useBookingForm({
       !locationNotServiceable
   );
 
-  // Before every detail is filled in, the page shows the package price (with
-  // team & equipment) plus add-ons. Once they are, it shows the cart's own
+  // Without an event date, the page shows the package price (with
+  // team & equipment) plus add-ons. Once there is a date, it shows the cart's own
   // total and token, taken from the backend — nothing is calculated here.
   const conveniencePreview =
     feeQuote && validEventDate && feeQuote.key === `${validEventDate}|${addonsTotal}` ? feeQuote.preview : null;
-  const feeIncluded = Boolean(detailsComplete && conveniencePreview?.configured);
+  // A date is all the fee needs, so the total shows as soon as one is set.
+  const feeIncluded = Boolean(validEventDate && conveniencePreview?.configured);
   const convenienceFee = feeIncluded ? conveniencePreview!.fee : 0;
   const estimatedTotal = feeIncluded
     ? (conveniencePreview!.displayPrice ?? packageTotal + gstAmount + convenienceFee)
@@ -467,6 +520,7 @@ export function useBookingForm({
     serviceability,
     location,
     setLocation,
+    setVerifiedLocation,
     isLocationAutoFilled,
     setIsLocationAutoFilled,
     isDetectingLocation,

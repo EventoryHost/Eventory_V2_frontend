@@ -30,9 +30,10 @@ export default function ReviewCard({
   timeAgo,
   avatar,
   avatarBg = "#FBBF24",
-}: ReviewCardProps) {
+  fill = false,
+}: ReviewCardProps & { fill?: boolean }) {
   return (
-    <div className="flex w-[313px] h-[432px] flex-col justify-between rounded-[20px] border border-black/5 bg-[#FFEDEF] p-6">
+    <div className={`flex ${fill ? "h-full w-full" : "h-[432px] w-[313px]"} flex-col justify-between rounded-[20px] border border-black/5 bg-[#FFEDEF] p-6`}>
       <div className="flex flex-col gap-5">
         <div className="flex items-center gap-1">
           {Array.from({ length: 5 }, (_, i) => (

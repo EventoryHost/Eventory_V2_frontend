@@ -174,6 +174,69 @@ function variantCardContentOf(pkg: RawFullPackage): { setupsCount: number; items
   }
 }
 
+// Vendors saved before the area/sublocality split store each locality as its own entry
+// (a plain string, or { area: "Indirapuram", sublocalities: [] }). The backend groups
+// those under their city on write (utils/serviceAreas.js LEGACY_LOCALITY_AREA); this does
+// the same on read so the modal is grouped by city for those vendors too.
+const LEGACY_LOCALITY_CITY: Record<string, string> = {
+  indirapuram: "Ghaziabad", vasundhara: "Ghaziabad", vaishali: "Ghaziabad", "raj nagar": "Ghaziabad",
+  kaushambi: "Ghaziabad", "crossings republik": "Ghaziabad",
+  "connaught place": "New Delhi", "lajpat nagar": "South Delhi", "hauz khas": "South Delhi", saket: "South Delhi",
+  "sector 18": "Noida", "sector 62": "Noida", "sector 63": "Noida", "sector 137": "Noida", "sector 15": "Noida",
+  "noida extension": "Greater Noida",
+  "dlf phase 1": "Gurgaon", "sushant lok": "Gurgaon", "golf course road": "Gurgaon", "sohna road": "Gurgaon",
+  "mg road": "Gurgaon", "sector 56": "Gurgaon", "sector 14": "Gurgaon",
+};
+
+// Some stored names are UTF-8 text that was read as Windows-1252 ("1â€“3" for "1–3").
+// Turn each character back into its byte and decode the bytes as UTF-8; text that is
+// not valid UTF-8 that way (i.e. already fine) is returned unchanged.
+const CP1252_HIGH: Record<string, number> = {
+  "€": 0x80, "‚": 0x82, "ƒ": 0x83, "„": 0x84, "…": 0x85, "†": 0x86, "‡": 0x87, "ˆ": 0x88, "‰": 0x89, "Š": 0x8a,
+  "‹": 0x8b, "Œ": 0x8c, "Ž": 0x8e, "‘": 0x91, "’": 0x92, "“": 0x93, "”": 0x94, "•": 0x95, "–": 0x96, "—": 0x97,
+  "˜": 0x98, "™": 0x99, "š": 0x9a, "›": 0x9b, "œ": 0x9c, "ž": 0x9e, "Ÿ": 0x9f,
+};
+function fixEncoding(text: string): string {
+  if (!/[\u00c2-\u00f4]/.test(text)) return text;
+  const bytes: number[] = [];
+  for (const char of text) {
+    const code = CP1252_HIGH[char] ?? char.charCodeAt(0);
+    if (code > 0xff) return text;
+    bytes.push(code);
+  }
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(new Uint8Array(bytes));
+  } catch {
+    return text;
+  }
+}
+
+function serviceAreaGroupsOf(
+  serviceAreas: Array<string | { area?: string; sublocalities?: string[] }> | null | undefined
+): { city: string; areas: string[] }[] {
+  if (!Array.isArray(serviceAreas)) return [];
+  const groups = new Map<string, { city: string; areas: string[] }>();
+  const add = (city: string, areas: string[]) => {
+    const key = city.toLowerCase();
+    const group = groups.get(key) ?? { city, areas: [] };
+    for (const area of areas) if (!group.areas.includes(area)) group.areas.push(area);
+    groups.set(key, group);
+  };
+  for (const item of serviceAreas) {
+    const name = fixEncoding((typeof item === "string" ? item : item?.area) ?? "").trim();
+    if (!name) continue;
+    const subs = typeof item === "string" ? [] : (item.sublocalities ?? []).map((s) => fixEncoding(s).trim()).filter(Boolean);
+    if (subs.length > 0) {
+      add(name, subs);
+      continue;
+    }
+    const parent = LEGACY_LOCALITY_CITY[name.toLowerCase()];
+    if (parent) add(parent, [name]);
+    else add(name, [name]);
+  }
+  return [...groups.values()];
+}
+
 function teamAndEquipmentOf(pkg: RawFullPackage): number {
   return pkg.step3_policiesAndCharges?.teamAndEquipment?.price ?? 0;
 }
@@ -1002,6 +1065,7 @@ export async function getPackageDetail(packageId: string): Promise<PackageDetail
     // runtime for any vendor who's re-saved since 2026-10-07) — a plain
     // spread here would render "[object Object]" chips for those vendors.
     locationList: getServiceAreaNames(vendor?.serviceAreas),
+    serviceAreaGroups: serviceAreaGroupsOf(vendor?.serviceAreas),
     gallery: mapGallery(pkg),
     variants,
     defaultVariantId: pkg._id,

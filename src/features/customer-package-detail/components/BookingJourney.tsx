@@ -223,8 +223,19 @@ export default function BookingJourney() {
 
           {/* Stacked deck: two peeking cards behind, and every phase card in one grid cell. */}
           <div className="relative pr-0 sm:pr-[80px]">
-            <div className="absolute top-[17px] right-0 bottom-[17px] left-[172px] hidden rounded-3xl border border-[#E4E4E7] bg-[#F4F4F5] sm:block" />
-            <div className="absolute top-[9px] right-[40px] bottom-[8px] left-[86px] hidden rounded-3xl border border-[#E4E4E7] bg-[#FAFAFA] sm:block" />
+            {/* Peeking cards (Figma 3642:95809 / 95812): each carries its own empty art panel on the right, like the real card. */}
+            <div className="absolute top-[17px] right-0 bottom-[17px] left-[172px] hidden overflow-hidden rounded-3xl border border-[#E4E4E7] bg-[#F4F4F5] sm:block">
+              <div
+                className="absolute top-[11px] right-[11px] bottom-[11px] w-[176px] rounded-xl border border-[#E4E4E7]"
+                style={{ backgroundImage: "linear-gradient(131deg, #fff 4.9%, #FEF5F7 102.5%)" }}
+              />
+            </div>
+            <div className="absolute top-[9px] right-[40px] bottom-[8px] left-[86px] hidden overflow-hidden rounded-3xl border border-[#E4E4E7] bg-[#FAFAFA] sm:block">
+              <div
+                className="absolute top-3.5 right-[11px] bottom-2 w-[176px] rounded-xl border border-[#E4E4E7]"
+                style={{ backgroundImage: "linear-gradient(131deg, #fff 4.9%, #FEF5F7 102.5%)" }}
+              />
+            </div>
 
             <div className="relative grid">
               {PHASES.map((phase, index) => {

@@ -8,6 +8,7 @@ import { toEventTypeDisplay, allowedServicesFor, ALL_SERVICE_OPTIONS } from "../
 import SearchFieldTrigger from "./SearchFieldTrigger";
 import SearchDropdownPanel from "./SearchDropdownPanel";
 import VendorServiceDropdownPanel from "./VendorServiceDropdownPanel";
+import { saveBookingPrefs } from "@/lib/bookingPrefs";
 import SearchDatePicker from "./SearchDatePicker";
 
 type OpenField = "eventType" | "vendorService" | "date" | null;
@@ -151,8 +152,14 @@ export default function EventSearchCard() {
   function handleSearch() {
     const params = new URLSearchParams();
     if (eventType) params.set("eventType", eventType);
+    // Remembered so package pages open with this event type too (it replaces an older one).
+    saveBookingPrefs({ eventType });
     if (vendorService) params.set("category", vendorService);
-    if (date) params.set("date", date);
+    if (date) {
+      params.set("date", date);
+      // Remembered so every package page opens with this date filled in.
+      saveBookingPrefs({ date });
+    }
     const query = params.toString();
     router.push(query ? `/packages/browse?${query}` : "/packages/browse");
   }

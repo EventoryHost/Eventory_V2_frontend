@@ -3,10 +3,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { X } from "lucide-react";
 import { useCustomerSession } from "@/features/customer-auth/hooks/useCustomerSession";
 import { useSelectedCity } from "../hooks/useSelectedCity";
 import LocationPickerModal from "./LocationPickerModal";
+import NavDrawer from "./NavDrawer";
 
 const NAV_LINKS = [
   { label: "Events", hasDropdown: true, href: "/events" },
@@ -169,21 +169,6 @@ export default function Navbar() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isVisible, setIsVisible] = useState(true);
   const lastScrollY = useRef(0);
-  const headerRef = useRef<HTMLElement>(null);
-
-  // Same click-outside pattern as CitySelect above — the hamburger dropdown
-  // previously only closed via its own toggle button or the scroll-down
-  // auto-close, never by clicking elsewhere on the page.
-  useEffect(() => {
-    if (!isMenuOpen) return;
-    function handleClickOutside(event: MouseEvent) {
-      if (headerRef.current && !headerRef.current.contains(event.target as Node)) {
-        setIsMenuOpen(false);
-      }
-    }
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [isMenuOpen]);
 
   useEffect(() => {
     lastScrollY.current = window.scrollY;
@@ -210,7 +195,6 @@ export default function Navbar() {
   return (
     <>
     <header
-      ref={headerRef}
       className={`fixed top-[0.61px] inset-x-0 z-50 w-full border-b border-black/5 bg-white transition-transform duration-300 ${
         isVisible ? "translate-y-0" : "-translate-y-full"
       }`}
@@ -240,12 +224,12 @@ export default function Navbar() {
           <CartButton />
           <button
             type="button"
-            aria-label={isMenuOpen ? "Close menu" : "Open menu"}
+            aria-label="Open menu"
             aria-expanded={isMenuOpen}
-            onClick={() => setIsMenuOpen((open) => !open)}
+            onClick={() => setIsMenuOpen(true)}
             className="flex h-12 w-12 items-center justify-center text-brand-950 lg:hidden"
           >
-            {isMenuOpen ? <X size={24} /> : <Icon name="m-menu" width={24} height={24} />}
+            <Icon name="m-menu" width={24} height={24} />
           </button>
         </div>
       </div>
@@ -255,13 +239,8 @@ export default function Navbar() {
         <CitySelect variant="bar" />
       </div>
 
-      {/* Mobile/tablet dropdown panel */}
-      {isMenuOpen && (
-        <nav className="flex flex-col gap-4 border-t border-black/5 bg-white px-4 py-4 sm:px-6 lg:hidden">
-          <NavLinks />
-        </nav>
-      )}
     </header>
+    <NavDrawer isOpen={isMenuOpen} onClose={() => setIsMenuOpen(false)} />
     {/* Holds the fixed header's place: 117px with the location bar, 72px on desktop. */}
     <div className="h-[117px] w-full lg:h-[71.61px]" />
     </>
