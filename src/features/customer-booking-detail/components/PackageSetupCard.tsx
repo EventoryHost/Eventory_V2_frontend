@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { formatAmount } from "@/features/customer-account/utils/groupBookings";
+import { inr } from "../utils/eventDay";
 import type { PanelRequest, PanelSetup } from "../services/getPackagePanelView";
 
 const REQUEST_BADGE: Record<PanelRequest["requestType"], string> = {
@@ -107,7 +107,7 @@ export default function PackageSetupCard({ setup }: { setup: PanelSetup }) {
             <h4 className="text-[16px] font-semibold leading-6 text-[#030303]">{entry.title}</h4>
             {entry.price > 0 && (
               <span className="shrink-0 text-[14px] font-semibold leading-5 text-[#030303]">
-                {formatAmount(entry.price)}
+                {inr(entry.price)}
               </span>
             )}
           </div>

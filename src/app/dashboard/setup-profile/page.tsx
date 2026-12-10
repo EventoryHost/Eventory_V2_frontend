@@ -12,6 +12,7 @@ import { StepServiceArea } from './StepServiceArea';
 import { StepProfileCover } from './StepProfileCover';
 import { StepGuidelines, StepCarousel } from './StepMedia';
 import { StepSummary } from './StepSummary';
+import { uploadAuthHeaders } from "@/lib/uploadAuth";
 
 const API_BASE = apiUrl('');
 const CONTINUE_BUTTON_COLOR = 'rgba(4, 34, 45, 1)';
@@ -408,7 +409,7 @@ export default function SetupBusinessProfile() {
     const uploadToS3 = async (file: File): Promise<string> => {
         const formData = new FormData();
         formData.append('file', file);
-        const response = await fetch('/api/upload', {
+        const response = await fetch('/api/upload', { headers: uploadAuthHeaders(),
             method: 'POST',
             body: formData,
         });

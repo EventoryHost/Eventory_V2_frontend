@@ -12,6 +12,7 @@ import { getPackageDetail } from "@/features/customer-package-detail/services/ge
 import { mockPackageDetail } from "@/features/customer-package-detail/data/mockPackageDetailData";
 import type { IncludedItemEntry, PackageDetail } from "@/features/customer-package-detail/types";
 import { isProposalAwaitingReview, isReopened, isTerminalStatus } from "../utils/proposal";
+import { eventMoney } from "../utils/eventDay";
 
 /** A workshop request, paired with the item it was made against (when it resolves). */
 export interface PanelRequest extends RawCustomizeRequest {
@@ -66,11 +67,33 @@ export interface PackagePanelView {
   setups: PanelSetup[];
   addOns: PanelAddOn[];
   notIncluded: string[];
-  charges: RawPriceCharge[];
-  subtotal: number;
-  taxAmount: number;
-  discountAmount: number;
-  grandTotal: number;
+  /**
+   * The package's pricing breakdown, laid out as a sum:
+   *   lines (base, additions, removals) − discount = subtotal
+   *   subtotal + tax = packageTotal (Booking.totalAmount, the header figure)
+   *   packageTotal + serviceFee ± adjustment = youPay (exactly this booking's payment schedule)
+   */
+  pricing: {
+    /**
+     * Whether the itemised rows add up to packageTotal. They always should;
+     * if a booking's breakdown ever disagrees with its stored total, the
+     * card shows only the totals rather than rows that don't add up.
+     */
+    itemised: boolean;
+    /** Base price, additions and removals (removals negative). Discount and tax are their own rows. */
+    lines: { label: string; amount: number }[];
+    discount: number;
+    /** After discount, before tax. */
+    subtotal: number;
+    /** Tax added on top, or null when none applies. */
+    tax: { label: string; amount: number } | null;
+    packageTotal: number;
+    serviceFee: number;
+    /** Round-off / older-plan drift this booking's schedule carries (usually 0). */
+    adjustment: number;
+    /** Everything this package costs the customer: what its payments add up to. */
+    youPay: number;
+  };
   policies: { cancellation: RawPolicySlot | null; lastMinute: RawPolicySlot | null; general: RawPolicySlot[]; note: string };
 
   /** The vendor's answer to the workshop requests, and the customer's answer back (Review Proposal). */
@@ -217,11 +240,7 @@ export async function getPackagePanelView(bookingReference: string): Promise<Pac
     setups,
     addOns,
     notIncluded: pkg?.notIncluded ?? [],
-    charges: detail.priceBreakdown.charges ?? [],
-    subtotal: detail.priceBreakdown.subtotal ?? 0,
-    taxAmount: detail.priceBreakdown.taxAmount ?? 0,
-    discountAmount: detail.priceBreakdown.discountAmount ?? 0,
-    grandTotal: detail.priceBreakdown.grandTotal ?? detail.priceBreakdown.totalAmount,
+    pricing: panelPricing(booking, detail.priceBreakdown.charges ?? [], detail.priceBreakdown.subtotal, detail.priceBreakdown.discountAmount ?? 0),
     policies: {
       cancellation: detail.cancellationPolicy?.cancellationPolicy ?? null,
       lastMinute: detail.cancellationPolicy?.lastMinutePolicy ?? null,
@@ -237,5 +256,40 @@ export async function getPackagePanelView(bookingReference: string): Promise<Pac
       version: booking.proposalVersion,
       pricingBreakdown: detail.pricingBreakdown,
     },
+  };
+}
+
+/**
+ * The pricing card's rows. The backend's charges[] is base + additions +
+ * removals + (when GST is added on top) one Tax row; its subtotal is AFTER
+ * the discount and BEFORE tax. The service fee and round-off live only in
+ * the payment schedule, so they come from the same ledger as the page's
+ * booking summary (eventMoney).
+ */
+function panelPricing(booking: RawBooking, charges: RawPriceCharge[], subtotal: number | undefined, discount: number) {
+  const taxRow = charges.find((c) => c.type === "Tax") ?? null;
+  const money = eventMoney([
+    {
+      totalAmount: booking.totalAmount || 0,
+      totalReceived: booking.totalReceived || 0,
+      convenienceFee: booking.convenienceFee ?? null,
+      milestones: booking.paymentMilestones ?? [],
+    },
+  ]);
+  const lines = charges.filter((c) => c.type !== "Tax").map((c) => ({ label: c.label, amount: c.amount }));
+  const paise = (n: number) => Math.round(n * 100);
+  const sub = subtotal ?? (booking.totalAmount || 0) - (taxRow?.amount ?? 0);
+  const linesAddUp = lines.reduce((s, l) => s + paise(l.amount), 0) - paise(discount) === paise(sub);
+  const totalAddsUp = paise(sub) + paise(taxRow?.amount ?? 0) === paise(money.packages);
+  return {
+    itemised: lines.length > 0 && linesAddUp && totalAddsUp,
+    lines,
+    discount,
+    subtotal: sub,
+    tax: taxRow ? { label: taxRow.label, amount: taxRow.amount } : null,
+    packageTotal: money.packages,
+    serviceFee: money.serviceFee,
+    adjustment: money.adjustment,
+    youPay: money.total,
   };
 }

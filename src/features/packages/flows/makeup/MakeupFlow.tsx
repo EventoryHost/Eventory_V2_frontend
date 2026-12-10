@@ -11,6 +11,7 @@ import MakeupStep1EventAndCrew from './Step1EventAndCrew';
 import MakeupStep2PackageAndItems from './Step2PackageAndItems';
 import MakeupStep3PriceAndPolicy from './Step3PriceAndPolicy';
 import MakeupStep4SampleAndMedia from './Step4SampleAndMedia';
+import { uploadAuthHeaders } from "@/lib/uploadAuth";
 
 const FLOW_CONFIG = {
     vendorName: 'Makeup Artist',
@@ -537,7 +538,7 @@ export default function MakeupFlow({ onExitFlow }: { onExitFlow?: () => void }) 
                                 const formData = new FormData();
                                 formData.append('file', pf.file);
                                 formData.append('uploadType', 'policies');
-                                const uploadRes = await fetch('/api/upload', { method: 'POST', body: formData });
+                                const uploadRes = await fetch('/api/upload', { headers: uploadAuthHeaders(), method: 'POST', body: formData });
                                 if (uploadRes.ok) {
                                     const uploadData = await uploadRes.json();
                                     if (uploadData.url) uploadedPolicyUrls.push(uploadData.url);
@@ -555,7 +556,7 @@ export default function MakeupFlow({ onExitFlow }: { onExitFlow?: () => void }) 
                             if (m.file) {
                                 const formData = new FormData();
                                 formData.append('file', m.file);
-                                const uploadRes = await fetch('/api/upload', { method: 'POST', body: formData });
+                                const uploadRes = await fetch('/api/upload', { headers: uploadAuthHeaders(), method: 'POST', body: formData });
                                 if (uploadRes.ok) {
                                     const uploadData = await uploadRes.json();
                                     if (uploadData.url) mediaUrls.push(uploadData.url);
@@ -613,7 +614,7 @@ export default function MakeupFlow({ onExitFlow }: { onExitFlow?: () => void }) 
                     if (lastMinuteFiles[0].file) {
                         const formData = new FormData();
                         formData.append('file', lastMinuteFiles[0].file);
-                        const uploadRes = await fetch('/api/upload', {
+                        const uploadRes = await fetch('/api/upload', { headers: uploadAuthHeaders(),
                             method: 'POST',
                             body: formData
                         });
@@ -631,7 +632,7 @@ export default function MakeupFlow({ onExitFlow }: { onExitFlow?: () => void }) 
                     if (policyFiles[0].file) {
                         const formData = new FormData();
                         formData.append('file', policyFiles[0].file);
-                        const uploadRes = await fetch('/api/upload', {
+                        const uploadRes = await fetch('/api/upload', { headers: uploadAuthHeaders(),
                             method: 'POST',
                             body: formData
                         });
@@ -715,7 +716,7 @@ export default function MakeupFlow({ onExitFlow }: { onExitFlow?: () => void }) 
                     if (smf.file) {
                         const formData = new FormData();
                         formData.append('file', smf.file);
-                        const uploadRes = await fetch('/api/upload', {
+                        const uploadRes = await fetch('/api/upload', { headers: uploadAuthHeaders(),
                             method: 'POST',
                             body: formData
                         });
