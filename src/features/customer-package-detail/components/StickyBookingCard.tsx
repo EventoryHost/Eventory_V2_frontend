@@ -98,6 +98,8 @@ export default function StickyBookingCard({
     convenienceFee,
     feeIncluded,
     detailsComplete,
+    timingComplete,
+    guestCountComplete,
     locationNotServiceable,
     requestAddToCart,
     requestBookClick,
@@ -293,18 +295,31 @@ export default function StickyBookingCard({
           </button>
         </div>
 
-        {!detailsComplete && !locationUnavailable && (
-          <p className="mt-3 text-center font-figtree text-[12px] font-medium text-error-700">
-            {locationNotServiceable
-              ? "Pick a locality from the suggestions, or add a 6-digit pincode, so we can confirm this vendor serves it"
-              : requiresGuestCount
-                ? "Fill in event type, date, time, location and guest count to continue"
-                : "Fill in event type, date, time and location to continue"}
-          </p>
-        )}
+        {(() => {
+          if (detailsComplete || locationUnavailable || !validEventDate) return null;
+          const missing = [
+            !eventType && "event type",
+            !timingComplete && "time",
+            !location.trim() && "location",
+            !guestCountComplete && "guest count",
+          ].filter(Boolean) as string[];
+          if (missing.length === 0) return null;
+          const list = missing.length > 1 ? `${missing.slice(0, -1).join(", ")} and ${missing[missing.length - 1]}` : missing[0];
+          return (
+            <p className="mt-3 text-center font-figtree text-[12px] font-medium text-error-700">Fill in {list} to continue</p>
+          );
+        })()}
 
         {cartError && (
           <p className="mt-3 text-center font-figtree text-[12px] font-medium text-error-700">{cartError}</p>
+        )}
+
+        {!validEventDate && (
+          <div className="mt-3 flex items-center gap-2">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/images/customer/pdp-calendar-search.svg" alt="" width={18} height={18} className="block size-4.5 shrink-0" />
+            <p className="font-figtree text-[14px] leading-5 text-[#5e5e5e]">Pick a date to see your free-cancellation cut-off</p>
+          </div>
         )}
       </div>
 

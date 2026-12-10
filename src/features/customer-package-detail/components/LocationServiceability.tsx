@@ -35,11 +35,7 @@ export default function LocationServiceability({
     return <p className="mt-1.5 font-figtree text-[11px] font-medium text-[#71717B]">Checking availability for your location…</p>;
   }
   if (state.status === "no-pincode") {
-    return (
-      <p className="mt-1.5 font-figtree text-[11px] font-medium text-[#71717B]">
-        Pick a locality from the suggestions, or add a 6-digit pincode, to check if this vendor serves your area.
-      </p>
-    );
+    return null;
   }
 
   const { data } = state;
