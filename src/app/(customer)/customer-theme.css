@@ -243,6 +243,8 @@
 }
 .fade-scrollbar::-webkit-scrollbar-track {
   background: transparent;
+  /* keep the bar clear of the container's rounded corners */
+  margin-block: 14px;
 }
 .fade-scrollbar::-webkit-scrollbar-thumb {
   background-color: transparent;

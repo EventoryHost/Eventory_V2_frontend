@@ -55,7 +55,7 @@ export default function FilterSection({
                   onChange={() => onToggle(option.id)}
                   // text-* doesn't control a checkbox's checked-state color —
                   // that's accent-color, a separate CSS property.
-                  className="size-[14px] shrink-0 rounded-[3.733px] border-[1.4px] border-[#808080] accent-brand-primary outline-none"
+                  className="size-[14px] shrink-0 rounded-[3.733px] border-[1.4px] border-[#808080] accent-[#030303] outline-none"
                 />
                 <span
                   className={`font-figtree text-[14px] leading-[18px] font-medium tracking-[-0.28px] transition-colors ${

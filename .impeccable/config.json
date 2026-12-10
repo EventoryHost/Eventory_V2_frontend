@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "broken-image",
+        "value": "*",
+        "files": [
+          "src/features/customer-vendors/components/MobileFilterDrawer.tsx"
+        ],
+        "createdAt": "2026-12-10T10:46:40.888Z",
+        "reason": "Claude: false positive. Img helper renders local SVGs downloaded from Figma into public/images/customer/listing (sheet-filter, sheet-close, check-on, check-off), all non-empty files"
+      }
+    ]
+  }
+}
