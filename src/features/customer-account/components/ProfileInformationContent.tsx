@@ -172,7 +172,7 @@ export default function ProfileInformationContent() {
               />
             </ProfileField>
 
-            <WhatsAppConsentToggle phone={session.phone} />
+            <WhatsAppConsentToggle phone={session.phone} source="profile" />
 
             {/* Email */}
             <ProfileField

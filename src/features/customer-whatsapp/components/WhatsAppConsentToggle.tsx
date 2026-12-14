@@ -1,14 +1,27 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { getWhatsAppConsent, setWhatsAppConsent, type WhatsAppConsent } from "@/lib/customerWhatsAppApi";
+import Link from "next/link";
+import {
+  getWhatsAppConsent,
+  setWhatsAppConsent,
+  type WhatsAppConsent,
+  type WhatsAppConsentSource,
+} from "@/lib/customerWhatsAppApi";
 
 /**
- * The profile page's WhatsApp updates switch — the permanent place to turn
- * them on or off (the popup only asks once). Reads and writes the consent
- * route directly, so it always shows what the backend will act on.
+ * The WhatsApp updates switch, on Account → Settings and on Profile
+ * Information — where customers turn them on or off (the popup only asks).
+ * Reads and writes the consent route directly, so it always shows what the
+ * backend will act on. [source] records which page the change came from.
  */
-export default function WhatsAppConsentToggle({ phone }: { phone?: string }) {
+export default function WhatsAppConsentToggle({
+  phone,
+  source,
+}: {
+  phone?: string;
+  source: Extract<WhatsAppConsentSource, "settings" | "profile">;
+}) {
   const [consent, setConsent] = useState<WhatsAppConsent | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -32,7 +45,7 @@ export default function WhatsAppConsentToggle({ phone }: { phone?: string }) {
     setError(null);
     setWarning(null);
     try {
-      const result = await setWhatsAppConsent(!consent.optedIn, "profile");
+      const result = await setWhatsAppConsent(!consent.optedIn, source);
       setConsent(result.consent);
       if (result.warning) setWarning(result.warning);
     } catch (err) {
@@ -75,7 +88,17 @@ export default function WhatsAppConsentToggle({ phone }: { phone?: string }) {
       </div>
       {consent && !consent.isPhoneVerified && (
         <p className="text-[12px] leading-[18px] text-[#71717B]">
-          Add and verify your mobile number above to receive these messages.
+          {source === "profile" ? (
+            "Add and verify your mobile number above to receive these messages."
+          ) : (
+            <>
+              Add and verify your mobile number in{" "}
+              <Link href="/account/profile" className="font-medium text-brand-primary hover:underline">
+                Profile Information
+              </Link>{" "}
+              to receive these messages.
+            </>
+          )}
         </p>
       )}
       {loadFailed && (

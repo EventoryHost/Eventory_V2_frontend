@@ -24,7 +24,7 @@ const MENU_ITEMS: MenuItem[] = [
   { label: "Wishlist", icon: "wishlist", href: "/account/wishlist" },
   { label: "Viewed Items", icon: "viewed", href: "/account/viewed" },
   { label: "Messages", icon: "messages" },
-  { label: "Settings", icon: "settings" },
+  { label: "Settings", icon: "settings", href: "/account/settings" },
   { label: "Help Center", icon: "help" },
 ];
 
