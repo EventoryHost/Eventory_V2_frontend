@@ -7,29 +7,31 @@ import { AlertCircle, BellRing, CalendarCheck, CreditCard, Loader2, MessageCircl
 import { getWhatsAppConsent, setWhatsAppConsent } from "@/lib/customerWhatsAppApi";
 
 // Asked once a customer has a verified phone and has never answered. A
-// "Not now" snoozes it; a yes or a no ends it for good (the backend keeps
-// the answer, so it holds across devices).
-const SHOW_DELAY_MS = 8000;
+// "Not now" (or closing it) hides it for the rest of this visit, and it
+// asks again on the next one; a yes or a no ends it for good (the backend
+// keeps the answer, so it holds across devices).
+const SHOW_DELAY_MS = 3500;
 // Another dialog (the retargeting popup, a modal) is open: look again later
 // rather than stacking two.
 const BUSY_RECHECK_MS = 5000;
-const SNOOZE_MS = 7 * 24 * 60 * 60 * 1000;
 
+// sessionStorage lasts for one visit: this tab, reloads included. A new
+// tab or a later visit starts clean, so the question comes back.
 const snoozeKey = (customerId: string) => `eventory_whatsapp_optin_snoozed:${customerId}`;
 
-function snoozedUntil(customerId: string): number {
+function snoozedThisVisit(customerId: string): boolean {
   try {
-    return Number(window.localStorage.getItem(snoozeKey(customerId))) || 0;
+    return window.sessionStorage.getItem(snoozeKey(customerId)) === "1";
   } catch {
-    return 0;
+    return false;
   }
 }
 
 function snooze(customerId: string) {
   try {
-    window.localStorage.setItem(snoozeKey(customerId), String(Date.now() + SNOOZE_MS));
+    window.sessionStorage.setItem(snoozeKey(customerId), "1");
   } catch {
-    // Storage blocked: it asks again next visit, which is acceptable.
+    // Storage blocked: it may ask again on reload, which is acceptable.
   }
 }
 
@@ -68,7 +70,7 @@ export default function WhatsAppOptInPrompt({
 
   useEffect(() => {
     if (!enabled || !customerId || !isPhoneVerified || done) return;
-    if (snoozedUntil(customerId) > Date.now()) return;
+    if (snoozedThisVisit(customerId)) return;
 
     let cancelled = false;
     let timer: number | undefined;
@@ -81,7 +83,14 @@ export default function WhatsAppOptInPrompt({
       }
       try {
         const consent = await getWhatsAppConsent();
-        if (!cancelled && consent.status === null) setOpen(true);
+        if (cancelled || consent.status !== null) return;
+        // The retargeting popup starts at 3s too; it may have opened
+        // while this request was out.
+        if (otherDialogOpen(null)) {
+          timer = window.setTimeout(check, BUSY_RECHECK_MS);
+          return;
+        }
+        setOpen(true);
       } catch {
         // Offline or signed out: try again on the next page load.
       }
