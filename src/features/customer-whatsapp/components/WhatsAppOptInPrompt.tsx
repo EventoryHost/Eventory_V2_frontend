@@ -7,10 +7,10 @@ import { AnimatePresence, motion } from "framer-motion";
 import { AlertCircle, BellRing, CalendarCheck, CreditCard, Loader2, MessageCircle, X } from "lucide-react";
 import { getWhatsAppConsent, setWhatsAppConsent } from "@/lib/customerWhatsAppApi";
 
-// Asked of every signed-in customer who has never answered. A
-// "Not now" (or closing it) hides it for the rest of this visit, and it
-// asks again on the next one; a yes or a no ends it for good (the backend
-// keeps the answer, so it holds across devices).
+// Asked of every signed-in customer who hasn't opted in. "Not now",
+// "No thanks" or closing it hides it for the rest of this visit, and it
+// asks again on the next one; only a yes ends it (the backend keeps the
+// answer, so it holds across devices).
 const SHOW_DELAY_MS = 3500;
 // Another dialog (the retargeting popup, a modal) is open: look again later
 // rather than stacking two.
@@ -48,8 +48,9 @@ const BENEFITS = [
 /**
  * Asks a signed-in customer to turn on WhatsApp updates. Mount once in the
  * customer layout, keyed by customer id. Shown to every signed-in customer
- * who hasn't answered yet — those already signed in included — so the new
- * feature reaches everyone. Without a verified phone the opt-in is still
+ * who hasn't opted in — those already signed in, and those who said no
+ * before, included — so the new feature reaches everyone. Only a yes
+ * turns messages on. Without a verified phone the opt-in is still
  * recorded, and messages start once the number is verified. Account →
  * Settings and Profile Information have the on/off switch.
  */
@@ -86,7 +87,8 @@ export default function WhatsAppOptInPrompt({
       }
       try {
         const consent = await getWhatsAppConsent();
-        if (cancelled || consent.status !== null) return;
+        // Opted in: nothing to ask. Never answered or said no: ask again.
+        if (cancelled || consent.optedIn) return;
         // The retargeting popup starts at 3s too; it may have opened
         // while this request was out.
         if (otherDialogOpen(null)) {
@@ -118,6 +120,8 @@ export default function WhatsAppOptInPrompt({
     setError(null);
     try {
       await setWhatsAppConsent(optIn, "settings");
+      // A no is recorded (nothing is sent) and asked again next visit.
+      if (!optIn && customerId) snooze(customerId);
       setOpen(false);
       setDone(true);
     } catch (err) {
