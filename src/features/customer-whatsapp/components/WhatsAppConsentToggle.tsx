@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { getWhatsAppConsent, setWhatsAppConsent, type WhatsAppConsent } from "@/lib/customerWhatsAppApi";
 
 /**
- * The profile page's WhatsApp updates switch — the permanent place to turn
+ * The WhatsApp updates switch on Account → Settings — the permanent place to turn
  * them on or off (the popup only asks once). Reads and writes the consent
  * route directly, so it always shows what the backend will act on.
  */
@@ -32,7 +33,7 @@ export default function WhatsAppConsentToggle({ phone }: { phone?: string }) {
     setError(null);
     setWarning(null);
     try {
-      const result = await setWhatsAppConsent(!consent.optedIn, "profile");
+      const result = await setWhatsAppConsent(!consent.optedIn, "settings");
       setConsent(result.consent);
       if (result.warning) setWarning(result.warning);
     } catch (err) {
@@ -75,7 +76,11 @@ export default function WhatsAppConsentToggle({ phone }: { phone?: string }) {
       </div>
       {consent && !consent.isPhoneVerified && (
         <p className="text-[12px] leading-[18px] text-[#71717B]">
-          Add and verify your mobile number above to receive these messages.
+          Add and verify your mobile number in{" "}
+          <Link href="/account/profile" className="font-medium text-brand-primary hover:underline">
+            Profile Information
+          </Link>{" "}
+          to receive these messages.
         </p>
       )}
       {loadFailed && (

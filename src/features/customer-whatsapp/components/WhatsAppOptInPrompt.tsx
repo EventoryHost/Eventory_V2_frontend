@@ -47,7 +47,7 @@ const BENEFITS = [
 /**
  * Asks a signed-in customer to turn on WhatsApp updates. Mount once in the
  * customer layout, keyed by customer id. Shown only to customers with a
- * verified phone who haven't answered yet; the profile page has the
+ * verified phone who haven't answered yet; Account → Settings has the
  * permanent on/off switch.
  */
 export default function WhatsAppOptInPrompt({
@@ -227,7 +227,7 @@ export default function WhatsAppOptInPrompt({
                 </button>
               </div>
               <p className="mt-3 text-center font-figtree text-[11px] leading-snug text-neutral-tertiary">
-                You can change this anytime in Account → Profile Information.
+                You can change this anytime in Account → Settings.
               </p>
             </div>
           </motion.div>
