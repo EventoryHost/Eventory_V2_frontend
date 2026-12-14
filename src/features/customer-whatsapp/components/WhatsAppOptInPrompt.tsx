@@ -1,12 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
+import Link from "next/link";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { AlertCircle, BellRing, CalendarCheck, CreditCard, Loader2, MessageCircle, X } from "lucide-react";
 import { getWhatsAppConsent, setWhatsAppConsent } from "@/lib/customerWhatsAppApi";
 
-// Asked once a customer has a verified phone and has never answered. A
+// Asked of every signed-in customer who has never answered. A
 // "Not now" (or closing it) hides it for the rest of this visit, and it
 // asks again on the next one; a yes or a no ends it for good (the backend
 // keeps the answer, so it holds across devices).
@@ -46,9 +47,11 @@ const BENEFITS = [
 
 /**
  * Asks a signed-in customer to turn on WhatsApp updates. Mount once in the
- * customer layout, keyed by customer id. Shown only to customers with a
- * verified phone who haven't answered yet; Account → Settings has the
- * permanent on/off switch.
+ * customer layout, keyed by customer id. Shown to every signed-in customer
+ * who hasn't answered yet — those already signed in included — so the new
+ * feature reaches everyone. Without a verified phone the opt-in is still
+ * recorded, and messages start once the number is verified. Account →
+ * Settings and Profile Information have the on/off switch.
  */
 export default function WhatsAppOptInPrompt({
   customerId,
@@ -69,7 +72,7 @@ export default function WhatsAppOptInPrompt({
   const dialogRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!enabled || !customerId || !isPhoneVerified || done) return;
+    if (!enabled || !customerId || done) return;
     if (snoozedThisVisit(customerId)) return;
 
     let cancelled = false;
@@ -101,7 +104,7 @@ export default function WhatsAppOptInPrompt({
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [enabled, customerId, isPhoneVerified, done]);
+  }, [enabled, customerId, done]);
 
   const dismiss = useCallback(() => {
     if (saving) return;
@@ -176,15 +179,25 @@ export default function WhatsAppOptInPrompt({
                 Get booking updates on WhatsApp?
               </h2>
               <p className="mt-1.5 font-figtree text-[13px] leading-relaxed text-neutral-secondary">
-                {phone ? (
+                {phone && isPhoneVerified ? (
                   <>
                     We&apos;ll message <span className="font-semibold text-brand-950">{phone}</span> about your bookings.
                     No promotions.
                   </>
                 ) : (
-                  "We'll message your verified number about your bookings. No promotions."
+                  "We'll message you about your bookings. No promotions."
                 )}
               </p>
+              {!isPhoneVerified && (
+                <p className="mt-2 rounded-xl bg-neutral-subtle px-3 py-2 font-figtree text-[12px] leading-snug text-neutral-secondary">
+                  Messages start once your mobile number is verified. You can{" "}
+                  {phone ? "verify it" : "add it"} in{" "}
+                  <Link href="/account/profile" onClick={dismiss} className="font-semibold text-brand-primary hover:underline">
+                    Profile Information
+                  </Link>
+                  .
+                </p>
+              )}
 
               <ul className="mt-4 flex flex-col gap-2.5">
                 {BENEFITS.map(({ icon: Icon, text }) => (
