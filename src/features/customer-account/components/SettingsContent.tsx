@@ -15,7 +15,7 @@ export default function SettingsContent() {
       <div className="rounded-[20px] border border-[#E4E4E7] bg-white p-[19px]">
         <div className="flex w-full max-w-[560px] flex-col gap-4">
           <h2 className="text-[16px] font-semibold leading-6 text-[#030303]">Notifications</h2>
-          <WhatsAppConsentToggle phone={session.phone} />
+          <WhatsAppConsentToggle phone={session.phone} source="settings" />
         </div>
       </div>
     </section>
