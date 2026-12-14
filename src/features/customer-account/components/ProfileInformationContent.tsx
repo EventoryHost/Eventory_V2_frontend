@@ -10,6 +10,7 @@ import {
 import { updateCustomer, type Customer } from "@/lib/customerSession";
 import ProfileField, { FIELD_BOX_CLASS } from "./ProfileField";
 import PhoneEditForm from "./PhoneEditForm";
+import WhatsAppConsentToggle from "@/features/customer-whatsapp/components/WhatsAppConsentToggle";
 
 type EditableField = "name" | "phone" | "email" | "password";
 
@@ -170,6 +171,8 @@ export default function ProfileInformationContent() {
                 }}
               />
             </ProfileField>
+
+            <WhatsAppConsentToggle phone={session.phone} />
 
             {/* Email */}
             <ProfileField
