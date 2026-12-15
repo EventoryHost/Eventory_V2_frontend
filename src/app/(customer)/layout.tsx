@@ -9,6 +9,7 @@ import BecomeVendorFooter from "@/features/customer-become-vendor/components/Bec
 import ConnectionBanner from "@/features/customer-landing/components/ConnectionBanner";
 import HelpWidget from "@/features/customer-help/components/HelpWidget";
 import RetargetingPrompt from "@/features/customer-retargeting/components/RetargetingPrompt";
+import WhatsAppOptInPrompt from "@/features/customer-whatsapp/components/WhatsAppOptInPrompt";
 import { useCustomerSession } from "@/features/customer-auth/hooks/useCustomerSession";
 import "./customer-theme.css";
 
@@ -65,6 +66,14 @@ export default function CustomerLayout({
       <ConnectionBanner />
       <HelpWidget hideFloaterBelowLg={hasOwnMobileHeader} />
       <RetargetingPrompt key={customerId ?? "guest"} customerId={customerId} enabled={showRetargetingPrompt} />
+      {/* Waits for any other popup to close before asking. */}
+      <WhatsAppOptInPrompt
+        key={`whatsapp-${customerId ?? "guest"}`}
+        customerId={customerId}
+        phone={session?.phone}
+        isPhoneVerified={Boolean(session?.isPhoneVerified)}
+        enabled={isHydrated && Boolean(customerId)}
+      />
     </div>
   );
 }
