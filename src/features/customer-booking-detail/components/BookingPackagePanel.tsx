@@ -2,9 +2,10 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
-import { CalendarDays, ChevronDown, Clock, MapPin, Tag, X } from "lucide-react";
-import { formatAmount } from "@/features/customer-account/utils/groupBookings";
+import { CalendarDays, ChevronDown, Clock, Info, MapPin, Tag, X } from "lucide-react";
 import { getPackagePanelView, type PackagePanelView } from "../services/getPackagePanelView";
+import { adjustmentLabel, inr } from "../utils/eventDay";
+import { SERVICE_FEE_HINT, SERVICE_FEE_LABEL } from "./RightColumn";
 import PackageSetupCard from "./PackageSetupCard";
 import { ChangeRequestCard } from "./ProposalRequestCard";
 
@@ -163,6 +164,41 @@ function Section({
   );
 }
 
+/** "+ ₹350" / "– ₹50" for a line after the first; the first (base price) plain. */
+function signed(amount: number, withSign: boolean) {
+  if (!withSign) return inr(amount);
+  return `${amount < 0 ? "–" : "+"} ${inr(Math.abs(amount))}`;
+}
+
+/** One row of the pricing card. */
+function PriceRow({
+  label,
+  value,
+  hint,
+  strong = false,
+  valueClassName = "text-[#030303]",
+}: {
+  label: string;
+  value: string;
+  hint?: string;
+  strong?: boolean;
+  valueClassName?: string;
+}) {
+  return (
+    <div className="flex items-baseline justify-between gap-4">
+      <dt className={`flex items-center gap-1 ${strong ? "font-semibold text-[#030303]" : "text-[#3F3F47]"}`}>
+        {label}
+        {hint && (
+          <span title={hint} aria-label={hint} className="cursor-help text-[#9F9FA9]">
+            <Info className="h-3.5 w-3.5" strokeWidth={1.75} />
+          </span>
+        )}
+      </dt>
+      <dd className={`shrink-0 tabular-nums ${strong ? "font-semibold" : "font-medium"} ${valueClassName}`}>{value}</dd>
+    </div>
+  );
+}
+
 function formatEventDate(iso: string) {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return null;
@@ -276,7 +312,7 @@ export default function BookingPackagePanel({
                 {view.eventType && <MetaChip icon={Tag}>{view.eventType}</MetaChip>}
               </div>
 
-              <p className="text-[20px] font-semibold leading-7 text-[#030303]">{formatAmount(view.total)}</p>
+              <p className="text-[20px] font-semibold leading-7 text-[#030303]">{inr(view.total)}</p>
             </div>
 
             <div className="flex flex-col bg-[#FAFAFA] px-7">
@@ -387,7 +423,7 @@ export default function BookingPackagePanel({
                                 {addOn.name} ×{addOn.quantity}
                               </p>
                               <span className="shrink-0 text-[14px] font-semibold leading-5 text-[#030303]">
-                                {formatAmount(addOn.price * addOn.quantity)}
+                                {inr(addOn.price * addOn.quantity)}
                               </span>
                             </div>
                             {addOn.categoryLabel && (
@@ -426,39 +462,38 @@ export default function BookingPackagePanel({
               )}
 
               <Section title="Pricing Breakdown" defaultOpen>
-                <div className="flex flex-col gap-3 rounded-xl border border-[#E4E4E7] bg-white p-4">
-                  {view.charges.map((charge, index) => (
-                    <div key={`${charge.label}-${index}`} className="flex items-baseline justify-between gap-4">
-                      <span className="text-[14px] leading-6 text-[#3F3F47]">{charge.label}</span>
-                      <span className="text-[14px] font-medium leading-6 text-[#030303]">
-                        {formatAmount(charge.amount)}
-                      </span>
-                    </div>
-                  ))}
-
-                  <span aria-hidden className="h-px w-full bg-[#E4E4E7]" />
-
-                  <div className="flex items-baseline justify-between gap-4">
-                    <span className="text-[14px] leading-6 text-[#3F3F47]">Package subtotal</span>
-                    <span className="text-[14px] font-medium leading-6 text-[#030303]">
-                      {formatAmount(view.subtotal)}
-                    </span>
-                  </div>
-                  {view.discountAmount > 0 && (
-                    <div className="flex items-baseline justify-between gap-4">
-                      <span className="text-[14px] leading-6 text-[#3F3F47]">Discount</span>
-                      <span className="text-[14px] font-medium leading-6 text-[#008236]">
-                        -{formatAmount(view.discountAmount)}
-                      </span>
-                    </div>
+                {/* Reads as a sum: lines − discount = subtotal, + tax = package total, + fee ± round-off = you pay. */}
+                <dl className="flex flex-col gap-3 rounded-xl border border-[#E4E4E7] bg-white p-4 text-[14px] leading-6">
+                  {view.pricing.itemised && (
+                    <>
+                      {view.pricing.lines.map((line, index) => (
+                        <PriceRow key={`${line.label}-${index}`} label={line.label} value={signed(line.amount, index > 0)} />
+                      ))}
+                      {view.pricing.discount > 0 && (
+                        <PriceRow label="Discount" value={`– ${inr(view.pricing.discount)}`} valueClassName="text-[#008236]" />
+                      )}
+                      <span aria-hidden className="h-px w-full bg-[#E4E4E7]" />
+                      <PriceRow label="Subtotal" value={inr(view.pricing.subtotal)} />
+                      {view.pricing.tax && <PriceRow label={view.pricing.tax.label} value={`+ ${inr(view.pricing.tax.amount)}`} />}
+                    </>
                   )}
-                  <div className="flex items-baseline justify-between gap-4">
-                    <span className="text-[14px] font-semibold leading-6 text-[#030303]">Total</span>
-                    <span className="text-[14px] font-semibold leading-6 text-[#030303]">
-                      {formatAmount(view.grandTotal)}
-                    </span>
-                  </div>
-                </div>
+                  <PriceRow label="Package total" value={inr(view.pricing.packageTotal)} strong />
+                  {(view.pricing.serviceFee > 0 || view.pricing.adjustment !== 0) && (
+                    <>
+                      {view.pricing.serviceFee > 0 && (
+                        <PriceRow label={SERVICE_FEE_LABEL} hint={SERVICE_FEE_HINT} value={`+ ${inr(view.pricing.serviceFee)}`} />
+                      )}
+                      {view.pricing.adjustment !== 0 && (
+                        <PriceRow
+                          label={adjustmentLabel(view.pricing.adjustment)}
+                          value={`${view.pricing.adjustment > 0 ? "+" : "–"} ${inr(Math.abs(view.pricing.adjustment))}`}
+                        />
+                      )}
+                      <span aria-hidden className="h-px w-full bg-[#E4E4E7]" />
+                      <PriceRow label="You pay for this package" value={inr(view.pricing.youPay)} strong />
+                    </>
+                  )}
+                </dl>
               </Section>
 
               <Section title="All policies">

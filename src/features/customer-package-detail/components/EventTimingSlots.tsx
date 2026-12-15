@@ -103,7 +103,7 @@ export default function EventTimingSlots({
       <h3 className="font-figtree text-[14px] leading-[16.5px] font-semibold tracking-[-0.01em] text-[#3F3F47]">{title}</h3>
       <p className={`mt-1 ${NOTE} font-normal tracking-[-0.01em]`}>Choose a slot from any of these {SLOT_COUNT_WORDS[data.slots.length] ?? data.slots.length}</p>
 
-      <div className="mt-4 grid grid-cols-3 gap-2">
+      <div className="mt-4 flex flex-wrap gap-x-2 gap-y-3">
         {data.slots.map((slot) => {
           const isSelected = slot.available && slot.value === selectedValue;
           return (
@@ -113,7 +113,7 @@ export default function EventTimingSlots({
               disabled={!slot.available}
               aria-pressed={isSelected}
               onClick={() => onSelect(slot.value)}
-              className={`flex w-full items-center justify-center rounded-lg border px-1 py-2.5 font-figtree text-[14px] leading-[16.5px] tracking-[-0.01em] transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+              className={`flex w-[112.667px] items-center justify-center rounded-lg border px-1 py-2.5 font-figtree text-[14px] leading-[16.5px] tracking-[-0.01em] transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
                 isSelected
                   ? "border-[#B91D34] bg-[#FEF5F7] font-medium text-[#B91D34]"
                   : "border-[#E4E4E7] bg-white font-medium text-[#3F3F47] hover:bg-[#F4F4F5]"

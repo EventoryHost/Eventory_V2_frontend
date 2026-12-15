@@ -4,12 +4,13 @@ import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { Loader2, Paperclip, X } from "lucide-react";
+import { uploadAuthHeaders } from "@/lib/uploadAuth";
 
 /** Uploads one file to the same S3 upload route the rest of the app uses (e.g. profile pictures) and returns its public URL. */
 async function uploadNoteAttachment(file: File): Promise<string> {
   const formData = new FormData();
   formData.append("file", file);
-  const response = await fetch("/api/upload", { method: "POST", body: formData });
+  const response = await fetch("/api/upload", { headers: uploadAuthHeaders(), method: "POST", body: formData });
   const data = await response.json();
   if (!response.ok || !data.url) throw new Error(data.details || data.error || "Upload failed");
   return data.url as string;

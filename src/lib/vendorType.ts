@@ -79,9 +79,10 @@ export type DiscoverySortOption = "newest" | "price_asc" | "price_desc" | "ratin
  * GET /customer/vendors sorts. Narrower than the package sorts on purpose:
  * a vendor has no price, so price_asc/price_desc have nothing to order by.
  */
-export type VendorSortOption = "newest" | "rating";
+export type VendorSortOption = "recommended" | "newest" | "rating";
 
 export const VENDOR_SORT_UI_TO_API: Record<string, VendorSortOption> = {
+  recommended: "recommended",
   newest: "newest",
   "top-rated": "rating",
 };

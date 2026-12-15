@@ -209,7 +209,7 @@ export default function MobileBookingBar({
           <button type="button" onClick={openSheet} className="flex min-w-0 flex-1 flex-col items-start gap-1 text-left">
             <span className="flex items-baseline gap-1">
               <span className="font-figtree text-[18px] font-semibold text-[#222]">
-                {formatPrice(detailsComplete ? estimatedTotal : packageTotal)}
+                {formatPrice(estimatedTotal)}
               </span>
               <span className="font-figtree text-[12px] text-[#71717B]">/ setup</span>
             </span>
@@ -529,7 +529,7 @@ export default function MobileBookingBar({
                 <div className="flex items-center gap-3">
                   <div className="min-w-0 flex-1">
                     <p className="font-figtree text-[18px] font-semibold text-[#222]">
-                      {formatPrice(step2Done ? estimatedTotal : packageTotal)}
+                      {formatPrice(estimatedTotal)}
                     </p>
                     {step2Done ? (
                       <button

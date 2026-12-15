@@ -4,6 +4,7 @@ import { apiUrl } from '@/lib/api';
 import { useRouter } from 'next/navigation';
 import { X, Image as ImageIcon, Edit3, User, Mail, Calendar, Users, Clock, Plus, Upload } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { uploadAuthHeaders } from "@/lib/uploadAuth";
 
 const AVATARS = ['/images/male-avatar.png', '/images/female-avatar.png'];
 
@@ -114,7 +115,7 @@ export default function BusinessProfilePage() {
     const uploadToS3 = async (file: File): Promise<string> => {
         const fd = new FormData();
         fd.append('file', file);
-        const res = await fetch('/api/upload', { method: 'POST', body: fd });
+        const res = await fetch('/api/upload', { headers: uploadAuthHeaders(), method: 'POST', body: fd });
         const json = await res.json();
         if (!res.ok || !json.url) throw new Error(json?.error || 'Upload failed');
         return json.url;

@@ -33,7 +33,9 @@ export default function ReportStatus({ request, em, repliedBy, onSorted, onCallB
   const steps = [
     { label: "Reported", sub: clock(request.createdAt), state: "done" },
     {
-      label: `${em.split(" ")[0]} alerted`,
+      // A named EM by first name ("Priya alerted"); with none assigned the
+      // fallback is "the Event Manager team", which reads "Event Manager alerted".
+      label: /^the\s/i.test(em.trim()) || !em.trim() ? "Event Manager alerted" : `${em.trim().split(/\s+/)[0]} alerted`,
       sub: replied ? `Replied ${firstReply ? clock(firstReply.sentAt) : ""}` : request.late ? "No reply yet" : "Waiting for reply",
       state: replied ? "done" : "now",
     },

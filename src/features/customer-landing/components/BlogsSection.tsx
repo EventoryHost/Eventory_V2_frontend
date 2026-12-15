@@ -7,7 +7,7 @@ import { ArrowRight } from "lucide-react";
 // this landing-page section depending on the customer-blogs feature).
 // category/readTime added so these cards can match BlogCard's (the blog
 // listing page's card) visual treatment exactly, not just title/author/date.
-const FEATURED_POST = {
+export const FEATURED_POST = {
   image: "/images/customer/blogs/article-diwali-office/hero-image.png",
   category: "Festivals & Seasons",
   readTime: "5 min read",
@@ -20,7 +20,7 @@ const FEATURED_POST = {
   href: "/blogs/diwali-office-decoration-ideas-2026",
 };
 
-const TOP_RIGHT_POST = {
+export const TOP_RIGHT_POST = {
   image: "/images/customer/blogs/article-decoration-cost-delhi-ncr/hero-image.png",
   category: "Planning & Costs",
   readTime: "5 min read",
@@ -33,7 +33,7 @@ const TOP_RIGHT_POST = {
   href: "/blogs/decoration-cost-delhi-ncr-2026",
 };
 
-const GRID_POSTS = [
+export const GRID_POSTS = [
   {
     image: "/images/customer/blogs/article-decorator-questions/hero-image.png",
     category: "Planning & Costs",

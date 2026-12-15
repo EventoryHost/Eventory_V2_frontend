@@ -48,11 +48,16 @@ export default function VendorCard({
   isBookmarked,
   onToggleBookmark,
   linkTo = "vendor",
+  eager = false,
+  eagerHigh = false,
 }: {
   vendor: Vendor;
   isBookmarked: boolean;
   onToggleBookmark: (id: string) => void;
   linkTo?: VendorCardLinkTarget;
+  /** First row of a listing: the cover photo is likely the page's LCP, so load it right away instead of lazily. `eagerHigh` also sets fetchPriority="high" (first card only). */
+  eager?: boolean;
+  eagerHigh?: boolean;
 }) {
   const experience = formatRangeStat(vendor.experience);
   const wishlistCount = formatWishlistCount(vendor.wishlistCount);
@@ -75,6 +80,8 @@ export default function VendorCard({
             alt=""
             fill
             sizes="(min-width: 1280px) 320px, (min-width: 768px) 50vw, 100vw"
+            {...(eager || eagerHigh ? { loading: "eager" as const } : {})}
+            {...(eagerHigh ? { fetchPriority: "high" as const } : {})}
             className="object-cover"
           />
         )}

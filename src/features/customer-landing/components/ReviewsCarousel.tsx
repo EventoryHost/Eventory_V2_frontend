@@ -25,19 +25,25 @@ const REVIEWS: ReviewCardProps[] = STATIC_REVIEWS.map((review, i) => ({
  *   progress p   how many cards have been moved onto the stack (animated)
  *   u = i - p    >= 1 waiting in the row, 0..1 flying in, <= 0 part of the stack
  */
-const CARD_W = 313;
-const CARD_H = 432;
+type Geometry = {
+  cardW: number;
+  cardH: number;
+  slot1: number; // first card waiting in the row
+  pitch: number; // distance between cards in the row
+  /** Fewest cards that wait in the row beside the stack (the phone shows just a peek of the next one). */
+  minRow: number;
+};
+const DESKTOP: Geometry = { cardW: 313, cardH: 432, slot1: 313 + 40, pitch: 313 + 20, minRow: 1 };
+const PHONE: Geometry = { cardW: 276, cardH: 400, slot1: 276 + 14, pitch: 276 + 14, minRow: 0 };
 const SLOT0 = 0; // the stack
-const SLOT1 = CARD_W + 40; // first card waiting in the row
-const PITCH = CARD_W + 20; // distance between cards in the row
 const LIFT_ROOM = 28; // headroom so a flying card isn't clipped
-const STEP = 300; // px of horizontal wheel/drag per card
+const STEP = 300; // px of horizontal wheel/drag per card (desktop)
 const BACKING = 2; // blank cards under the first, so the stack looks fanned from the start
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const smooth = (t: number) => t * t * (3 - 2 * t);
 
-function place(i: number, p: number) {
+function place(i: number, p: number, g: Geometry) {
   const u = i - p;
   const sign = i % 2 === 0 ? -1 : 1;
   let x = 0;
@@ -49,12 +55,12 @@ function place(i: number, p: number) {
   let shadow = "none";
 
   if (u >= 1) {
-    x = SLOT1 + (u - 1) * PITCH;
+    x = g.slot1 + (u - 1) * g.pitch;
   } else if (u > 0) {
     const t = 1 - u;
     const e = 0.8 * t + 0.2 * (1 - (1 - t) * (1 - t));
     const arc = Math.sin(Math.PI * t);
-    x = SLOT1 + (SLOT0 - SLOT1) * e;
+    x = g.slot1 + (SLOT0 - g.slot1) * e;
     y = -20 * arc;
     r = sign * 2.2 * arc;
     k = 1 + 0.025 * arc;
@@ -75,7 +81,7 @@ function place(i: number, p: number) {
   return { x, y, r, k, z, o, shadow };
 }
 
-export default function ReviewsCarousel() {
+function ReviewStack({ g, mobile }: { g: Geometry; mobile: boolean }) {
   const stageRef = useRef<HTMLDivElement>(null);
   const itemRefs = useRef<(HTMLDivElement | null)[]>([]);
   const state = useRef({ cur: 0, target: 0, raf: 0, snap: 0, max: 1, reduce: false });
@@ -92,7 +98,7 @@ export default function ReviewsCarousel() {
     items.forEach((item, n) => {
       const node = itemRefs.current[n];
       if (!node) return;
-      const s = place(item.i, p);
+      const s = place(item.i, p, g);
       node.style.transform = `translate3d(${s.x.toFixed(2)}px, ${(LIFT_ROOM + s.y).toFixed(2)}px, 0) rotate(${s.r.toFixed(3)}deg) scale(${s.k.toFixed(4)})`;
       node.style.zIndex = String(s.z);
       node.style.opacity = s.o.toFixed(3);
@@ -103,7 +109,7 @@ export default function ReviewsCarousel() {
     setAtStart(p <= 0.02);
     setAtEnd(p >= max - 0.02);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [g]);
 
   const tick = useCallback(
     function step() {
@@ -147,7 +153,7 @@ export default function ReviewsCarousel() {
     s.reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     const measure = () => {
-      const row = Math.max(1, Math.floor((stage.clientWidth - SLOT1 + 20) / PITCH));
+      const row = Math.max(g.minRow, Math.floor((stage.clientWidth - g.slot1 + (g.pitch - g.cardW)) / g.pitch));
       s.max = Math.max(1, REVIEWS.length - 1 - row);
       s.target = clamp(s.target, 0, s.max);
       s.cur = clamp(s.cur, 0, s.max);
@@ -174,7 +180,7 @@ export default function ReviewsCarousel() {
       cancelAnimationFrame(s.raf);
       window.clearTimeout(s.snap);
     };
-  }, [render, setTarget]);
+  }, [render, setTarget, g]);
 
   // Mouse drag + touch swipe.
   const drag = useRef<{ x: number; t: number; id: number } | null>(null);
@@ -190,7 +196,7 @@ export default function ReviewsCarousel() {
       stage.setPointerCapture(event.pointerId);
       stage.style.cursor = "grabbing";
     }
-    if (stage.hasPointerCapture(event.pointerId)) setTarget(d.t - dx / STEP);
+    if (stage.hasPointerCapture(event.pointerId)) setTarget(d.t - dx / (mobile ? g.pitch : STEP));
   };
   const endDrag = (event: React.PointerEvent<HTMLDivElement>) => {
     if (!drag.current || event.pointerId !== drag.current.id) return;
@@ -211,8 +217,55 @@ export default function ReviewsCarousel() {
   const goPrev = () => setTarget(Math.ceil(state.current.target - 0.02) - 1, true);
   const goNext = () => setTarget(Math.floor(state.current.target + 0.02) + 1, true);
 
+  if (mobile) {
+    // Phones (Figma 3890:48276 heading): the same stack as desktop, narrower
+    // cards, with the next card peeking in from the right. Swipe to move.
+    return (
+      <section className="mt-16 w-full px-4 md:hidden">
+      <div>
+        <p className="font-figtree text-[12px] leading-[18px] font-semibold tracking-[0.5px] text-[#D92640] uppercase">
+          Why choose eventory
+        </p>
+        <h2 className="mt-2 font-figtree text-[24px] leading-8 font-semibold text-[#030303]">Real events. Real people.</h2>
+      </div>
+
+      <div
+        ref={stageRef}
+        tabIndex={0}
+        role="group"
+        aria-label="Customer reviews. Use the arrow keys, swipe or drag to move through them."
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={endDrag}
+        onPointerCancel={endDrag}
+        onKeyDown={onKeyDown}
+        className="relative mt-4 cursor-grab touch-pan-y overflow-hidden overscroll-x-contain outline-none select-none"
+        style={{ height: g.cardH + LIFT_ROOM * 2 }}
+      >
+        {items.map((item, n) => (
+          <div
+            key={item.i}
+            ref={(node) => {
+              itemRefs.current[n] = node;
+            }}
+            aria-hidden={item.review ? undefined : true}
+            className="absolute top-0 left-0 rounded-[20px] will-change-transform"
+            style={{ width: g.cardW, height: g.cardH, backfaceVisibility: "hidden" }}
+          >
+            {item.review ? (
+              <ReviewCard {...item.review} fill />
+            ) : (
+              <div className="h-full w-full rounded-[20px] border border-[#FFEDEF] bg-gradient-to-br from-[#FFF5F6] to-[#FFEBED]" />
+            )}
+          </div>
+        ))}
+      </div>
+      </section>
+    );
+  }
+
   return (
-    <section className="mx-auto mt-16 w-full max-w-[1440px] px-4 sm:px-6 lg:px-16">
+    <section className="mx-auto mt-16 hidden w-full max-w-[1440px] px-4 sm:px-6 md:block lg:px-16">
       <div className="flex items-start justify-between gap-4">
         <div>
           <span className="font-figtree text-[13px] font-bold uppercase tracking-wider text-[#F0596F]">
@@ -261,7 +314,7 @@ export default function ReviewsCarousel() {
         onPointerCancel={endDrag}
         onKeyDown={onKeyDown}
         className="relative mt-4 cursor-grab touch-pan-y overflow-hidden overscroll-x-contain outline-none select-none"
-        style={{ height: CARD_H + LIFT_ROOM * 2 }}
+        style={{ height: g.cardH + LIFT_ROOM * 2 }}
       >
         {items.map((item, n) => (
           <div
@@ -271,10 +324,10 @@ export default function ReviewsCarousel() {
             }}
             aria-hidden={item.review ? undefined : true}
             className="absolute top-0 left-0 rounded-[20px] will-change-transform"
-            style={{ width: CARD_W, height: CARD_H, backfaceVisibility: "hidden" }}
+            style={{ width: g.cardW, height: g.cardH, backfaceVisibility: "hidden" }}
           >
             {item.review ? (
-              <ReviewCard {...item.review} />
+              <ReviewCard {...item.review} fill />
             ) : (
               <div className="h-full w-full rounded-[20px] border border-[#FFEDEF] bg-gradient-to-br from-[#FFF5F6] to-[#FFEBED]" />
             )}
@@ -282,5 +335,14 @@ export default function ReviewsCarousel() {
         ))}
       </div>
     </section>
+  );
+}
+
+export default function ReviewsCarousel() {
+  return (
+    <>
+      <ReviewStack g={PHONE} mobile />
+      <ReviewStack g={DESKTOP} mobile={false} />
+    </>
   );
 }

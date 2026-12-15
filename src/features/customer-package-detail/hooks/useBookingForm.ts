@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCustomerSession } from "@/features/customer-auth/hooks/useCustomerSession";
 import { addCartItem, getCart, updateCartItem, type RawCartEventDetails, type RawCustomizeRequest, type RawColourPreference } from "@/lib/customerCartApi";
 import { getConvenienceFeePreview, getPackageServiceability, getPackageSlots, type RawPdpConvenienceFee } from "@/lib/customerPackageDetailApi";
+import { suggestServiceLocations } from "@/lib/customerDiscoveryApi";
 import { detectCurrentLocation } from "@/lib/geocoding";
 import { ApiError } from "@/lib/apiClient";
 import type { CustomizeRequest, IncludedItemEntry, SelectedAddon } from "../types";
@@ -12,6 +13,8 @@ import { toCustomizeRequestPayload } from "../utils/customizeRequestPayload";
 import { getCancellationTiers } from "../utils/cancellationPolicy";
 import { isSafeInternalPath } from "@/lib/isSafeInternalPath";
 import { trackAddToCart } from "@/lib/analytics";
+import { roundUpToken } from "@/lib/tokenAmount";
+import { getBookingPrefs, saveBookingPrefs } from "@/lib/bookingPrefs";
 import { useSelectedCity, setSelectedCity } from "@/features/customer-landing/hooks/useSelectedCity";
 
 import type { SlotsState } from "../components/EventTimingSlots";
@@ -82,6 +85,8 @@ export function useBookingForm({
   const [endTime, setEndTime] = useState("");
   const [slotsState, setSlotsState] = useState<SlotsState>({ status: "idle" });
   const [serviceability, setServiceability] = useState<ServiceabilityState>({ status: "idle" });
+  // A location picked from the "Available in these areas" list is served by definition, so it needs no pincode check.
+  const [verifiedLocation, setVerifiedLocation] = useState<string | null>(null);
   const selectedSlotRef = useRef("");
   selectedSlotRef.current = startTime && endTime ? `${startTime} - ${endTime}` : "";
   const [location, setLocation] = useState("");
@@ -98,7 +103,9 @@ export function useBookingForm({
   const [inCartItemId, setInCartItemId] = useState<string | null>(null);
   const [isNotePromptOpen, setIsNotePromptOpen] = useState(false);
   const [pendingAction, setPendingAction] = useState<"cart" | "book" | null>(null);
-  const [conveniencePreview, setConveniencePreview] = useState<RawPdpConvenienceFee | null>(null);
+  // Kept with the date + add-on total it was priced for, so an out-of-date
+  // answer is never shown against the new selection.
+  const [feeQuote, setFeeQuote] = useState<{ key: string; preview: RawPdpConvenienceFee } | null>(null);
   const router = useRouter();
   const { isLoggedIn } = useCustomerSession();
   const { city: navbarCity } = useSelectedCity();
@@ -139,6 +146,49 @@ export function useBookingForm({
     if (prefillEventDetails.guestCount != null) setGuestCount(String(prefillEventDetails.guestCount));
   }, [prefillEventDetails]);
 
+  // Open with what the customer already gave on the landing search or on an
+  // earlier package page. Skipped when editing a cart line (that has its own
+  // saved details). Event type is only used if this package offers it.
+  const [prefsReady, setPrefsReady] = useState(false);
+  useEffect(() => {
+    if (editItemId || prefillEventDetails) {
+      setPrefsReady(true);
+      return;
+    }
+    const prefs = getBookingPrefs();
+    if (prefs.date) setEventDate(prefs.date);
+    // The landing search can save several types (comma-joined); use the first this package offers.
+    const savedType = prefs.eventType?.split(",").map((t) => t.trim()).find((t) => eventCategories.includes(t));
+    if (savedType) setEventType(savedType);
+    if (requiresGuestCount && prefs.guestCount) setGuestCount(prefs.guestCount);
+    // Kept only if this package offers that exact slot: the slots load below clears it otherwise.
+    if (prefs.date && prefs.startTime && prefs.endTime) {
+      setStartTime(prefs.startTime);
+      setEndTime(prefs.endTime);
+    }
+    if (prefs.location) {
+      setLocation(prefs.location);
+      setIsLocationAutoFilled(false);
+    }
+    setPrefsReady(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [packageId]);
+
+  // Remember every change for the next package page. Only runs after the saved
+  // values were applied above, so the empty initial state never overwrites them.
+  useEffect(() => {
+    if (!prefsReady || editItemId) return;
+    const validDate = eventDate && !isNaN(Date.parse(eventDate)) ? eventDate : undefined;
+    saveBookingPrefs({
+      date: validDate,
+      eventType,
+      guestCount: requiresGuestCount ? guestCount.trim() : undefined,
+      location: isLocationAutoFilled ? undefined : location.trim(),
+      startTime,
+      endTime,
+    });
+  }, [prefsReady, editItemId, eventDate, eventType, guestCount, location, isLocationAutoFilled, requiresGuestCount, startTime, endTime]);
+
   async function detectAndFillLocation(showErrors: boolean) {
     setIsDetectingLocation(true);
     if (showErrors) setLocationDetectError(null);
@@ -171,30 +221,28 @@ export function useBookingForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editItemId, navbarCity]);
 
-  const gstAmount = Math.round((packageTotal * gstPercent) / 100);
+  // To the paisa, as the cart quote does, so both totals agree.
+  const gstAmount = Math.round(packageTotal * gstPercent) / 100;
   const tokenBase = packageTotal + gstAmount;
-  const liveTokenAmount =
-    tokenType === "Percentage" && tokenValue != null
-      ? Math.round((tokenBase * tokenValue) / 100)
-      : tokenType === "Fixed" && tokenValue != null
-        ? Math.min(tokenValue, tokenBase)
-        : tokenAmount;
   const validEventDate = eventDate && !isNaN(Date.parse(eventDate)) ? eventDate : null;
+  // The service fee depends on the line total, so add-ons are part of the preview.
+  const addonsTotal = selectedAddons.reduce((sum, addon) => sum + addon.price * addon.quantity, 0);
   const cancellationTiers = validEventDate ? getCancellationTiers(validEventDate) : null;
 
   useEffect(() => {
-    if (!validEventDate) {
-      setConveniencePreview(null);
-      return;
-    }
+    if (!validEventDate) return;
     let cancelled = false;
-    getConvenienceFeePreview(packageId, validEventDate).then((preview) => {
-      if (!cancelled) setConveniencePreview(preview);
-    });
+    // Short delay so typing an add-on quantity doesn't fire a request per key.
+    const timer = setTimeout(() => {
+      getConvenienceFeePreview(packageId, validEventDate, addonsTotal).then((preview) => {
+        if (!cancelled && preview) setFeeQuote({ key: `${validEventDate}|${addonsTotal}`, preview });
+      });
+    }, 250);
     return () => {
       cancelled = true;
+      clearTimeout(timer);
     };
-  }, [packageId, validEventDate]);
+  }, [packageId, validEventDate, addonsTotal]);
 
   useEffect(() => {
     const trimmed = location.trim();
@@ -202,14 +250,14 @@ export function useBookingForm({
       setServiceability({ status: "idle" });
       return;
     }
-    const pincode = trimmed.match(/\b\d{6}\b/)?.[0];
-    if (!pincode) {
-      setServiceability({ status: "no-pincode" });
+    if (verifiedLocation !== null && trimmed === verifiedLocation.trim()) {
+      setServiceability({ status: "idle" });
       return;
     }
+    const typedPincode = trimmed.match(/\b\d{6}\b/)?.[0];
     let cancelled = false;
-    setServiceability({ status: "loading" });
-    const timer = setTimeout(() => {
+    const controller = new AbortController();
+    const check = (pincode: string) =>
       getPackageServiceability(packageId, pincode)
         .then((data) => {
           if (!cancelled) setServiceability({ status: "ready", data });
@@ -217,12 +265,36 @@ export function useBookingForm({
         .catch(() => {
           if (!cancelled) setServiceability({ status: "error" });
         });
-    }, 500);
+    setServiceability({ status: "loading" });
+    const timer = setTimeout(
+      () => {
+        if (typedPincode) {
+          void check(typedPincode);
+          return;
+        }
+        // No pincode typed (e.g. "Vasundhara, Ghaziabad" prefilled from the
+        // listing page): resolve the place to a real serviceable locality and
+        // check that one. If it matches none, the text stays unconfirmed.
+        suggestServiceLocations(trimmed, controller.signal)
+          .then((list) => {
+            if (cancelled) return;
+            const lower = trimmed.toLowerCase();
+            const match = list.find((item) => lower.includes(item.area.toLowerCase()));
+            if (match) void check(match.pincode);
+            else setServiceability({ status: "no-pincode" });
+          })
+          .catch(() => {
+            if (!cancelled) setServiceability({ status: "no-pincode" });
+          });
+      },
+      typedPincode ? 500 : 300
+    );
     return () => {
       cancelled = true;
+      controller.abort();
       clearTimeout(timer);
     };
-  }, [packageId, location]);
+  }, [packageId, location, verifiedLocation]);
 
   useEffect(() => {
     if (!validEventDate) {
@@ -251,13 +323,6 @@ export function useBookingForm({
     };
   }, [packageId, validEventDate]);
 
-  const rawConvenienceFee =
-    conveniencePreview?.configured && validEventDate ? conveniencePreview.fee : 0;
-  const rawEstimatedTotal = packageTotal + gstAmount + rawConvenienceFee;
-  const estimatedTotal = rawEstimatedTotal > 0 ? Math.ceil(rawEstimatedTotal / 100) * 100 : 0;
-  const roundOffGap = estimatedTotal - rawEstimatedTotal;
-  const convenienceFee =
-    conveniencePreview?.configured && validEventDate ? rawConvenienceFee + roundOffGap : 0;
   const parsedGuestCount = Number(guestCount);
   const validGuestCount = guestCount.trim() && Number.isFinite(parsedGuestCount) && parsedGuestCount > 0;
   const guestCountComplete = requiresGuestCount ? Boolean(validGuestCount) : true;
@@ -290,7 +355,9 @@ export function useBookingForm({
   // unverifiable (no pincode, still loading, or the check errored) or
   // confirmed out of the vendor's service area.
   const locationNotServiceable = Boolean(
-    location.trim() && !(serviceability.status === "ready" && serviceability.data.serviceable)
+    location.trim() &&
+      !(verifiedLocation !== null && location.trim() === verifiedLocation.trim()) &&
+      !(serviceability.status === "ready" && serviceability.data.serviceable)
   );
   const detailsComplete = Boolean(
     eventType &&
@@ -300,6 +367,26 @@ export function useBookingForm({
       guestCountComplete &&
       !locationNotServiceable
   );
+
+  // Without an event date, the page shows the package price (with
+  // team & equipment) plus add-ons. Once there is a date, it shows the cart's own
+  // total and token, taken from the backend — nothing is calculated here.
+  const conveniencePreview =
+    feeQuote && validEventDate && feeQuote.key === `${validEventDate}|${addonsTotal}` ? feeQuote.preview : null;
+  // A date is all the fee needs, so the total shows as soon as one is set.
+  const feeIncluded = Boolean(validEventDate && conveniencePreview?.configured);
+  const convenienceFee = feeIncluded ? conveniencePreview!.fee : 0;
+  const estimatedTotal = feeIncluded
+    ? (conveniencePreview!.displayPrice ?? packageTotal + gstAmount + convenienceFee)
+    : packageTotal + gstAmount;
+  const rawTokenAmount =
+    tokenType === "Percentage" && tokenValue != null
+      ? (tokenBase * tokenValue) / 100
+      : tokenType === "Fixed" && tokenValue != null
+        ? Math.min(tokenValue, tokenBase)
+        : tokenAmount;
+  const liveTokenAmount =
+    (feeIncluded ? conveniencePreview!.tokenAmount : null) ?? roundUpToken(rawTokenAmount, estimatedTotal);
 
   function buildCartPayload(noteOverride?: string, noteAttachmentsOverride?: string[]) {
     const timeSlot =
@@ -454,6 +541,8 @@ export function useBookingForm({
     serviceability,
     location,
     setLocation,
+    setVerifiedLocation,
+    verifiedLocation,
     isLocationAutoFilled,
     setIsLocationAutoFilled,
     isDetectingLocation,
@@ -482,6 +571,7 @@ export function useBookingForm({
     cancellationTiers,
     estimatedTotal,
     convenienceFee,
+    feeIncluded,
     conveniencePreview,
     guestCountComplete,
     timingComplete,

@@ -1,6 +1,7 @@
 'use client';
 import React, { useState, useEffect, useCallback } from 'react';
 import { apiUrl } from '@/lib/api';
+import { vendorAuthHeaders } from "@/lib/vendorAuthHeaders";
 import { useParams, useRouter } from 'next/navigation';
 import { ArrowLeft, ArrowRight, CalendarIcon, Umbrella, CheckCircle2 } from 'lucide-react';
 import { format, parseISO, addDays, subDays } from 'date-fns';
@@ -48,7 +49,7 @@ export default function DailyViewPage() {
             const dateStr = format(date, 'yyyy-MM-dd');
             const [scheduleRes, bookingsRes] = await Promise.all([
                 fetch(apiUrl(`/calendar/vendor/${vendorId}/schedule?date=${dateStr}`)),
-                fetch(apiUrl(`/bookings/vendor/${vendorId}?startDate=${dateStr}&endDate=${dateStr}&limit=100`))
+                fetch(apiUrl(`/bookings/vendor/${vendorId}?startDate=${dateStr}&endDate=${dateStr}&limit=100`), { headers: vendorAuthHeaders() })
             ]);
 
             const scheduleData = await scheduleRes.json();

@@ -22,7 +22,12 @@ export async function getPackageListingData(): Promise<PackageListingData> {
   ]);
 
   return {
-    categories: VENDOR_CATEGORIES,
+    // Decorator leads the tabs (after "All"); the shared list keeps its own order for other pages.
+    categories: [
+      ...VENDOR_CATEGORIES.filter((c) => c.id === "all"),
+      ...VENDOR_CATEGORIES.filter((c) => c.id === "decorator"),
+      ...VENDOR_CATEGORIES.filter((c) => c.id !== "all" && c.id !== "decorator"),
+    ],
     packages: packagesResponse.packages.map(mapPackageToListItem),
     total: packagesResponse.total,
     totalPages: packagesResponse.totalPages,

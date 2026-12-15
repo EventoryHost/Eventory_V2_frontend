@@ -13,6 +13,7 @@ import { DecoratorAddonModal } from './DecoratorAddonModal';
 import { useFlowVariants } from '../../shared/useFlowVariants';
 import { PolicyFile, SampleMediaFile, GuestTier } from '../../shared/types';
 import { VariantManager } from '../../components/VariantManager';
+import { uploadAuthHeaders } from "@/lib/uploadAuth";
 
 const STEPS = ['Package basics', 'Setups and Pricing', 'Policies and Charges', 'Sample and Media'];
 const VENUE_NEEDS_OPTIONS = [
@@ -565,7 +566,7 @@ export default function DecoratorFlow({ onExitFlow }: { onExitFlow?: () => void 
                                 const formData = new FormData();
                                 formData.append('file', pf.file);
                                 formData.append('uploadType', 'policies');
-                                const uploadRes = await fetch('/api/upload', { method: 'POST', body: formData });
+                                const uploadRes = await fetch('/api/upload', { headers: uploadAuthHeaders(), method: 'POST', body: formData });
                                 if (uploadRes.ok) {
                                     const uploadData = await uploadRes.json();
                                     if (uploadData.url) uploadedPolicyUrls.push(uploadData.url);
@@ -583,7 +584,7 @@ export default function DecoratorFlow({ onExitFlow }: { onExitFlow?: () => void 
                             if (m.file) {
                                 const formData = new FormData();
                                 formData.append('file', m.file);
-                                const uploadRes = await fetch('/api/upload', { method: 'POST', body: formData });
+                                const uploadRes = await fetch('/api/upload', { headers: uploadAuthHeaders(), method: 'POST', body: formData });
                                 if (uploadRes.ok) {
                                     const uploadData = await uploadRes.json();
                                     if (uploadData.url) mediaUrls.push(uploadData.url);
@@ -662,7 +663,7 @@ export default function DecoratorFlow({ onExitFlow }: { onExitFlow?: () => void 
                     const doc = lastMinuteDocs[0];
                     if (doc.file) {
                         const formData = new FormData(); formData.append('file', doc.file);
-                        const res = await fetch('/api/upload', { method: 'POST', body: formData });
+                        const res = await fetch('/api/upload', { headers: uploadAuthHeaders(), method: 'POST', body: formData });
                         if (res.ok) { const data = await res.json(); lastMinuteUrl = data.url; }
                     } else if (doc.preview) { lastMinuteUrl = doc.preview; }
                     else if (doc.name) { lastMinuteUrl = doc.name; }
@@ -673,7 +674,7 @@ export default function DecoratorFlow({ onExitFlow }: { onExitFlow?: () => void 
                     const doc = policyDocs[0];
                     if (doc.file) {
                         const formData = new FormData(); formData.append('file', doc.file);
-                        const res = await fetch('/api/upload', { method: 'POST', body: formData });
+                        const res = await fetch('/api/upload', { headers: uploadAuthHeaders(), method: 'POST', body: formData });
                         if (res.ok) { const data = await res.json(); policyUrl = data.url; }
                     } else if (doc.preview) { policyUrl = doc.preview; }
                     else if (doc.name) { policyUrl = doc.name; }
@@ -684,7 +685,7 @@ export default function DecoratorFlow({ onExitFlow }: { onExitFlow?: () => void 
                     const doc = cancellationDocs[0];
                     if (doc.file) {
                         const formData = new FormData(); formData.append('file', doc.file);
-                        const res = await fetch('/api/upload', { method: 'POST', body: formData });
+                        const res = await fetch('/api/upload', { headers: uploadAuthHeaders(), method: 'POST', body: formData });
                         if (res.ok) { const data = await res.json(); cancellationUrl = data.url; }
                     } else if (doc.preview) { cancellationUrl = doc.preview; }
                     else if (doc.name) { cancellationUrl = doc.name; }
@@ -755,7 +756,7 @@ export default function DecoratorFlow({ onExitFlow }: { onExitFlow?: () => void 
                     if (smf.file) {
                         const formData = new FormData();
                         formData.append('file', smf.file);
-                        const uploadRes = await fetch('/api/upload', {
+                        const uploadRes = await fetch('/api/upload', { headers: uploadAuthHeaders(),
                             method: 'POST',
                             body: formData
                         });

@@ -25,7 +25,8 @@ import {
   type RawDjItem,
   type RawMakeupItem,
 } from "@/lib/customerPackageDetailApi";
-import { VOLUME_OPTIONS, getWorkshopCategoryForItemType } from "../data/workshopCategories";
+import { COLOUR_PALETTE, VOLUME_OPTIONS, getWorkshopCategoryForItemType } from "../data/workshopCategories";
+import { EXTENDED_COLOUR_PALETTE } from "../data/extendedColorPalette";
 import type { RawVendorPublic } from "@/lib/customerDiscoveryApi";
 import { VENDOR_TYPE_TO_CATEGORY } from "@/lib/vendorType";
 import { CATEGORY_META } from "@/lib/categoryMeta";
@@ -33,6 +34,7 @@ import { formatHoursLabel, packageDurationsInHours } from "@/lib/formatHours";
 import { sanitizeCityName, getServiceAreaNames } from "@/lib/vendorLocation";
 import { VENDOR_CATEGORIES } from "@/features/customer-vendors/data/filterConfig";
 import { ApiError } from "@/lib/apiClient";
+import { roundUpToken } from "@/lib/tokenAmount";
 import { mockPackageDetail } from "../data/mockPackageDetailData";
 import { formatPrice } from "../utils/formatPrice";
 
@@ -172,14 +174,87 @@ function variantCardContentOf(pkg: RawFullPackage): { setupsCount: number; items
   }
 }
 
+// Vendors saved before the area/sublocality split store each locality as its own entry
+// (a plain string, or { area: "Indirapuram", sublocalities: [] }). The backend groups
+// those under their city on write (utils/serviceAreas.js LEGACY_LOCALITY_AREA); this does
+// the same on read so the modal is grouped by city for those vendors too.
+const LEGACY_LOCALITY_CITY: Record<string, string> = {
+  indirapuram: "Ghaziabad", vasundhara: "Ghaziabad", vaishali: "Ghaziabad", "raj nagar": "Ghaziabad",
+  kaushambi: "Ghaziabad", "crossings republik": "Ghaziabad",
+  "connaught place": "New Delhi", "lajpat nagar": "South Delhi", "hauz khas": "South Delhi", saket: "South Delhi",
+  "sector 18": "Noida", "sector 62": "Noida", "sector 63": "Noida", "sector 137": "Noida", "sector 15": "Noida",
+  "noida extension": "Greater Noida",
+  "dlf phase 1": "Gurgaon", "sushant lok": "Gurgaon", "golf course road": "Gurgaon", "sohna road": "Gurgaon",
+  "mg road": "Gurgaon", "sector 56": "Gurgaon", "sector 14": "Gurgaon",
+};
+
+// Some stored names are UTF-8 text that was read as Windows-1252 ("1â€“3" for "1–3").
+// Turn each character back into its byte and decode the bytes as UTF-8; text that is
+// not valid UTF-8 that way (i.e. already fine) is returned unchanged.
+const CP1252_HIGH: Record<string, number> = {
+  "€": 0x80, "‚": 0x82, "ƒ": 0x83, "„": 0x84, "…": 0x85, "†": 0x86, "‡": 0x87, "ˆ": 0x88, "‰": 0x89, "Š": 0x8a,
+  "‹": 0x8b, "Œ": 0x8c, "Ž": 0x8e, "‘": 0x91, "’": 0x92, "“": 0x93, "”": 0x94, "•": 0x95, "–": 0x96, "—": 0x97,
+  "˜": 0x98, "™": 0x99, "š": 0x9a, "›": 0x9b, "œ": 0x9c, "ž": 0x9e, "Ÿ": 0x9f,
+};
+function fixEncoding(text: string): string {
+  if (!/[\u00c2-\u00f4]/.test(text)) return text;
+  const bytes: number[] = [];
+  for (const char of text) {
+    const code = CP1252_HIGH[char] ?? char.charCodeAt(0);
+    if (code > 0xff) return text;
+    bytes.push(code);
+  }
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(new Uint8Array(bytes));
+  } catch {
+    return text;
+  }
+}
+
+function serviceAreaGroupsOf(
+  serviceAreas: Array<string | { area?: string; sublocalities?: string[] }> | null | undefined
+): { city: string; areas: string[] }[] {
+  if (!Array.isArray(serviceAreas)) return [];
+  const groups = new Map<string, { city: string; areas: string[] }>();
+  const add = (city: string, areas: string[]) => {
+    const key = city.toLowerCase();
+    const group = groups.get(key) ?? { city, areas: [] };
+    for (const area of areas) if (!group.areas.includes(area)) group.areas.push(area);
+    groups.set(key, group);
+  };
+  for (const item of serviceAreas) {
+    const name = fixEncoding((typeof item === "string" ? item : item?.area) ?? "").trim();
+    if (!name) continue;
+    const subs = typeof item === "string" ? [] : (item.sublocalities ?? []).map((s) => fixEncoding(s).trim()).filter(Boolean);
+    if (subs.length > 0) {
+      add(name, subs);
+      continue;
+    }
+    const parent = LEGACY_LOCALITY_CITY[name.toLowerCase()];
+    if (parent) add(parent, [name]);
+    else add(name, [name]);
+  }
+  return [...groups.values()];
+}
+
+function teamAndEquipmentOf(pkg: RawFullPackage): number {
+  return pkg.step3_policiesAndCharges?.teamAndEquipment?.price ?? 0;
+}
+
+function withTeamAndEquipment(price: number | undefined, pkg: RawFullPackage): number | undefined {
+  return price == null ? undefined : price + teamAndEquipmentOf(pkg);
+}
+
 function mapVariant(pkg: RawFullPackage, mostBookedVariantId?: string | null): PackageVariant {
   return {
     id: pkg._id,
     label: pkg.variantType || "Standard",
     image: pkg.step4_sampleMedia?.media?.[0]?.url,
     ...variantCardContentOf(pkg),
-    price: priceOf(pkg),
-    originalPrice: originalPriceOf(pkg),
+    // Includes the team & equipment charge — the same figure listing cards and
+    // the cart show for this variant.
+    price: priceOf(pkg) + teamAndEquipmentOf(pkg),
+    originalPrice: withTeamAndEquipment(originalPriceOf(pkg), pkg),
     badge: mostBookedVariantId && pkg._id === mostBookedVariantId ? "Most booked" : undefined,
   };
 }
@@ -341,15 +416,44 @@ const COLOUR_SWATCH_MAP: Record<string, string> = {
   turquoise: "#30D5C8",
   magenta: "#D6249F",
   marigold: "#F0A500",
+  saffron: "#FF9933",
   multicolour: "#9AA0A6",
   multicolor: "#9AA0A6",
 };
+
+// The big reference palette (Pastel Blue, Baby Blue, Saffron...) by name slug, so a
+// vendor colour that isn't in the short map above still gets its real hex instead
+// of the neutral grey. Built once.
+// Also covers the "Add an item" palette, which has names the reference sheet lacks
+// (Emerald, ...). Keyed by label because its ids are not always the name ("red-1").
+// The reference palette is spread last, so it wins where both have a name.
+const EXTENDED_SWATCH_BY_SLUG: Record<string, string> = Object.fromEntries([
+  ...COLOUR_PALETTE.filter((colour) => colour.swatch.startsWith("#")).map(
+    (colour) => [slugifyColourName(colour.label), colour.swatch] as const,
+  ),
+  ...EXTENDED_COLOUR_PALETTE.flatMap((category) => category.colours.map((colour) => [colour.id, colour.swatch] as const)),
+]);
+
+// Best-effort dot for a vendor-chosen colour NAME: the short map, then the full
+// palette, then the colour word inside the name ("Dark Teal" -> teal, "Saffron
+// (Diwali)" -> saffron). Anything still unknown keeps the neutral grey.
+function swatchForColourName(name: string): string {
+  const slug = slugifyColourName(name);
+  const direct = COLOUR_SWATCH_MAP[slug] ?? EXTENDED_SWATCH_BY_SLUG[slug];
+  if (direct) return direct;
+  const words = slug.split("-").filter(Boolean).reverse();
+  for (const word of words) {
+    const hit = COLOUR_SWATCH_MAP[word] ?? EXTENDED_SWATCH_BY_SLUG[word];
+    if (hit) return hit;
+  }
+  return "#D0D0D0";
+}
 
 function mapColourOptions(names: string[]): ColourOption[] {
   return names.filter((name) => !!name && name.trim().length > 0).map((name) => ({
     id: slugifyColourName(name),
     label: name,
-    swatch: COLOUR_SWATCH_MAP[slugifyColourName(name)] ?? "#D0D0D0",
+    swatch: swatchForColourName(name),
   }));
 }
 
@@ -816,7 +920,7 @@ function tokenAmountFor(pkg: RawFullPackage, price: number): number {
   const settings = pkg.bookingSettings;
   if (settings?.paymentType !== "Token" || !settings.token?.tokenType || settings.token.value == null) return 0;
   const { tokenType, value } = settings.token;
-  return tokenType === "Percentage" ? Math.round((price * value) / 100) : Math.min(value, price);
+  return roundUpToken(tokenType === "Percentage" ? (price * value) / 100 : value, price);
 }
 
 async function buildReviews(packageId: string): Promise<ReviewsSummary> {
@@ -918,7 +1022,7 @@ export async function getPackageDetail(packageId: string): Promise<PackageDetail
   // priceOf(groupPkg) (that lighter endpoint carries no pricingPreview) —
   // patch just the current package's own card back to the authoritative
   // number so "Book & pay" and the variant card agree with each other too.
-  variants = variants.map((variant) => (variant.id === pkg._id ? { ...variant, price } : variant));
+  variants = variants.map((variant) => (variant.id === pkg._id ? { ...variant, price: price + teamAndEquipmentOf(pkg) } : variant));
   const slug = VENDOR_TYPE_TO_CATEGORY[pkg.vendorType] ?? "";
   const categoryMeta = CATEGORY_META[slug];
   const setups = pkg.step2_productsAndPricing?.setups ?? [];
@@ -961,6 +1065,7 @@ export async function getPackageDetail(packageId: string): Promise<PackageDetail
     // runtime for any vendor who's re-saved since 2026-10-07) — a plain
     // spread here would render "[object Object]" chips for those vendors.
     locationList: getServiceAreaNames(vendor?.serviceAreas),
+    serviceAreaGroups: serviceAreaGroupsOf(vendor?.serviceAreas),
     gallery: mapGallery(pkg),
     variants,
     defaultVariantId: pkg._id,

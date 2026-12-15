@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import Image from "next/image";
-import { SlidersHorizontal } from "lucide-react";
 import { browsePackages, getPackagesFilters, type BrowsePackagesParams } from "@/lib/customerDiscoveryApi";
 import { groupEventCategories } from "@/lib/eventCategoryGroups";
 import { CATEGORY_TO_VENDOR_TYPE, SORT_UI_TO_API } from "@/lib/vendorType";
@@ -27,6 +26,7 @@ import PackageGrid from "./PackageGrid";
 import ComparePackagesTray from "./ComparePackagesTray";
 import CompareModal from "@/features/customer-compare/components/CompareModal";
 import { getPackageFilterSections, PACKAGES_PAGE_SIZE } from "../data/filterConfig";
+import { loadSavedFilters, saveFilters } from "../utils/savedFilters";
 import { filterPackages, packageFilterLabel } from "../utils/filterPackages";
 import { mapPackageToListItem } from "../mappers";
 import {
@@ -168,6 +168,21 @@ export default function PackageListingContent({ data }: { data: PackageListingDa
     return { ...EMPTY_PACKAGE_FILTERS, eventType: matched.length > 0 ? matched : [eventType] };
   });
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
+
+  // Filters carry over between visits. A landing-search link (?eventType=...) is a fresh
+  // choice and wins over what was saved. Restored after mount so server and client markup match.
+  const [filtersRestored, setFiltersRestored] = useState(false);
+  useEffect(() => {
+    if (!searchParams.get("eventType")) {
+      const saved = loadSavedFilters();
+      if (saved) setSelected({ ...EMPTY_PACKAGE_FILTERS, ...saved });
+    }
+    setFiltersRestored(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    if (filtersRestored) saveFilters(selected);
+  }, [selected, filtersRestored]);
 
   // "Compare Packages" — same /customer/compare session the wishlist's own
   // compare flow builds (WishlistContent.tsx), entered from this page's
@@ -593,6 +608,7 @@ export default function PackageListingContent({ data }: { data: PackageListingDa
           onToggleOption={toggleOption}
           onClear={clearFilters}
           resultCount={resultCount}
+          subject="Packages"
         />
 
         <div className="min-w-0 flex-1">
@@ -602,10 +618,11 @@ export default function PackageListingContent({ data }: { data: PackageListingDa
               <button
                 type="button"
                 onClick={() => setIsMobileFilterOpen(true)}
-                className="flex h-[48px] shrink-0 items-center gap-2 rounded-[14px] border border-[#f1f1f1] bg-white px-4 font-figtree text-[14px] font-semibold text-neutral-primary lg:hidden"
+                aria-label="Filters"
+                className="flex h-[48px] shrink-0 items-center justify-center rounded-[10px] border border-[#e4e4e7] bg-white px-4 text-neutral-primary lg:hidden"
               >
-                <SlidersHorizontal className="size-[18px]" />
-                Filters
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/images/customer/listing/filter.svg" alt="" width={16} height={16} className="size-4" />
               </button>
             </div>
 

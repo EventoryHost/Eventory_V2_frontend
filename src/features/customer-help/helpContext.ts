@@ -74,8 +74,12 @@ export const BOOKING_CHANGED_EVENT = "eventory:help-booking-changed";
 /** Fired by the help panel's "Open customise editor"; IncludedItems opens its first setup. */
 export const OPEN_CUSTOMISE_EVENT = "eventory:help-open-customise";
 
-/** Fired by pages with their own "Help & Support" button (e.g. Review Proposal); HelpWidget opens on it. */
+/**
+ * Fired by pages with their own "Help & Support" button (e.g. Review Proposal); HelpWidget opens on it.
+ * Optional detail: { conversationId } opens straight on that chat (Booking Details' "Open Help chat").
+ */
 export const OPEN_HELP_EVENT = "eventory:help-open";
+export type OpenHelpDetail = { conversationId?: string } | undefined;
 
 let current: HelpPageContext | null = null;
 const listeners = new Set<() => void>();

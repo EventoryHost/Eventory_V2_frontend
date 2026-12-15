@@ -1,6 +1,7 @@
 'use client';
 import React, { useState, useEffect, useCallback } from 'react';
 import { apiUrl } from '@/lib/api';
+import { vendorAuthHeaders } from "@/lib/vendorAuthHeaders";
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -93,7 +94,7 @@ export default function BookingsPage() {
     try {
       const statusParam = activeTab ? `&status=${activeTab}` : '';
       const [bookRes, enqRes] = await Promise.all([
-        fetch(apiUrl(`/bookings/vendor/${vendorId}?limit=50${statusParam}`)),
+        fetch(apiUrl(`/bookings/vendor/${vendorId}?limit=50${statusParam}`), { headers: vendorAuthHeaders() }),
         fetch(apiUrl(`/enquiries/vendor/${vendorId}`))
       ]);
 
@@ -131,7 +132,7 @@ export default function BookingsPage() {
   const handleAccept = async (bookingId: string) => {
     setActionLoadingId(bookingId);
     try {
-      const res = await fetch(apiUrl(`/bookings/${bookingId}/accept`), { method: 'PUT' });
+      const res = await fetch(apiUrl(`/bookings/${bookingId}/accept`), { method: 'PUT', headers: vendorAuthHeaders() });
       if (res.ok) {
         setBookings(prev => prev.map(b => b.bookingId === bookingId ? { ...b, status: 'Accepted' } : b));
       }
@@ -142,7 +143,7 @@ export default function BookingsPage() {
   const handleDecline = async (bookingId: string) => {
     setActionLoadingId(bookingId);
     try {
-      const res = await fetch(apiUrl(`/bookings/${bookingId}/decline`), { method: 'PUT' });
+      const res = await fetch(apiUrl(`/bookings/${bookingId}/decline`), { method: 'PUT', headers: vendorAuthHeaders() });
       if (res.ok) {
         setBookings(prev => prev.map(b => b.bookingId === bookingId ? { ...b, status: 'Declined' } : b));
       }

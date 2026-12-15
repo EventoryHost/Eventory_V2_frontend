@@ -7,6 +7,8 @@ import {
   getSeasonalEventsInMonth,
 } from "@/lib/eventCalendarData";
 
+const MOBILE_WEEKDAY = new Intl.DateTimeFormat("en-GB", { weekday: "short" });
+const MOBILE_DAY_MONTH = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long" });
 const DATE_FORMAT = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "long" });
 
 function vendorServicesDescription(name: string, vendorServices: string[]): string {
@@ -41,8 +43,14 @@ export default function UpcomingEventList({ date }: UpcomingEventListProps) {
   ];
 
   return (
-    <div className="flex w-full max-w-[646px] flex-col gap-4">
-      <h3 className="font-figtree text-[16px] font-semibold text-body-secondary">
+    <div className="flex w-full max-w-[646px] flex-col gap-3 md:gap-4">
+      <div className="flex items-center justify-between px-1 md:hidden">
+        <p className="font-figtree text-[16px] leading-6 font-semibold text-[#030303]">{MOBILE_WEEKDAY.format(date)}, {MOBILE_DAY_MONTH.format(date)}</p>
+        <p className="font-figtree text-[14px] leading-5 text-[#71717B]">
+          {events.length} {events.length === 1 ? "event" : "events"}
+        </p>
+      </div>
+      <h3 className="hidden font-figtree text-[16px] font-semibold text-body-secondary md:block">
         {fixedEvents.length > 0
           ? `Events on ${DATE_FORMAT.format(date)}`
           : seasonalEvents.length > 0

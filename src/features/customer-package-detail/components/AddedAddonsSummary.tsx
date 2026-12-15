@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { ChevronUp, Minus, Plus, Trash2 } from "lucide-react";
 import type { SelectedAddon } from "../types";
 import { formatPrice } from "../utils/formatPrice";
@@ -53,7 +54,7 @@ export default function AddedAddonsSummary({
                 className="relative h-[78px] w-[78px] shrink-0 overflow-hidden rounded-lg disabled:cursor-default"
               >
                 {addon.image ? (
-                  <img src={addon.image} alt={addon.title} className="block h-full w-full object-cover" />
+                  <Image src={addon.image} alt={addon.title} fill sizes="78px" className="object-cover" />
                 ) : (
                   <PlaceholderMedia seed={i} className="absolute inset-0" />
                 )}
@@ -158,7 +159,7 @@ export default function AddedAddonsSummary({
                   className="relative h-[82px] w-[82px] shrink-0 overflow-hidden rounded-xl disabled:cursor-default"
                 >
                   {addon.image ? (
-                    <img src={addon.image} alt={addon.title} className="block h-full w-full object-cover" />
+                    <Image src={addon.image} alt={addon.title} fill sizes="82px" className="object-cover" />
                   ) : (
                     <PlaceholderMedia seed={i} className="absolute inset-0" />
                   )}

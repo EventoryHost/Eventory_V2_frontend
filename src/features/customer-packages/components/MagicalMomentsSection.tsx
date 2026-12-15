@@ -26,38 +26,6 @@ export default function MagicalMomentsSection({ data }: { data: MagicalMomentsBl
               <PlaceholderMedia seed={3} className="absolute inset-0" />
             )}
 
-            {/* "Celebrate Joy" + "Magical Moments", moved from above the
-                collage to overlaid at its bottom. */}
-            <div className="absolute inset-x-0 bottom-0 flex flex-col items-center gap-3 px-4 pt-20 pb-6 text-center sm:gap-4 sm:pb-8">
-              <span className="rounded-full bg-white px-5 py-2 font-figtree text-[11px] font-bold tracking-widest text-brand-primary uppercase shadow-lg sm:px-6 sm:text-[12px]">
-                {data.eyebrow}
-              </span>
-              {/* PM-reported 2026-11-02: no colour at all behind the title —
-                  purely a blur of the photo itself — and no hard-edged box;
-                  the blur has to fade out at its own edges.
-                  A plain `backdrop-blur` always has a hard edge (it blurs
-                  exactly the element's box, nothing softer), so the fade is
-                  done with a CSS mask: a radial-gradient mask-image, opaque
-                  in the middle and transparent at the rim, applied to the
-                  same element that carries the backdrop-blur. That lets the
-                  blur itself taper off at the edges instead of cutting off
-                  in a rectangle — no background colour anywhere in this
-                  layer. Text sits in a separate, unmasked layer on top so it
-                  stays fully sharp and opaque. */}
-              <span className="relative px-8 py-4 sm:px-12 sm:py-5">
-                <span
-                  aria-hidden="true"
-                  className="absolute -inset-6 backdrop-blur-lg sm:-inset-10 sm:backdrop-blur-xl"
-                  style={{
-                    maskImage: "radial-gradient(ellipse at center, black 35%, transparent 75%)",
-                    WebkitMaskImage: "radial-gradient(ellipse at center, black 35%, transparent 75%)",
-                  }}
-                />
-                <h2 className="relative font-figtree text-[28px] font-bold text-brand-950 sm:text-[40px] lg:text-[56px]">
-                  {data.title}
-                </h2>
-              </span>
-            </div>
           </div>
 
           <ScrollableRow contentClassName="px-4 py-6 sm:px-6 sm:py-8 lg:px-10">

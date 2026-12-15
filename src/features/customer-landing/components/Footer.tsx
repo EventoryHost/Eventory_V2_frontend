@@ -2,18 +2,13 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { OPEN_HELP_EVENT } from "@/features/customer-help/helpContext";
 
 const LINK_GROUPS = [
   {
     title: "Company",
     links: [
       { label: "About Us", href: "/about-us" },
-      { label: "Careers", href: "#" },
       { label: "Become a vendor", href: "/become-a-vendor" },
-      // Both point at the package LISTING page (filters/grid), not /packages
-      // (the standalone landing-style page) — PM request 2026-11-02.
-      { label: "Corporate Events", href: "/packages/browse" },
       { label: "Blog", href: "/blogs" },
     ],
   },
@@ -38,19 +33,105 @@ const SOCIALS = [
   { icon: "/images/customer/youtube.svg", label: "YouTube", href: "https://www.youtube.com/@Eventory-platform" },
 ];
 
-// "Contacts" is handled separately below — it opens the floating Help
-// widget instead of navigating (PM request 2026-11-02), so it isn't a plain
-// href like the rest of these.
 const BOTTOM_LINKS = [
   { label: "Help Center", href: "#" },
-  { label: "FAQs", href: "#" },
-  { label: "Privacy Policy", href: "#" },
-  { label: "Terms", href: "#" },
+  { label: "Privacy Policy", href: "/privacy-policy" },
+  { label: "Terms", href: "/terms" },
 ];
+
+const MOBILE_LEGAL = [
+  { label: "Help Center", href: "#" },
+  { label: "Privacy Policy", href: "/privacy-policy" },
+  { label: "Terms", href: "/terms" },
+];
+
+const MOBILE_LINK = "font-figtree text-[14px] leading-[20px] font-medium text-[#030303]";
+const MOBILE_HEADING = "font-figtree text-[14px] leading-[18px] font-medium text-[#931023]";
+
+// Phone footer — Figma node 4322:82899 (390px). Desktop footer is untouched.
+function MobileFooter() {
+  const groups = [
+    { title: "Company", links: LINK_GROUPS[0].links.filter((l) => ["About Us", "Become a vendor", "Blog"].includes(l.label)) },
+    { title: "Plan an Event", links: LINK_GROUPS[1].links },
+  ];
+  return (
+    <footer className="flex w-full flex-col gap-6 bg-[#FFFAF1] px-5 pt-8 pb-7 md:hidden">
+      <Link href="/" className="flex w-[165px] items-start gap-1.5">
+        <img src="/images/customer/logo-mark-footer.svg" alt="Eventory" width={44} height={44} className="size-11 shrink-0" />
+        <span className="flex min-w-0 flex-col">
+          <span className="text-[24px] leading-[26px] font-semibold tracking-[-0.72px] text-brand-primary" style={{ fontFamily: "var(--font-lora)" }}>
+            Eventory
+          </span>
+          <span className="font-figtree text-[12px] leading-[18px] text-[#030303]">Make it Happen</span>
+        </span>
+      </Link>
+
+      <div className="flex flex-col gap-8">
+        <div className="flex gap-4">
+          {groups.map((g) => (
+            <div key={g.title} className="flex min-w-0 flex-1 flex-col gap-1">
+              <h3 className={MOBILE_HEADING}>{g.title}</h3>
+              <div className="flex flex-col">
+                {g.links.map((l) => (
+                  <Link key={l.label} href={l.href} prefetch={false} className={`${MOBILE_LINK} py-2.5`}>
+                    {l.label}
+                  </Link>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="flex flex-col gap-1">
+          <h3 className={MOBILE_HEADING}>Contacts</h3>
+          <div className="flex items-center">
+            <a href="tel:+918800725840" data-track-location="footer" className={`${MOBILE_LINK} min-w-0 flex-1 pt-[7px] pb-1.5 whitespace-nowrap`}>
+              +91 8800725840
+            </a>
+            <a href="mailto:Contact@eventory.in" className={`${MOBILE_LINK} min-w-0 flex-1 py-1.5 whitespace-nowrap`}>
+              Contact@eventory.in
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <div className="flex items-center justify-between">
+        <div className="flex gap-2.5">
+          {SOCIALS.map(({ icon, label, href }) => (
+            <a key={label} href={href} target="_blank" rel="noopener noreferrer" aria-label={label} className="block">
+              <img src={icon} alt="" width={40} height={40} />
+            </a>
+          ))}
+        </div>
+        <Image src="/images/customer/footer-startup-india.png" alt="Startup India" width={188} height={45} className="h-auto w-[124px]" />
+      </div>
+
+      <div className="flex flex-col gap-4">
+        <div className="h-px w-full bg-[#FFEDCC]" />
+        <div className="flex flex-wrap gap-x-3">
+          {MOBILE_LEGAL.slice(0, 1).map((l) => (
+            <Link key={l.label} href={l.href} prefetch={false} className={`${MOBILE_LINK} py-2 whitespace-nowrap`}>
+              {l.label}
+            </Link>
+          ))}
+          {MOBILE_LEGAL.slice(1).map((l) => (
+            <Link key={l.label} href={l.href} prefetch={false} className={`${MOBILE_LINK} py-2 whitespace-nowrap`}>
+              {l.label}
+            </Link>
+          ))}
+        </div>
+        <p className="font-figtree text-[13px] leading-5 font-medium whitespace-nowrap text-brand-primary">
+          ©Eventory 2026 - 2028 - All Rights Reserved
+        </p>
+      </div>
+    </footer>
+  );
+}
 
 export default function Footer() {
   return (
-    <footer className="w-full bg-[#FFFAF1] px-6 pt-16 pb-8 text-brand-950 lg:px-8">
+    <>
+    <MobileFooter />
+    <footer className="hidden w-full bg-[#FFFAF1] px-6 pt-16 pb-8 text-brand-950 md:block lg:px-8">
       <div className="mx-auto mb-16 flex max-w-7xl flex-col justify-between gap-12 md:flex-row lg:gap-24">
         {/* Logo and Tagline — centered at every breakpoint per the design */}
         <Link href="/" className="flex max-w-[220px] flex-col items-center gap-4">
@@ -82,6 +163,11 @@ export default function Footer() {
                 <Link
                   key={link.label}
                   href={link.href}
+                  // Performance: don't prefetch footer pages. Prefetching /about-us
+                  // made every page quietly download its ~5 MB of images (the hero
+                  // photo is preloaded) right as the footer scrolled into view,
+                  // competing with the page's own LCP image.
+                  prefetch={false}
                   className="font-figtree text-[14px] leading-[20px] font-medium text-[#030303] transition-colors hover:text-brand-primary"
                 >
                   {link.label}
@@ -152,17 +238,11 @@ export default function Footer() {
           ©Eventory 2026 - 2028 - All Rights Reserved
         </p>
         <div className="flex flex-wrap justify-center gap-x-6 gap-y-2">
-          <button
-            type="button"
-            onClick={() => window.dispatchEvent(new Event(OPEN_HELP_EVENT))}
-            className="text-[#030303] transition-colors hover:text-brand-primary"
-          >
-            Contacts
-          </button>
           {BOTTOM_LINKS.map((link) => (
             <Link
               key={link.label}
               href={link.href}
+              prefetch={false}
               className="text-[#030303] transition-colors hover:text-brand-primary"
             >
               {link.label}
@@ -171,5 +251,6 @@ export default function Footer() {
         </div>
       </div>
     </footer>
+    </>
   );
 }

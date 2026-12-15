@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { getCart, type RawCartItem } from "@/lib/customerCartApi";
 import { recordView } from "@/lib/recentlyViewed";
 import { trackViewItem } from "@/lib/analytics";
+import { recordViewedPackage } from "@/lib/customerViewedApi";
 import { setHelpPageContext } from "@/features/customer-help/helpContext";
 import type { PackageDetail, SelectedAddon } from "../types";
 import { useCustomizeWorkshop } from "../hooks/useCustomizeWorkshop";
@@ -162,6 +163,14 @@ export default function PackageDetailPage({
   const selectedVariant =
     data.variants.find((variant) => variant.id === selectedVariantId) ?? data.variants[0];
 
+  // Account-level view for logged-in customers (server-side ViewedItem),
+  // which personalized suggestions are built from. Once per package page —
+  // not per variant switch; the backend groups variants anyway and counts
+  // repeat opens within 30 minutes as one visit.
+  useEffect(() => {
+    recordViewedPackage(data.id);
+  }, [data.id]);
+
   // Feeds the account dashboard's "Recently Viewed" list and "Viewed Items"
   // count. There's no backend endpoint for this, so it's stored per-browser
   // (src/lib/recentlyViewed.ts). Re-runs on variant change so the saved card
@@ -210,7 +219,7 @@ export default function PackageDetailPage({
   // base price (step3_policiesAndCharges.teamAndEquipment) — included in the
   // subtotal. Overtime is a rate disclosure only (only charged if the event
   // actually runs over), so it's surfaced separately, not added here.
-  const packageTotal = (selectedVariant?.price ?? 0) + data.pricing.teamAndEquipmentCharge + addonsTotal;
+  const packageTotal = (selectedVariant?.price ?? 0) + addonsTotal;
 
   // Lifted here (rather than inside StickyBookingCard, as it used to be) so
   // the exact same booking state can also drive the mobile sticky bar/sheet
@@ -293,8 +302,8 @@ export default function PackageDetailPage({
       {/* Header (Figma node 3233:25522) sits in the left column with the
           booking card (node 3233:26781) beside it, both starting at the same
           row; the card stays sticky as the rest of the page scrolls past. */}
-      <div className="relative grid grid-cols-1 gap-10 pt-6 md:pt-0 lg:grid-cols-3 lg:gap-x-[55px]">
-        <div className="space-y-10 lg:col-span-2">
+      <div className="relative grid grid-cols-1 gap-10 pt-6 md:pt-0 lg:grid-cols-[minmax(0,1fr)_421px] lg:gap-x-10">
+        <div className="space-y-10">
           <PackageHeaderInfo data={data} onCreateQuotation={scrollToBookingCard} />
 
           {data.variants.length > 1 && (
@@ -350,6 +359,8 @@ export default function PackageDetailPage({
             packageTitle={data.title}
             categoryLabel={data.categoryLabel}
             teamAndEquipmentCharge={data.pricing.teamAndEquipmentCharge}
+            vendorName={data.vendor.name}
+            serviceAreaGroups={data.serviceAreaGroups}
             includedItems={data.includedItems}
             selectedAddons={selectedAddons}
             editItemId={editCartItem?._id}

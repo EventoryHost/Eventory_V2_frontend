@@ -172,26 +172,6 @@ export interface RawCartQuoteMilestone {
   dueDate: string | null;
 }
 
-/**
- * The per-line convenience-fee working, verbatim from the three lookup
- * tables (2026-09-10 backend handoff) — vendor score, category band, price
- * slab, days-to-event bucket, percentage, weight, base flat fee, and the
- * `baseFee + linePrice × pct/100 × weight` formula string — for a
- * "how is this calculated?" tooltip. Exact key names haven't been verified
- * against a live authenticated response, so every field is optional.
- */
-export interface RawConvenienceFeeBreakdown {
-  score?: number | null;
-  category?: string | null;
-  slab?: string | null;
-  dayBucket?: string | null;
-  percentage?: number | null;
-  weight?: number | null;
-  baseFee?: number | null;
-  formula?: string | null;
-  [key: string]: unknown;
-}
-
 export interface RawCartQuoteLine {
   /**
    * Despite the name, the backend (cartPricingService.js) always calls this
@@ -223,7 +203,6 @@ export interface RawCartQuoteLine {
   convenienceFee?: number;
   convenienceFeeConfigured?: boolean;
   convenienceFeeReason?: string | null;
-  convenienceFeeBreakdown?: RawConvenienceFeeBreakdown | null;
   token?: RawCartQuoteToken;
   milestones?: RawCartQuoteMilestone[];
 }
@@ -293,7 +272,7 @@ export async function getCart() {
 }
 
 export async function getCartQuote() {
-  return apiFetch<{ status: "SUCCESS"; quote: RawCartQuote | null; message?: string }>("/customer/cart/quote", {
+  return apiFetch<{ status: "SUCCESS"; quote: RawCartQuote | null; unselectedLines?: RawCartQuoteLine[]; message?: string }>("/customer/cart/quote", {
     auth: true,
     headers: guestHeaders(),
   });

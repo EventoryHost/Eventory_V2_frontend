@@ -47,6 +47,36 @@ export async function createMilestonePayment(bookingId: string, milestoneId: str
   });
 }
 
+/**
+ * One Cashfree order paying several milestones across the bookings of ONE
+ * event — Booking Details' single "Pay" (POST /customer/payments/event-milestones).
+ * `bookingId` is the booking the page was opened with; the server prices
+ * the order from the stored milestones and refuses any that are paid, not
+ * in this event, or on a cancelled booking (409 code ALREADY_PAID, 404, 410).
+ * Same response as the other payment endpoints.
+ */
+/**
+ * One Cashfree order for several milestones of one event. `expectedAmount`
+ * is the total the customer was shown: the server refuses with 409
+ * AMOUNT_CHANGED if the milestones now add up to anything else. A reused
+ * order comes back with paymentStatus "PAID" when those milestones are
+ * already paid — never open Cashfree for that.
+ */
+export async function createEventMilestonePayment(
+  bookingId: string,
+  milestones: { bookingId: string; milestoneId: string }[],
+  expectedAmount: number,
+) {
+  return apiFetch<Omit<RawTokenPaymentResponse, "paymentStatus"> & { paymentStatus: "PENDING" | "PAID" }>(
+    "/customer/payments/event-milestones",
+    {
+      method: "POST",
+      auth: true,
+      body: { bookingId, milestones, expectedAmount },
+    },
+  );
+}
+
 export interface ConfirmFreeCheckoutResponse {
   status: "SUCCESS";
   message: string;
@@ -74,11 +104,14 @@ export interface RawPaymentStatusResponse {
   status: "SUCCESS";
   paymentId: string;
   checkoutSessionId: string;
-  /** Only ever set for a milestone payment (paymentType "Milestone") — null for a Token payment. */
+  /**
+   * The existing booking a "Milestone" payment pays toward, or the first
+   * booking a "Combined" (whole-event) payment paid — null for a Token payment.
+   */
   bookingId: string | null;
   /** Populated once paymentStatus is PAID — one Booking per vendor/line in the checkout session. */
   bookingIds: string[];
-  paymentType: "Token" | "Milestone";
+  paymentType: "Token" | "Milestone" | "Combined";
   amount: number;
   paymentStatus: PaymentStatus;
   failureReason: string | null;

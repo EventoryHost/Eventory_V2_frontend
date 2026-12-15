@@ -41,8 +41,8 @@ export default function SearchDropdown({
   matchTriggerWidth?: boolean;
   /** Passed to the trigger button — lets callers `getElementById(...).focus()` it, e.g. to draw attention after a "fill this in" CTA. */
   triggerId?: string;
-  /** "filled" is the hero search bar's grey pill; "outlined" is the PDP booking card's 44px bordered field with a 14px medium label above it. */
-  variant?: "filled" | "outlined";
+  /** "filled" is the hero search bar's grey pill; "outlined" is a 44px bordered field with a 14px medium label above it; "pdp" is the package page booking card's field + list (Figma 4315:79660 / 4335:86531). */
+  variant?: "filled" | "outlined" | "pdp";
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -62,12 +62,13 @@ export default function SearchDropdown({
   const hasSelection = Boolean(selectedOption);
   const selectedLabel = selectedOption?.label ?? placeholder;
   const isOutlined = variant === "outlined";
+  const isPdp = variant === "pdp";
 
   return (
     <div ref={containerRef} className="relative flex-1">
       <label
         className={
-          isOutlined
+          isOutlined || isPdp
             ? "mb-1.5 block font-figtree text-[14px] leading-[16.5px] font-medium tracking-[-0.01em] text-[#3F3F47]"
             : "mb-2 block text-[14px] font-semibold text-brand-950"
         }
@@ -80,27 +81,46 @@ export default function SearchDropdown({
         onClick={() => setIsOpen((open) => !open)}
         aria-expanded={isOpen}
         className={
-          isOutlined
+          isPdp
+            ? `flex w-full cursor-pointer items-center gap-4 rounded-xl border border-[#E4E4E7] bg-white px-3.5 py-3 text-left font-figtree text-[14px] leading-5 outline-none ${
+                hasSelection ? "text-[#030303]" : "text-[#9F9FA9]"
+              }`
+            : isOutlined
             ? `flex h-11 w-full items-center justify-between rounded-2xl border border-[#E4E4E7] bg-white px-4 text-left text-[14px] outline-none ${
                 hasSelection ? "text-[#3F3F47]" : "text-[#9F9FA9]"
               }`
             : "flex w-full items-center justify-between rounded-full bg-[#F4F4F5] px-5 py-3 text-left text-[14px] text-[#71717B] outline-none"
         }
       >
-        <span className="flex min-w-0 items-center gap-2">
+        <span className={`flex min-w-0 items-center gap-2 ${isPdp ? "flex-1" : ""}`}>
           {selectedOption?.icon && (
             <img src={selectedOption.icon} alt="" className="h-5 w-5 shrink-0 object-contain" />
           )}
           <span className="truncate">{selectedLabel}</span>
         </span>
-        <ChevronDown size={16} className={`shrink-0 transition-transform ${isOpen ? "rotate-180" : ""}`} />
+        {isPdp ? (
+          <img
+            src="/images/customer/package-detail/arrow-down.svg"
+            alt=""
+            width={20}
+            height={20}
+            className={`shrink-0 transition-transform ${isOpen ? "rotate-180" : ""}`}
+          />
+        ) : (
+          <ChevronDown size={16} className={`shrink-0 transition-transform ${isOpen ? "rotate-180" : ""}`} />
+        )}
       </button>
 
       {isOpen && (
         <div
-          className={`absolute top-full left-0 z-20 mt-2 max-h-[329px] w-full overflow-y-auto rounded-2xl bg-white shadow-[0_4px_24px_rgba(0,0,0,0.12)] ${
-            matchTriggerWidth ? "" : "min-w-[314px]"
-          }`}
+          role={isPdp ? "listbox" : undefined}
+          className={
+            isPdp
+              ? "absolute top-full left-0 z-20 mt-1.5 max-h-[329px] w-full overflow-y-auto rounded-xl bg-white shadow-[0px_0px_2.5px_0px_rgba(0,0,0,0.12)]"
+              : `absolute top-full left-0 z-20 mt-2 max-h-[329px] w-full overflow-y-auto rounded-2xl bg-white shadow-[0_4px_24px_rgba(0,0,0,0.12)] ${
+                  matchTriggerWidth ? "" : "min-w-[314px]"
+                }`
+          }
         >
           {options.map((option) => {
             const isSelected = option.value === value;
@@ -112,7 +132,13 @@ export default function SearchDropdown({
                   onChange(option.value);
                   setIsOpen(false);
                 }}
-                className={`flex h-[47px] w-full items-center justify-center gap-2 border-b border-[#E4E4E7] px-4 py-3.5 text-center font-figtree text-[16px] leading-[18px] font-medium tracking-[0.01em] transition-colors last:border-b-0 ${
+                role={isPdp ? "option" : undefined}
+                aria-selected={isPdp ? isSelected : undefined}
+                className={isPdp
+                  ? `flex w-full cursor-pointer items-center justify-between p-3 text-left font-figtree text-[14px] leading-5 font-medium transition-colors ${
+                      isSelected ? "bg-[#FEF5F7] text-[#D92640]" : "text-[#030303] hover:bg-[#F4F4F5]"
+                    }`
+                  : `flex h-[47px] w-full items-center justify-center gap-2 border-b border-[#E4E4E7] px-4 py-3.5 text-center font-figtree text-[16px] leading-[18px] font-medium tracking-[0.01em] transition-colors last:border-b-0 ${
                   isSelected
                     ? "bg-brand-primary text-white"
                     : "text-[#9F9FA9] hover:bg-[#F4F4F5]"

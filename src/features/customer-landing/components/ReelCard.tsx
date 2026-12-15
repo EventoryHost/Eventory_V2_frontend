@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export type ReelCardProps = {
   handle: string;
@@ -17,6 +17,29 @@ export type ReelCardProps = {
 
 export default function ReelCard({ reelId, kind = "reel", thumbnail, video, caption }: ReelCardProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const frameRef = useRef<HTMLDivElement>(null);
+  // A <video poster> downloads immediately and can't be lazy-loaded, so the 8
+  // reel covers (~100 KB each) were all fetched on first paint even though this
+  // section is far below the fold. Only give the poster once the card is near
+  // the viewport (the carousel also scrolls sideways, so this covers off-screen
+  // cards too).
+  const [nearViewport, setNearViewport] = useState(false);
+
+  useEffect(() => {
+    const el = frameRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setNearViewport(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "400px" },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   const play = () => {
     const el = videoRef.current;
@@ -45,6 +68,7 @@ export default function ReelCard({ reelId, kind = "reel", thumbnail, video, capt
       className="block w-[203px]"
     >
       <div
+        ref={frameRef}
         className="relative h-[381px] w-full overflow-hidden rounded-2xl border border-[#FFE5E9] bg-[#FFF6F7]"
         onMouseEnter={play}
         onMouseLeave={stop}
@@ -52,7 +76,7 @@ export default function ReelCard({ reelId, kind = "reel", thumbnail, video, capt
         {video ? (
           <video
             ref={videoRef}
-            poster={thumbnail}
+            poster={nearViewport ? thumbnail : undefined}
             muted
             loop
             playsInline
@@ -63,7 +87,7 @@ export default function ReelCard({ reelId, kind = "reel", thumbnail, video, capt
           </video>
         ) : (
           // eslint-disable-next-line @next/next/no-img-element -- static local cover frame, no video available for this post
-          <img src={thumbnail} alt={caption} className="h-full w-full object-cover" />
+          <img src={thumbnail} alt={caption} loading="lazy" decoding="async" className="h-full w-full object-cover" />
         )}
       </div>
 

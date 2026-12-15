@@ -15,7 +15,8 @@ const TABS = [
   { id: "reviews", label: "Reviews" },
 ];
 
-const SITE_NAVBAR_HEIGHT = 71;
+// The site header is taller below lg, where it carries the location bar.
+const siteNavbarHeight = () => (window.matchMedia("(min-width: 1024px)").matches ? 71 : 117);
 const BAR_HEIGHT = 60;
 
 /**
@@ -29,6 +30,7 @@ export default function SectionNavBar() {
   const [available, setAvailable] = useState<typeof TABS>([]);
   const [visible, setVisible] = useState(false);
   const [navbarShown, setNavbarShown] = useState(true);
+  const [navbarHeight, setNavbarHeight] = useState(71);
   const [activeId, setActiveId] = useState<string>(TABS[0].id);
   const lastScrollY = useRef(0);
   const barRef = useRef<HTMLDivElement>(null);
@@ -56,7 +58,9 @@ export default function SectionNavBar() {
       lastScrollY.current = y;
 
       const first = document.getElementById(TABS[0].id);
-      setVisible(first ? first.getBoundingClientRect().top <= SITE_NAVBAR_HEIGHT + BAR_HEIGHT : false);
+      const height = siteNavbarHeight();
+      setNavbarHeight(height);
+      setVisible(first ? first.getBoundingClientRect().top <= height + BAR_HEIGHT : false);
 
       // The section being read: the last one whose top has passed just under the bar.
       const line = BAR_HEIGHT + 24;
@@ -96,7 +100,7 @@ export default function SectionNavBar() {
       className={`fixed inset-x-0 z-40 bg-white shadow-[0_3px_3px_rgba(0,0,0,0.05)] transition-[top,opacity] duration-300 ${
         visible ? "opacity-100" : "pointer-events-none opacity-0"
       }`}
-      style={{ top: navbarShown ? SITE_NAVBAR_HEIGHT : 0 }}
+      style={{ top: navbarShown ? navbarHeight : 0 }}
     >
       <nav
         ref={barRef}

@@ -11,6 +11,7 @@ import PAVStep3PricingAndPolicies, { DynamicPrice } from './Step3PricingAndPolic
 import PAVStep4SampleAndMedia from './Step4SampleAndMedia';
 import { AddonModal, Addon } from '../../components/AddonModal';
 import { PolicyFile, SampleMediaFile, GuestTier } from '../../shared/types';
+import { uploadAuthHeaders } from "@/lib/uploadAuth";
 
 const FLOW_CONFIG = {
     vendorName: 'Photographer',
@@ -454,7 +455,7 @@ export default function PAVFlow({ onExitFlow }: { onExitFlow?: () => void }) {
                                 const formData = new FormData();
                                 formData.append('file', pf.file);
                                 formData.append('uploadType', 'policies');
-                                const uploadRes = await fetch('/api/upload', { method: 'POST', body: formData });
+                                const uploadRes = await fetch('/api/upload', { headers: uploadAuthHeaders(), method: 'POST', body: formData });
                                 if (uploadRes.ok) {
                                     const uploadData = await uploadRes.json();
                                     if (uploadData.url) uploadedPolicyUrls.push(uploadData.url);
@@ -470,7 +471,7 @@ export default function PAVFlow({ onExitFlow }: { onExitFlow?: () => void }) {
                         for (const m of addon.media) {
                             if (m.file) {
                                 const formData = new FormData(); formData.append('file', m.file);
-                                const uploadRes = await fetch('/api/upload', { method: 'POST', body: formData });
+                                const uploadRes = await fetch('/api/upload', { headers: uploadAuthHeaders(), method: 'POST', body: formData });
                                 if (uploadRes.ok) { const data = await uploadRes.json(); if (data.url) mediaUrls.push(data.url); }
                             } else if (m.preview && !m.preview.startsWith('blob:')) { mediaUrls.push(m.preview); }
                         }
@@ -530,7 +531,7 @@ export default function PAVFlow({ onExitFlow }: { onExitFlow?: () => void }) {
                     const doc = lastMinuteDocs[0];
                     if (doc.file) {
                         const formData = new FormData(); formData.append('file', doc.file);
-                        const res = await fetch('/api/upload', { method: 'POST', body: formData });
+                        const res = await fetch('/api/upload', { headers: uploadAuthHeaders(), method: 'POST', body: formData });
                         if (res.ok) { const data = await res.json(); lastMinuteUrl = data.url; }
                     } else if (doc.preview) lastMinuteUrl = doc.preview;
                 }
@@ -541,7 +542,7 @@ export default function PAVFlow({ onExitFlow }: { onExitFlow?: () => void }) {
                     const doc = policyDocs[0];
                     if (doc.file) {
                         const formData = new FormData(); formData.append('file', doc.file);
-                        const res = await fetch('/api/upload', { method: 'POST', body: formData });
+                        const res = await fetch('/api/upload', { headers: uploadAuthHeaders(), method: 'POST', body: formData });
                         if (res.ok) { const data = await res.json(); policyUrl = data.url; }
                     } else if (doc.preview) policyUrl = doc.preview;
                 }
@@ -552,7 +553,7 @@ export default function PAVFlow({ onExitFlow }: { onExitFlow?: () => void }) {
                     const doc = cancellationDocs[0];
                     if (doc.file) {
                         const formData = new FormData(); formData.append('file', doc.file);
-                        const res = await fetch('/api/upload', { method: 'POST', body: formData });
+                        const res = await fetch('/api/upload', { headers: uploadAuthHeaders(), method: 'POST', body: formData });
                         if (res.ok) { const data = await res.json(); cancellationUrl = data.url; }
                     } else if (doc.preview) cancellationUrl = doc.preview;
                 }
@@ -614,7 +615,7 @@ export default function PAVFlow({ onExitFlow }: { onExitFlow?: () => void }) {
                 for (const m of sampleMediaFiles) {
                     if (m.file) {
                         const formData = new FormData(); formData.append('file', m.file);
-                        const res = await fetch('/api/upload', { method: 'POST', body: formData });
+                        const res = await fetch('/api/upload', { headers: uploadAuthHeaders(), method: 'POST', body: formData });
                         if (res.ok) { const data = await res.json(); mediaPayload.push({ url: data.url, type: m.file.type.startsWith('video') ? 'video' : 'image', fileName: m.name, size: m.size }); }
                     } else if (m.preview && !m.preview.startsWith('blob:')) {
                         mediaPayload.push({ url: m.preview, type: 'image', fileName: m.name, size: m.size });

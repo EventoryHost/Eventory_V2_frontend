@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { SlidersHorizontal } from "lucide-react";
 import { keepTrackingParams } from "@/lib/trackingParams";
 import type { FilterSectionId, SelectedFilters, SortOption, VendorsPageData, ViewMode } from "../types";
@@ -33,13 +33,12 @@ import NoPackagesFound from "@/features/customer-packages/components/NoPackagesF
 const EMPTY_SELECTED: SelectedFilters = EMPTY_SELECTED_FILTERS;
 
 export default function VendorsPageContent({ data }: { data: VendorsPageData }) {
-  const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
   const [search, setSearch] = useState(searchParams.get("q") ?? "");
   const [category, setCategory] = useState(searchParams.get("category") ?? "all");
-  const [sort, setSort] = useState<SortOption>((searchParams.get("sort") as SortOption) ?? "newest");
+  const [sort, setSort] = useState<SortOption>((searchParams.get("sort") as SortOption) ?? "recommended");
   const [view, setView] = useState<ViewMode>((searchParams.get("view") as ViewMode) ?? "grid");
 
   // `date` deep-links from the landing search but isn't an in-page control
@@ -134,10 +133,18 @@ export default function VendorsPageContent({ data }: { data: VendorsPageData }) 
     keepTrackingParams(searchParams, params);
     if (search) params.set("q", search);
     if (category !== "all") params.set("category", category);
-    if (sort !== "newest") params.set("sort", sort);
+    if (sort !== "recommended") params.set("sort", sort);
     if (view !== "grid") params.set("view", view);
     const query = params.toString();
-    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+    // history.replaceState, not router.replace (same fix as the package
+    // listing): /vendors is force-dynamic, so router.replace re-ran the server
+    // component and its backend calls on EVERY keystroke in the search box,
+    // which hit the API's rate limit (429) and crashed the page with "This page
+    // couldn't load". Next keeps useSearchParams in sync with replaceState.
+    const url = query ? `${pathname}?${query}` : pathname;
+    if (url !== `${window.location.pathname}${window.location.search}`) {
+      window.history.replaceState(window.history.state, "", url);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [search, category, sort, view]);
 
@@ -176,7 +183,7 @@ export default function VendorsPageContent({ data }: { data: VendorsPageData }) 
       isFirstRun.current = false;
       if (
         category === "all" &&
-        sort === "newest" &&
+        sort === "recommended" &&
         !debouncedSearch &&
         !eventTypeParam &&
         !localityParam &&

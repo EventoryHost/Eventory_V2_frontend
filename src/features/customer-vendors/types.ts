@@ -148,9 +148,10 @@ export const EMPTY_SELECTED_FILTERS: SelectedFilters = {
  * price sorts this menu used to offer went with the switch to vendor rows —
  * a vendor has no price to order by.
  */
-export type SortOption = "newest" | "top-rated";
+export type SortOption = "recommended" | "newest" | "top-rated";
 
 export const SORT_OPTIONS: { id: SortOption; label: string }[] = [
+  { id: "recommended", label: "Recommended" },
   { id: "newest", label: "What's New" },
   { id: "top-rated", label: "Top Rated" },
 ];

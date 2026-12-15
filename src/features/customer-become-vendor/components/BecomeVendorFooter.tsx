@@ -11,9 +11,7 @@ const LINK_GROUPS = [
     title: "Company",
     links: [
       { label: "About Us", href: "/about-us" },
-      { label: "Careers", href: "#" },
       { label: "Become a vendor", href: "/become-a-vendor" },
-      { label: "Corporate Events", href: "#" },
       { label: "Blog", href: "#" },
     ],
   },
@@ -36,11 +34,9 @@ const SOCIALS = [
 ];
 
 const BOTTOM_LINKS = [
-  { label: "FAQs", href: "#" },
   { label: "Help Center", href: "#" },
-  { label: "Contacts", href: "/contact" },
-  { label: "Privacy Policy", href: "#" },
-  { label: "Terms", href: "#" },
+  { label: "Privacy Policy", href: "/privacy-policy" },
+  { label: "Terms", href: "/terms" },
 ];
 
 export default function BecomeVendorFooter() {

@@ -5,7 +5,8 @@ import Link from "next/link";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import ProductCard, { type ProductCardProps } from "./ProductCard";
 import {
-  browsePackages,
+  getPopularPackages,
+  getTopEventTypePackages,
   getPackageImage,
   getPackageCardStats,
   getPackageStartingPrice,
@@ -13,7 +14,7 @@ import {
   getPackageCapacityLabel,
   type RawPackage,
 } from "@/lib/customerDiscoveryApi";
-import { CATEGORY_TO_VENDOR_TYPE, VENDOR_TYPE_TO_CATEGORY } from "@/lib/vendorType";
+import { VENDOR_TYPE_TO_CATEGORY } from "@/lib/vendorType";
 import { VENDOR_CATEGORIES } from "@/features/customer-vendors/data/filterConfig";
 import { CATEGORY_META } from "@/lib/categoryMeta";
 import { getServiceAreaNames, sanitizeCityName } from "@/lib/vendorLocation";
@@ -52,8 +53,8 @@ function toProductCardProps(pkg: RawPackage): ProductCardProps {
   };
 }
 
-// Static placeholder — shown until GET /customer/packages/popular resolves,
-// or if it fails.
+// Static placeholder — shown until the packages request resolves, or if it
+// fails.
 const FALLBACK_PACKAGES: ProductCardProps[] = Array.from({ length: 6 }, () => ({
   image: "/images/customer/packages-pics.png",
   categoryLabel: "Makeup Artist",
@@ -70,9 +71,9 @@ const FALLBACK_PACKAGES: ProductCardProps[] = Array.from({ length: 6 }, () => ({
 
 const SCROLL_AMOUNT = 336;
 
-// Two newest packages per category, decorators first.
-const CATEGORY_ORDER = ["decorator", "makeup-artist", "photographer", "dj-artist", "caterer", "venue-provider"];
-const PACKAGES_PER_CATEGORY = 2;
+// Two packages each for the most-booked event types, most-booked first.
+const PACKAGE_COUNT = 12;
+const PACKAGES_PER_EVENT_TYPE = 2;
 
 export default function PackagesCarousel() {
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -80,18 +81,14 @@ export default function PackagesCarousel() {
 
   useEffect(() => {
     let cancelled = false;
-    Promise.all(
-      CATEGORY_ORDER.map((slug) =>
-        browsePackages({ vendorType: CATEGORY_TO_VENDOR_TYPE[slug], sort: "newest", limit: PACKAGES_PER_CATEGORY })
-          .then((response) => response.packages.slice(0, PACKAGES_PER_CATEGORY))
-          // One failing category shouldn't empty the whole row.
-          .catch(() => [] as RawPackage[])
-      )
-    ).then((groups) => {
-      const all = groups.flat();
-      if (cancelled || all.length === 0) return;
-      setPackages(all.map(toProductCardProps));
-    });
+    getTopEventTypePackages({ limit: PACKAGE_COUNT, perType: PACKAGES_PER_EVENT_TYPE })
+      // Keeps real packages on screen if the API predates this endpoint.
+      .catch(() => getPopularPackages({ limit: PACKAGE_COUNT }))
+      .then(({ packages: found }) => {
+        if (cancelled || found.length === 0) return;
+        setPackages(found.map(toProductCardProps));
+      })
+      .catch(() => {});
     return () => {
       cancelled = true;
     };

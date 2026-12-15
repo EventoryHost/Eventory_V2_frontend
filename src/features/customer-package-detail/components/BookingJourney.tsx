@@ -14,7 +14,7 @@ const PHASES = [
   {
     label: "Choose",
     summary: "Find the right package and share anything extra you need.",
-    image: `${IMG_DIR}/phase-1.png`,
+    image: `${IMG_DIR}/phase-1.webp`,
     imageSize: 182,
     mobileImageSize: 182,
     gradient: "linear-gradient(147deg, #fff 2%, #FEF5F7 99.8%)",
@@ -32,7 +32,7 @@ const PHASES = [
   {
     label: "Confirm",
     summary: "Your final price and details, then your booking is locked in.",
-    image: `${IMG_DIR}/phase-2.png`,
+    image: `${IMG_DIR}/phase-2.webp`,
     imageSize: 177,
     mobileImageSize: 139,
     gradient: "linear-gradient(133deg, #fff 4.9%, #FEF5F7 102.5%)",
@@ -50,7 +50,7 @@ const PHASES = [
   {
     label: "Prepare & arrive",
     summary: "Your vendor gets ready, then arrives at your setup slot.",
-    image: `${IMG_DIR}/phase-3.png`,
+    image: `${IMG_DIR}/phase-3.webp`,
     imageSize: 177,
     mobileImageSize: 143,
     gradient: "linear-gradient(133deg, #fff 4.9%, #FEF5F7 102.5%)",
@@ -68,7 +68,7 @@ const PHASES = [
   {
     label: "Approve & pay",
     summary: "You approve the setup. Eventory holds payment until handover.",
-    image: `${IMG_DIR}/phase-4.png`,
+    image: `${IMG_DIR}/phase-4.webp`,
     imageSize: 177,
     mobileImageSize: 142,
     gradient: "linear-gradient(133deg, #fff 4.9%, #FEF5F7 102.5%)",
@@ -86,7 +86,7 @@ const PHASES = [
   {
     label: "Wrap up",
     summary: "Teardown, then your feedback closes the booking.",
-    image: `${IMG_DIR}/phase-5.png`,
+    image: `${IMG_DIR}/phase-5.webp`,
     imageSize: 196,
     mobileImageSize: 175,
     gradient: "linear-gradient(133deg, #fff 4.9%, #FEF5F7 102.5%)",
@@ -223,8 +223,19 @@ export default function BookingJourney() {
 
           {/* Stacked deck: two peeking cards behind, and every phase card in one grid cell. */}
           <div className="relative pr-0 sm:pr-[80px]">
-            <div className="absolute top-[17px] right-0 bottom-[17px] left-[172px] hidden rounded-3xl border border-[#E4E4E7] bg-[#F4F4F5] sm:block" />
-            <div className="absolute top-[9px] right-[40px] bottom-[8px] left-[86px] hidden rounded-3xl border border-[#E4E4E7] bg-[#FAFAFA] sm:block" />
+            {/* Peeking cards (Figma 3642:95809 / 95812): each carries its own empty art panel on the right, like the real card. */}
+            <div className="absolute top-[17px] right-0 bottom-[17px] left-[172px] hidden overflow-hidden rounded-3xl border border-[#E4E4E7] bg-[#F4F4F5] sm:block">
+              <div
+                className="absolute top-[11px] right-[11px] bottom-[11px] w-[176px] rounded-xl border border-[#E4E4E7]"
+                style={{ backgroundImage: "linear-gradient(131deg, #fff 4.9%, #FEF5F7 102.5%)" }}
+              />
+            </div>
+            <div className="absolute top-[9px] right-[40px] bottom-[8px] left-[86px] hidden overflow-hidden rounded-3xl border border-[#E4E4E7] bg-[#FAFAFA] sm:block">
+              <div
+                className="absolute top-3.5 right-[11px] bottom-2 w-[176px] rounded-xl border border-[#E4E4E7]"
+                style={{ backgroundImage: "linear-gradient(131deg, #fff 4.9%, #FEF5F7 102.5%)" }}
+              />
+            </div>
 
             <div className="relative grid">
               {PHASES.map((phase, index) => {
@@ -266,6 +277,8 @@ export default function BookingJourney() {
                       <img
                         src={phase.image}
                         alt=""
+                        loading="lazy"
+                        decoding="async"
                         width={phase.imageSize}
                         height={phase.imageSize}
                         className="max-w-none object-cover"
@@ -380,6 +393,8 @@ export default function BookingJourney() {
                       <img
                         src={phase.image}
                         alt=""
+                        loading="lazy"
+                        decoding="async"
                         className="max-w-none object-cover"
                         style={{ width: phase.mobileImageSize, height: phase.mobileImageSize }}
                       />

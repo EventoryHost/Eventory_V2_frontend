@@ -6,6 +6,7 @@ import { DUMMY_ENQUIRIES, DetailedEnquiry } from '../../../data/mockData';
 import { apiUrl } from '@/lib/api';
 import { motion, AnimatePresence } from 'framer-motion';
 import { AddonModal, Addon } from '@/features/packages/components/AddonModal';
+import { uploadAuthHeaders } from "@/lib/uploadAuth";
 
 function localFormatMoney(amount?: number) {
   if (amount === undefined || amount === null) return '0';
@@ -117,7 +118,7 @@ export default function CustomiseProposalPage() {
       const formData = new FormData();
       formData.append('file', file);
       
-      const res = await fetch('/api/upload', {
+      const res = await fetch('/api/upload', { headers: uploadAuthHeaders(),
         method: 'POST',
         body: formData,
       });

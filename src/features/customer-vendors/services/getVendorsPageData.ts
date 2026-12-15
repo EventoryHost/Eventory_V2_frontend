@@ -18,7 +18,7 @@ import { groupEventCategories } from "@/lib/eventCategoryGroups";
  */
 export async function getVendorsPageData(): Promise<VendorsPageData> {
   const [vendorsResponse, filtersResponse] = await Promise.all([
-    browseVendors({ sort: "newest", page: 1, limit: VENDORS_PAGE_SIZE }),
+    browseVendors({ sort: "recommended", page: 1, limit: VENDORS_PAGE_SIZE }),
     getVendorFilters(),
   ]);
 

@@ -11,6 +11,7 @@ import VenueStep3PricingAndPolicies from './Step3PricingAndPolicies';
 import VenueStep4SampleMedia from './Step4SampleMedia';
 import { Addon } from '../../components/AddonModal';
 import { PolicyFile, SampleMediaFile, GuestTier } from '../../shared/types';
+import { uploadAuthHeaders } from "@/lib/uploadAuth";
 
 const FLOW_CONFIG = {
     vendorName: 'Venue Provider',
@@ -424,7 +425,7 @@ export default function VenueFlow({ onExitFlow }: { onExitFlow?: () => void }) {
                                 const formData = new FormData();
                                 formData.append('file', pf.file);
                                 formData.append('uploadType', 'policies');
-                                const uploadRes = await fetch('/api/upload', { method: 'POST', body: formData });
+                                const uploadRes = await fetch('/api/upload', { headers: uploadAuthHeaders(), method: 'POST', body: formData });
                                 if (uploadRes.ok) {
                                     const uploadData = await uploadRes.json();
                                     if (uploadData.url) uploadedPolicyUrls.push(uploadData.url);
@@ -443,7 +444,7 @@ export default function VenueFlow({ onExitFlow }: { onExitFlow?: () => void }) {
                                 const formData = new FormData();
                                 formData.append('file', m.file);
                                 formData.append('uploadType', 'media');
-                                const uploadRes = await fetch('/api/upload', { method: 'POST', body: formData });
+                                const uploadRes = await fetch('/api/upload', { headers: uploadAuthHeaders(), method: 'POST', body: formData });
                                 if (uploadRes.ok) {
                                     const uploadData = await uploadRes.json();
                                     if (uploadData.url) mediaUrls.push(uploadData.url);
@@ -483,7 +484,7 @@ export default function VenueFlow({ onExitFlow }: { onExitFlow?: () => void }) {
                         for (const m of ihs.media) {
                             if (m.file) {
                                 const formData = new FormData(); formData.append('file', m.file);
-                                const uploadRes = await fetch('/api/upload', { method: 'POST', body: formData });
+                                const uploadRes = await fetch('/api/upload', { headers: uploadAuthHeaders(), method: 'POST', body: formData });
                                 if (uploadRes.ok) { const data = await uploadRes.json(); if (data.url) mediaUrls.push(data.url); }
                             } else if (m.preview && !m.preview.startsWith('blob:')) { mediaUrls.push(m.preview); }
                         }
@@ -549,7 +550,7 @@ export default function VenueFlow({ onExitFlow }: { onExitFlow?: () => void }) {
                     for (const f of files) {
                         if (f.file) {
                             const fd = new FormData(); fd.append('file', f.file);
-                            const res = await fetch('/api/upload', { method: 'POST', body: fd });
+                            const res = await fetch('/api/upload', { headers: uploadAuthHeaders(), method: 'POST', body: fd });
                             if (res.ok) { const data = await res.json(); if (data.url) urls.push({ url: data.url, name: f.name }); }
                         } else if (f.preview) {
                             urls.push({ url: f.preview, name: f.name });
@@ -636,7 +637,7 @@ export default function VenueFlow({ onExitFlow }: { onExitFlow?: () => void }) {
                     for (const f of files) {
                         if (f.file) {
                             const fd = new FormData(); fd.append('file', f.file);
-                            const res = await fetch('/api/upload', { method: 'POST', body: fd });
+                            const res = await fetch('/api/upload', { headers: uploadAuthHeaders(), method: 'POST', body: fd });
                             if (res.ok) { const data = await res.json(); if (data.url) uploadedUrls.push({ url: data.url, type: f.file.type.startsWith('image/') ? 'Image' : 'Video' }); }
                         } else if (f.preview && !f.preview.startsWith('blob:')) {
                             uploadedUrls.push({ url: f.preview, type: 'Image' });

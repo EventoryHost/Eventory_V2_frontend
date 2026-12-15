@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Image from "next/image";
 import { OPEN_CUSTOMISE_EVENT } from "@/features/customer-help/helpContext";
 import { ChevronRight, XCircle } from "lucide-react";
 import type { IncludedItemEntry, IncludedItemLine } from "../types";
@@ -207,7 +208,7 @@ export default function IncludedItems({
                     aria-label={`View larger image of ${setup.title}`}
                     className="relative h-[178px] w-full shrink-0 overflow-hidden rounded-xl sm:w-[216px]"
                   >
-                    <img src={setup.image} alt={setup.title} className="block h-full w-full object-cover" />
+                    <Image src={setup.image} alt={setup.title} fill sizes="(min-width: 640px) 216px, 100vw" className="object-cover" />
                   </button>
                 ) : (
                   <div className="relative h-[178px] w-full shrink-0 overflow-hidden rounded-xl sm:w-[216px]">
@@ -308,18 +309,22 @@ export default function IncludedItems({
                         {liveItems.map((line) => (
                           <div
                             key={line.id}
-                            className={`flex flex-wrap items-center gap-2 ${line.removalRequested ? "text-neutral-tertiary line-through" : ""}`}
+                            className={`flex items-start gap-2 ${line.removalRequested ? "text-neutral-tertiary line-through" : ""}`}
                           >
                             {/* Figma node 3233:25983 — the filled pink check
                                 circle, replacing the generic green outline
                                 lucide icon. */}
-                            <img
-                              src="/images/customer/package-detail/item-check-circle.svg"
-                              alt=""
-                              className={`h-3.5 w-3.5 shrink-0 ${line.removalRequested ? "opacity-40 grayscale" : ""}`}
-                            />
+                            <span className="flex h-5 shrink-0 items-center">
+                              <img
+                                src="/images/customer/package-detail/item-check-circle.svg"
+                                alt=""
+                                className={`h-3.5 w-3.5 shrink-0 ${line.removalRequested ? "opacity-40 grayscale" : ""}`}
+                              />
+                            </span>
+                            {/* Inline flow: the badges continue on the last line of the name instead of starting a new row. */}
+                            <span className="min-w-0 flex-1">
                             <span
-                              className={`font-figtree text-[14px] leading-[20px] ${line.removalRequested ? "" : "text-[#3F3F47]"}`}
+                              className={`font-figtree text-[14px] leading-5 ${line.removalRequested ? "" : "text-[#3F3F47]"}`}
                             >
                               {/* Volume (Low/Medium/High density) only
                                   applies to Flowers (2026-10-04) and
@@ -328,14 +333,22 @@ export default function IncludedItems({
                                   dropped whenever it applies — same rule as
                                   SetupDetailPanel/CustomizeWorkshopModal. */}
                               {line.label}
-                              {!(line.category === "Flowers" && line.volume) && ` × ${line.qty}`}
+                              {!(line.category === "Flowers" && line.volume) && (
+                                <>
+                                  {" "}
+                                  <span className="whitespace-nowrap">×&nbsp;{line.qty}</span>
+                                </>
+                              )}
                             </span>
-                            {!line.removalRequested && <ItemColourBadge item={withLiveColours(setup.id, line)} />}
-                            {line.isNew && (
+                            <span className="ml-2 inline-flex flex-wrap items-center gap-1.5 align-middle empty:hidden">
+                              {!line.removalRequested && <ItemColourBadge item={withLiveColours(setup.id, line)} />}
+                              {line.isNew && (
                               <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 no-underline">
                                 New
                               </span>
                             )}
+                            </span>
+                          </span>
                           </div>
                         ))}
                       </div>
@@ -385,9 +398,9 @@ export default function IncludedItems({
                       type="button"
                       onClick={() => setExpandedImageSetupId(setup.id)}
                       aria-label={`View larger image of ${setup.title}`}
-                      className="h-[74px] w-[95px] shrink-0 overflow-hidden rounded-xl"
+                      className="relative h-[74px] w-[95px] shrink-0 overflow-hidden rounded-xl"
                     >
-                      <img src={setup.image} alt={setup.title} className="block h-full w-full object-cover" />
+                      <Image src={setup.image} alt={setup.title} fill sizes="95px" className="object-cover" />
                     </button>
                   ) : (
                     <div className="relative h-[74px] w-[95px] shrink-0 overflow-hidden rounded-xl">
@@ -451,25 +464,37 @@ export default function IncludedItems({
                       {shownItems.map((line) => (
                         <div
                           key={line.id}
-                          className={`flex flex-wrap items-center gap-2 ${line.removalRequested ? "text-neutral-tertiary line-through" : ""}`}
+                          className={`flex items-start gap-2 ${line.removalRequested ? "text-neutral-tertiary line-through" : ""}`}
                         >
-                          <img
-                            src="/images/customer/package-detail/item-check-circle.svg"
-                            alt=""
-                            className={`h-3.5 w-3.5 shrink-0 ${line.removalRequested ? "opacity-40 grayscale" : ""}`}
-                          />
-                          <span
-                            className={`font-figtree text-[14px] leading-5 ${line.removalRequested ? "" : "text-[#3F3F47]"}`}
-                          >
-                            {line.label}
-                            {!(line.category === "Flowers" && line.volume) && ` × ${line.qty}`}
+                          <span className="flex h-5 shrink-0 items-center">
+                            <img
+                              src="/images/customer/package-detail/item-check-circle.svg"
+                              alt=""
+                              className={`h-3.5 w-3.5 shrink-0 ${line.removalRequested ? "opacity-40 grayscale" : ""}`}
+                            />
                           </span>
-                          {!line.removalRequested && <ItemColourBadge item={withLiveColours(setup.id, line)} />}
-                          {line.isNew && (
+                          {/* Inline flow: the badges continue on the last line of the name instead of starting a new row. */}
+                            <span className="min-w-0 flex-1">
+                            <span
+                              className={`font-figtree text-[14px] leading-5 ${line.removalRequested ? "" : "text-[#3F3F47]"}`}
+                            >
+                            {line.label}
+                              {!(line.category === "Flowers" && line.volume) && (
+                                <>
+                                  {" "}
+                                  <span className="whitespace-nowrap">×&nbsp;{line.qty}</span>
+                                </>
+                              )}
+                            </span>
+                            <span className="ml-2 inline-flex flex-wrap items-center gap-1.5 align-middle empty:hidden">
+                              {!line.removalRequested && <ItemColourBadge item={withLiveColours(setup.id, line)} />}
+                              {line.isNew && (
                             <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 no-underline">
                               New
                             </span>
                           )}
+                            </span>
+                          </span>
                         </div>
                       ))}
                       {liveItems.length > 3 && (

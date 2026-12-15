@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import CarouselDots from "./CarouselDots";
 import TrendingEventCard, {
   type TrendingEventCardProps,
 } from "./TrendingEventCard";
@@ -66,13 +67,14 @@ export default function TrendingEventsCarousel() {
   };
 
   return (
+    <>
     <div
       ref={scrollRef}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={endDrag}
       onPointerLeave={endDrag}
-      className={`flex gap-6 overflow-x-auto pb-2 pr-4 select-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:pr-6 lg:pr-16 ${
+      className={`flex snap-x snap-mandatory gap-2 overflow-x-auto pb-2 pr-4 select-none sm:snap-none sm:gap-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:pr-6 lg:pr-16 ${
         isPointerDown ? "cursor-grabbing" : "cursor-grab"
       }`}
     >
@@ -80,5 +82,7 @@ export default function TrendingEventsCarousel() {
         <TrendingEventCard key={i} {...event} />
       ))}
     </div>
+    <CarouselDots scrollRef={scrollRef} count={EVENTS.length} />
+    </>
   );
 }

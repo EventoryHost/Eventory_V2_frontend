@@ -53,7 +53,10 @@ export default function ItemColourBadge({ item }: { item: IncludedItemLine }) {
 
   return (
     <span className="flex shrink-0 items-center gap-1.5 rounded-[6px] bg-[#F4F4F5] py-0.5 pr-2 pl-1.5">
-      <span className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: colour.swatch }} />
+      {/* Names that are not a real colour ("Theme Assorted", "Custom Theme") fall back to grey: show just the label. */}
+      {colour.swatch.toUpperCase() !== "#D0D0D0" && (
+        <span className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: colour.swatch }} />
+      )}
       <span className="font-figtree text-[12px] leading-4 font-medium whitespace-nowrap text-[#030303]">
         {colour.label}
       </span>

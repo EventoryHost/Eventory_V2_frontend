@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { X, Camera, Upload, Edit3, ChevronRight, Bell } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import BottomNav from '@/components/BottomNav';
+import { uploadAuthHeaders } from "@/lib/uploadAuth";
 
 const AVATARS = ['/images/male-avatar.png', '/images/female-avatar.png'];
 
@@ -355,7 +356,7 @@ export default function ViewProfilePage() {
                                 // 1. Upload file to S3 via the existing /api/upload route
                                 const formData = new FormData();
                                 formData.append('file', file);
-                                const uploadRes = await fetch('/api/upload', {
+                                const uploadRes = await fetch('/api/upload', { headers: uploadAuthHeaders(),
                                     method: 'POST',
                                     body: formData,
                                 });
@@ -774,7 +775,7 @@ export default function ViewProfilePage() {
                                         setIsUploadingPhoto(true);
                                         try {
                                             const fd = new FormData(); fd.append('file', file);
-                                            const res = await fetch('/api/upload', { method: 'POST', body: fd });
+                                            const res = await fetch('/api/upload', { headers: uploadAuthHeaders(), method: 'POST', body: fd });
                                             if (!res.ok) throw new Error();
                                             const { url } = await res.json();
                                             setTempProfileImage(url);
@@ -800,7 +801,7 @@ export default function ViewProfilePage() {
                                         setIsUploadingPhoto(true);
                                         try {
                                             const fd = new FormData(); fd.append('file', file);
-                                            const res = await fetch('/api/upload', { method: 'POST', body: fd });
+                                            const res = await fetch('/api/upload', { headers: uploadAuthHeaders(), method: 'POST', body: fd });
                                             if (!res.ok) throw new Error();
                                             const { url } = await res.json();
                                             setTempProfileImage(url);
