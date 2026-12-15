@@ -272,7 +272,7 @@ export async function getCart() {
 }
 
 export async function getCartQuote() {
-  return apiFetch<{ status: "SUCCESS"; quote: RawCartQuote | null; message?: string }>("/customer/cart/quote", {
+  return apiFetch<{ status: "SUCCESS"; quote: RawCartQuote | null; unselectedLines?: RawCartQuoteLine[]; message?: string }>("/customer/cart/quote", {
     auth: true,
     headers: guestHeaders(),
   });

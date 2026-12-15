@@ -321,9 +321,10 @@ export default function IncludedItems({
                                 className={`h-3.5 w-3.5 shrink-0 ${line.removalRequested ? "opacity-40 grayscale" : ""}`}
                               />
                             </span>
-                            <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+                            {/* Inline flow: the badges continue on the last line of the name instead of starting a new row. */}
+                            <span className="min-w-0 flex-1">
                             <span
-                              className={`font-figtree text-[14px] leading-[20px] ${line.removalRequested ? "" : "text-[#3F3F47]"}`}
+                              className={`font-figtree text-[14px] leading-5 ${line.removalRequested ? "" : "text-[#3F3F47]"}`}
                             >
                               {/* Volume (Low/Medium/High density) only
                                   applies to Flowers (2026-10-04) and
@@ -332,15 +333,22 @@ export default function IncludedItems({
                                   dropped whenever it applies — same rule as
                                   SetupDetailPanel/CustomizeWorkshopModal. */}
                               {line.label}
-                              {!(line.category === "Flowers" && line.volume) && ` × ${line.qty}`}
+                              {!(line.category === "Flowers" && line.volume) && (
+                                <>
+                                  {" "}
+                                  <span className="whitespace-nowrap">×&nbsp;{line.qty}</span>
+                                </>
+                              )}
                             </span>
-                            {!line.removalRequested && <ItemColourBadge item={withLiveColours(setup.id, line)} />}
-                            {line.isNew && (
+                            <span className="ml-2 inline-flex flex-wrap items-center gap-1.5 align-middle empty:hidden">
+                              {!line.removalRequested && <ItemColourBadge item={withLiveColours(setup.id, line)} />}
+                              {line.isNew && (
                               <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 no-underline">
                                 New
                               </span>
                             )}
                             </span>
+                          </span>
                           </div>
                         ))}
                       </div>
@@ -465,19 +473,27 @@ export default function IncludedItems({
                               className={`h-3.5 w-3.5 shrink-0 ${line.removalRequested ? "opacity-40 grayscale" : ""}`}
                             />
                           </span>
-                          <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
-                          <span
-                            className={`font-figtree text-[14px] leading-5 ${line.removalRequested ? "" : "text-[#3F3F47]"}`}
-                          >
+                          {/* Inline flow: the badges continue on the last line of the name instead of starting a new row. */}
+                            <span className="min-w-0 flex-1">
+                            <span
+                              className={`font-figtree text-[14px] leading-5 ${line.removalRequested ? "" : "text-[#3F3F47]"}`}
+                            >
                             {line.label}
-                            {!(line.category === "Flowers" && line.volume) && ` × ${line.qty}`}
-                          </span>
-                          {!line.removalRequested && <ItemColourBadge item={withLiveColours(setup.id, line)} />}
-                          {line.isNew && (
+                              {!(line.category === "Flowers" && line.volume) && (
+                                <>
+                                  {" "}
+                                  <span className="whitespace-nowrap">×&nbsp;{line.qty}</span>
+                                </>
+                              )}
+                            </span>
+                            <span className="ml-2 inline-flex flex-wrap items-center gap-1.5 align-middle empty:hidden">
+                              {!line.removalRequested && <ItemColourBadge item={withLiveColours(setup.id, line)} />}
+                              {line.isNew && (
                             <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 no-underline">
                               New
                             </span>
                           )}
+                            </span>
                           </span>
                         </div>
                       ))}

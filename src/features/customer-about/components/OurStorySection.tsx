@@ -137,6 +137,105 @@ function TimelineDot({ active }: { active: boolean }) {
   );
 }
 
+/**
+ * Phone / small-tablet timeline (Figma 4176:38125): a 24px rail on the left
+ * with a node per step. The pink line fills down the pale track as the page
+ * scrolls; a node turns pink once the fill has reached it. The fill is a
+ * scaleY transform written straight to the DOM from a rAF-throttled scroll
+ * handler (no React re-render per frame), so it tracks the scroll smoothly.
+ */
+function MobileTimeline() {
+  const trackRef = useRef<HTMLDivElement>(null);
+  const fillRef = useRef<HTMLDivElement>(null);
+  const nodeRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const [reached, setReached] = useState(1);
+
+  useEffect(() => {
+    let frame: number | null = null;
+
+    function measure() {
+      frame = null;
+      const track = trackRef.current;
+      const fill = fillRef.current;
+      if (!track || !fill) return;
+      const rect = track.getBoundingClientRect();
+      if (rect.height === 0) return;
+      // The line starts at the first node's centre (12px down) and the fill
+      // front sits at the middle of the viewport.
+      const lineHeight = rect.height - 12;
+      const front = Math.min(lineHeight, Math.max(0, window.innerHeight / 2 - rect.top - 12));
+      fill.style.transform = `scaleY(${lineHeight > 0 ? front / lineHeight : 0})`;
+
+      let count = 1;
+      nodeRefs.current.forEach((node, i) => {
+        if (!node) return;
+        const nodeRect = node.getBoundingClientRect();
+        if (nodeRect.top + nodeRect.height / 2 - rect.top - 12 <= front + 1) count = Math.max(count, i + 1);
+      });
+      setReached(count);
+    }
+
+    function onScroll() {
+      if (frame != null) return;
+      frame = requestAnimationFrame(measure);
+    }
+
+    measure();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      if (frame != null) cancelAnimationFrame(frame);
+    };
+  }, []);
+
+  return (
+    <div ref={trackRef} className="relative mx-auto mt-6 flex max-w-[560px] flex-col lg:hidden">
+      <div aria-hidden className="absolute top-3 bottom-0 left-[10px] w-1 rounded-[2px] bg-[#FEF5F7]">
+        <div
+          ref={fillRef}
+          className="h-full origin-top rounded-[2px] bg-[#F0596F] will-change-transform"
+          style={{ transform: "scaleY(0)" }}
+        />
+      </div>
+
+      {STEPS.map((step, i) => (
+        <div key={step.tag} className="relative flex items-start gap-3">
+          <div
+            ref={(el) => {
+              nodeRefs.current[i] = el;
+            }}
+            className="relative z-10 size-6 shrink-0"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={i < reached ? "/images/customer/about/timeline-node-active.svg" : "/images/customer/about/timeline-node.svg"}
+              alt=""
+              width={24}
+              height={24}
+              className="block size-6"
+            />
+          </div>
+          <div className={`flex min-w-0 flex-1 flex-col gap-4 ${i < STEPS.length - 1 ? "pb-8" : ""}`}>
+            <div className="flex flex-col gap-3">
+              <div className="flex flex-col gap-1">
+                <p className="font-figtree text-[12px] leading-[18px] font-semibold text-[#EA1D3B] uppercase [text-shadow:0_0_4px_rgba(0,0,0,0.1)]">
+                  {step.tag}
+                </p>
+                <h3 className="font-figtree text-[20px] leading-7 font-semibold text-[#3C060D]">{step.title}</h3>
+              </div>
+              <p className="font-figtree text-[14px] leading-5 font-medium tracking-[-0.14px] text-[#3F3F47]">{step.description}</p>
+            </div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={step.image} alt="" className="h-[217px] w-full rounded-2xl object-cover" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export default function OurStorySection() {
   const trackRef = useRef<HTMLDivElement>(null);
   const dotRefs = useRef<(HTMLDivElement | null)[]>([]);
@@ -156,6 +255,7 @@ export default function OurStorySection() {
       const track = trackRef.current;
       if (!track) return;
       const rect = track.getBoundingClientRect();
+      if (rect.height === 0) return;
       // Fraction of the track's own height that's above the viewport's
       // vertical center — 0 before the track reaches center, 1 once its
       // bottom has scrolled past center. This is what makes the highlighted
@@ -211,7 +311,9 @@ export default function OurStorySection() {
         </h2>
       </div>
 
-      <div ref={trackRef} className="relative mx-auto mt-16 max-w-[1245px]">
+      <MobileTimeline />
+
+      <div ref={trackRef} className="relative mx-auto mt-16 hidden max-w-[1245px] lg:block">
         {/* Center timeline — desktop/tablet only; mobile just stacks the
             steps with no line (nothing to align it against in one column). */}
         <div className="absolute top-0 left-1/2 hidden h-full w-[8px] -translate-x-1/2 rounded-full bg-[#FDEEF0] lg:block">

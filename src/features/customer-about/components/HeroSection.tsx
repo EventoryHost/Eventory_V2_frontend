@@ -17,28 +17,31 @@ export default function HeroSection() {
     // the image down — it's `absolute` over a static photo, so the only
     // way to open a gap above the stage graphic baked into that photo is
     // moving the whole text block further up).
-    <section className="relative w-full aspect-[1672/941]">
+    <section className="relative flex w-full flex-col sm:block sm:aspect-[1672/941]">
+      {/* Phone: the photo is cropped as in the mobile design (Figma 4169:143707) — 130% tall, shifted up 27%. */}
+      <div className="relative order-2 aspect-[2.311] w-full overflow-hidden sm:absolute sm:inset-0 sm:aspect-auto sm:h-full">
       <img
         src="/images/customer/about-us-hero-event.png"
         alt="An outdoor corporate event at dusk — a stage reading 'Building What's Next' with string lights, lanterns and guests mingling at cocktail tables"
-        className="absolute inset-0 h-full w-full object-cover"
+        className="absolute top-[-27.24%] left-0 h-[130.09%] w-full max-w-none object-cover sm:inset-0 sm:top-0 sm:h-full"
       />
+      </div>
 
-      <div className="absolute inset-x-0 top-[calc(12.8%-100px)] z-10 mx-auto flex max-w-[745px] flex-col items-center gap-5 px-4 text-center">
+      <div className="order-1 z-10 mx-auto w-full px-4 pt-6 pb-6 sm:absolute sm:inset-x-0 sm:top-[calc(12.8%-100px)] sm:p-0 flex max-w-[745px] flex-col items-center gap-4 sm:gap-5 sm:px-4 text-center">
         <div className="rounded-[49px] bg-[linear-gradient(90deg,_#FFF0F2_0%,_#FFFFFF_100%)] px-[9px] py-[7px] shadow-[0_0_0_1px_#FFE0E4]">
-          <span className="font-figtree text-[14px] leading-[16px] font-semibold tracking-[-0.56px] text-[#EA1D3B]">
+          <span className="font-figtree text-[14px] leading-[16px] font-semibold tracking-[-0.56px] text-[#D92640] sm:text-[#EA1D3B]">
             About Us
           </span>
         </div>
 
-        <h1 className="font-figtree text-[20px] leading-[1.05] font-medium tracking-[-0.96px] text-[#1E0306] sm:text-[28px] lg:text-[48px]">
+        <h1 className="mb-1 font-figtree sm:mb-0 text-[28px] leading-9 font-medium tracking-[-0.56px] text-[#49040E] sm:leading-[1.05] sm:tracking-[-0.96px] sm:text-[#1E0306] lg:text-[48px]">
           We bring the right people together to create{" "}
           <span className="italic" style={{ fontFamily: "var(--font-lora)", color: "#F0596F" }}>
             unforgettable events
           </span>
         </h1>
 
-        <p className="hidden max-w-[492px] font-figtree text-[16px] leading-[1.35] font-normal tracking-[-0.32px] text-[#636363] sm:block">
+        <p className="max-w-[492px] font-figtree text-[14px] leading-5 font-normal tracking-[-0.28px] text-[#636363] sm:text-[16px] sm:leading-[1.35] sm:tracking-[-0.32px]">
           Eventory connects customers, vendors, and services to make event planning feel simpler, smoother, and more memorable
         </p>
       </div>
