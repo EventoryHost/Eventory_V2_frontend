@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { MapPin, Users, Loader2 } from "lucide-react";
 import AuthModal from "@/features/customer-auth/components/AuthModal";
 import type { IncludedItemEntry, SelectedAddon } from "../types";
@@ -71,6 +71,7 @@ export default function StickyBookingCard({
     location,
     setLocation,
     setVerifiedLocation,
+    verifiedLocation,
     isLocationAutoFilled,
     setIsLocationAutoFilled,
     isDetectingLocation,
@@ -114,7 +115,27 @@ export default function StickyBookingCard({
   });
 
   const [isAreasOpen, setIsAreasOpen] = useState(false);
-  const locationUnavailable = serviceability.status === "ready" && !serviceability.data.serviceable;
+  // Free text with no pincode that wasn't picked from the suggestions can't be
+  // confirmed, and booking stays blocked for it — so once the customer leaves
+  // the field it gets the same "not available" notice as a confirmed miss.
+  const [locationBlurred, setLocationBlurred] = useState(true); // not focused yet, e.g. prefilled from the listing page
+  const locationInputRef = useRef<HTMLInputElement>(null);
+  const confirmedUnavailable = serviceability.status === "ready" && !serviceability.data.serviceable;
+  const locationUnconfirmed = serviceability.status === "no-pincode" && locationBlurred;
+  const locationUnavailable = confirmedUnavailable || locationUnconfirmed;
+
+  function focusLocationField() {
+    const input = locationInputRef.current;
+    if (!input) return;
+    input.scrollIntoView({ block: "center", behavior: "smooth" });
+    input.focus({ preventScroll: true });
+  }
+
+  // A confirmed "not available" answer arrives after the customer has typed;
+  // bring them back to the field so the notice is what they see.
+  useEffect(() => {
+    if (confirmedUnavailable) focusLocationField();
+  }, [confirmedUnavailable]);
 
   return (
     <div id="booking-card" className="sticky top-20 z-10">
@@ -163,17 +184,23 @@ export default function StickyBookingCard({
                 value={location}
                 onChange={(event) => {
                   setLocation(event.target.value);
+                  setLocationBlurred(false);
                   setIsLocationAutoFilled(false);
                   setLocationDetectError(null);
                   suggest.onUserType();
                 }}
                 onKeyDown={suggest.handleKeyDown}
-                onBlur={() => suggest.setOpen(false)}
+                ref={locationInputRef}
+                onBlur={() => {
+                  suggest.setOpen(false);
+                  setLocationBlurred(true);
+                }}
                 autoComplete="off"
                 role="combobox"
                 aria-expanded={suggest.open}
                 aria-autocomplete="list"
                 onFocus={() => {
+                  setLocationBlurred(false);
                   // Clicking in to edit the auto-detected guess clears it
                   // outright, rather than leaving the customer to
                   // select-all/backspace it before typing their real one.
@@ -214,7 +241,8 @@ export default function StickyBookingCard({
             {locationDetectError && (
               <p className="mt-1.5 font-figtree text-[11px] font-medium text-error-700">{locationDetectError}</p>
             )}
-            <LocationServiceability state={serviceability} onCheckLocations={() => setIsAreasOpen(true)} />
+            <LocationServiceability state={serviceability} unconfirmed={locationUnconfirmed}
+              verified={verifiedLocation !== null && location.trim() === verifiedLocation.trim()} onCheckLocations={() => setIsAreasOpen(true)} />
           </label>
 
           <SearchDatePicker
@@ -269,8 +297,8 @@ export default function StickyBookingCard({
         <div className="mt-5 flex gap-3">
           <button
             type="button"
-            onClick={requestAddToCart}
-            disabled={isSubmitting || !detailsComplete}
+            onClick={locationUnavailable ? focusLocationField : requestAddToCart}
+            disabled={isSubmitting || (!detailsComplete && !locationUnavailable)}
             className="flex flex-1 items-center justify-center gap-1.5 rounded-full border border-[#E4E4E7] px-6 py-2.5 font-figtree text-[16px] leading-6 font-semibold text-[#3F3F47] transition hover:border-black/30 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {justAdded ? (
@@ -287,8 +315,8 @@ export default function StickyBookingCard({
           </button>
           <button
             type="button"
-            onClick={requestBookClick}
-            disabled={isSubmitting || !detailsComplete}
+            onClick={locationUnavailable ? focusLocationField : requestBookClick}
+            disabled={isSubmitting || (!detailsComplete && !locationUnavailable)}
             className="flex-1 rounded-full bg-[linear-gradient(-5.5deg,#D92640_14%,#F0596F_86%)] px-6 py-2.5 text-center font-figtree text-[16px] leading-6 font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {liveTokenAmount > 0 ? `Book at ${formatPrice(liveTokenAmount)}` : "Book now"}

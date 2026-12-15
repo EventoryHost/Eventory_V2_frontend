@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCustomerSession } from "@/features/customer-auth/hooks/useCustomerSession";
 import { addCartItem, getCart, updateCartItem, type RawCartEventDetails, type RawCustomizeRequest, type RawColourPreference } from "@/lib/customerCartApi";
 import { getConvenienceFeePreview, getPackageServiceability, getPackageSlots, type RawPdpConvenienceFee } from "@/lib/customerPackageDetailApi";
+import { suggestServiceLocations } from "@/lib/customerDiscoveryApi";
 import { detectCurrentLocation } from "@/lib/geocoding";
 import { ApiError } from "@/lib/apiClient";
 import type { CustomizeRequest, IncludedItemEntry, SelectedAddon } from "../types";
@@ -253,14 +254,10 @@ export function useBookingForm({
       setServiceability({ status: "idle" });
       return;
     }
-    const pincode = trimmed.match(/\b\d{6}\b/)?.[0];
-    if (!pincode) {
-      setServiceability({ status: "no-pincode" });
-      return;
-    }
+    const typedPincode = trimmed.match(/\b\d{6}\b/)?.[0];
     let cancelled = false;
-    setServiceability({ status: "loading" });
-    const timer = setTimeout(() => {
+    const controller = new AbortController();
+    const check = (pincode: string) =>
       getPackageServiceability(packageId, pincode)
         .then((data) => {
           if (!cancelled) setServiceability({ status: "ready", data });
@@ -268,9 +265,33 @@ export function useBookingForm({
         .catch(() => {
           if (!cancelled) setServiceability({ status: "error" });
         });
-    }, 500);
+    setServiceability({ status: "loading" });
+    const timer = setTimeout(
+      () => {
+        if (typedPincode) {
+          void check(typedPincode);
+          return;
+        }
+        // No pincode typed (e.g. "Vasundhara, Ghaziabad" prefilled from the
+        // listing page): resolve the place to a real serviceable locality and
+        // check that one. If it matches none, the text stays unconfirmed.
+        suggestServiceLocations(trimmed, controller.signal)
+          .then((list) => {
+            if (cancelled) return;
+            const lower = trimmed.toLowerCase();
+            const match = list.find((item) => lower.includes(item.area.toLowerCase()));
+            if (match) void check(match.pincode);
+            else setServiceability({ status: "no-pincode" });
+          })
+          .catch(() => {
+            if (!cancelled) setServiceability({ status: "no-pincode" });
+          });
+      },
+      typedPincode ? 500 : 300
+    );
     return () => {
       cancelled = true;
+      controller.abort();
       clearTimeout(timer);
     };
   }, [packageId, location, verifiedLocation]);
@@ -521,6 +542,7 @@ export function useBookingForm({
     location,
     setLocation,
     setVerifiedLocation,
+    verifiedLocation,
     isLocationAutoFilled,
     setIsLocationAutoFilled,
     isDetectingLocation,

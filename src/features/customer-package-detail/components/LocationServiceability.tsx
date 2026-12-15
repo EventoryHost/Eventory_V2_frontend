@@ -1,3 +1,4 @@
+import { Check } from "lucide-react";
 import type { RawPackageServiceability } from "@/lib/customerPackageDetailApi";
 
 export type ServiceabilityState =
@@ -17,11 +18,35 @@ export type ServiceabilityState =
 export default function LocationServiceability({
   state,
   onCheckLocations,
+  unconfirmed = false,
+  verified = false,
 }: {
   state: ServiceabilityState;
+  /** Typed text that couldn't be confirmed (no pincode, not picked from suggestions): shows the same "not available" notice. */
+  unconfirmed?: boolean;
+  /** Picked from the "Available in these areas" modal: already known to be served, so no check runs and the tick shows directly. */
+  verified?: boolean;
   /** When given, an unavailable location shows the short red notice (Figma 4236:43435) with a "Check locations" link that calls this. */
   onCheckLocations?: () => void;
 }) {
+  if (verified) {
+    return (
+      <p className="mt-1 hidden items-center gap-1 font-figtree text-[11px] leading-4 text-[#15803D] lg:flex">
+        <Check aria-hidden className="size-3 shrink-0" strokeWidth={2.5} />
+        Available at this location
+      </p>
+    );
+  }
+  if (unconfirmed && onCheckLocations) {
+    return (
+      <p className="mt-1 font-figtree text-[11px] leading-4 text-[#C81E0D]">
+        This Package isn&rsquo;t available at your location.{" "}
+        <button type="button" onClick={onCheckLocations} className="cursor-pointer underline">
+          Check locations
+        </button>
+      </p>
+    );
+  }
   if (state.status === "idle") return null;
   // The check itself failed. Saying nothing left the customer blocked with no explanation.
   if (state.status === "error") {
@@ -40,9 +65,13 @@ export default function LocationServiceability({
 
   const { data } = state;
   if (data.serviceable) {
-    return data.basis === "SERVICE_AREA_MATCH" ? (
-      <p className="mt-1.5 font-figtree text-[12px] font-medium text-success-700">Available at your location</p>
-    ) : null;
+    // Laptop view only, same 11px size as the "not available" notice.
+    return (
+      <p className="mt-1 hidden items-center gap-1 font-figtree text-[11px] leading-4 text-[#15803D] lg:flex">
+        <Check aria-hidden className="size-3 shrink-0" strokeWidth={2.5} />
+        Available at this location
+      </p>
+    );
   }
 
   if (onCheckLocations) {

@@ -32,17 +32,17 @@ export default function AddedAddonRow({
   return (
     <>
       {/* Mobile (Figma 3831:62783): photo | name ×qty + price, sub-line, colour + stepper. */}
-      <div className="flex items-start gap-3 md:hidden">
+      <div className="flex items-start gap-3 lg:hidden">
         <button
           type="button"
           onClick={() => setIsZoomed(true)}
           aria-label={`View larger image of ${addon.title}`}
           disabled={!addon.image}
-          className="relative h-[82px] w-[82px] shrink-0 overflow-hidden rounded-xl bg-neutral-subtle disabled:cursor-default"
+          className="relative h-[82px] w-[82px] shrink-0 overflow-hidden rounded-xl md:h-[76px] md:w-[76px] bg-neutral-subtle disabled:cursor-default"
         >
           {addon.image && <Image src={addon.image} alt={addon.title} fill sizes="82px" className="object-cover" />}
         </button>
-        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5 md:min-h-[76px] md:justify-between md:gap-0">
           <div>
             <div className="flex items-start justify-between gap-2 font-figtree font-semibold text-[#030303]">
               <p className="min-w-0 text-[14px] leading-5">
@@ -94,7 +94,7 @@ export default function AddedAddonRow({
         </div>
       </div>
 
-    <div className="hidden items-center gap-3 md:flex">
+    <div className="hidden items-center gap-3 lg:flex">
       <button
         type="button"
         onClick={() => setIsZoomed(true)}

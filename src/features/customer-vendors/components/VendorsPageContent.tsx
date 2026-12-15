@@ -38,7 +38,7 @@ export default function VendorsPageContent({ data }: { data: VendorsPageData }) 
 
   const [search, setSearch] = useState(searchParams.get("q") ?? "");
   const [category, setCategory] = useState(searchParams.get("category") ?? "all");
-  const [sort, setSort] = useState<SortOption>((searchParams.get("sort") as SortOption) ?? "newest");
+  const [sort, setSort] = useState<SortOption>((searchParams.get("sort") as SortOption) ?? "recommended");
   const [view, setView] = useState<ViewMode>((searchParams.get("view") as ViewMode) ?? "grid");
 
   // `date` deep-links from the landing search but isn't an in-page control
@@ -133,7 +133,7 @@ export default function VendorsPageContent({ data }: { data: VendorsPageData }) 
     keepTrackingParams(searchParams, params);
     if (search) params.set("q", search);
     if (category !== "all") params.set("category", category);
-    if (sort !== "newest") params.set("sort", sort);
+    if (sort !== "recommended") params.set("sort", sort);
     if (view !== "grid") params.set("view", view);
     const query = params.toString();
     // history.replaceState, not router.replace (same fix as the package
@@ -183,7 +183,7 @@ export default function VendorsPageContent({ data }: { data: VendorsPageData }) 
       isFirstRun.current = false;
       if (
         category === "all" &&
-        sort === "newest" &&
+        sort === "recommended" &&
         !debouncedSearch &&
         !eventTypeParam &&
         !localityParam &&

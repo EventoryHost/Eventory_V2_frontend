@@ -89,7 +89,11 @@ export default function CartItemRow({
       </div>
 
       {recommendedAddons.length > 0 && (
-        <AddonSection addons={recommendedAddons} onAdd={onAddRecommendedAddon} />
+        // md:pl-9 = checkbox (20px) + gap (16px), so this lines up with the
+        // card's left edge instead of the checkbox column.
+        <div className="md:pl-9">
+          <AddonSection addons={recommendedAddons} onAdd={onAddRecommendedAddon} />
+        </div>
       )}
     </div>
   );

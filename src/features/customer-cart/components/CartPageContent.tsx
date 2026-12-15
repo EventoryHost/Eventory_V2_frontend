@@ -88,6 +88,8 @@ export default function CartPageContent() {
   // Summary here render identically to Review's, before any checkout
   // session even exists.
   const [cartQuote, setCartQuote] = useState<RawCartQuote | null>(null);
+  // Priced lines of unselected items (display only, outside the totals).
+  const [unselectedLines, setUnselectedLines] = useState<RawCartQuote["lines"]>([]);
   const [isScheduleOpen, setIsScheduleOpen] = useState(false);
   // Phones only: the payment summary opens as a bottom sheet from the floater.
   const [isSummaryOpen, setIsSummaryOpen] = useState(false);
@@ -166,10 +168,14 @@ export default function CartPageContent() {
     let cancelled = false;
     getCartQuote()
       .then((response) => {
-        if (!cancelled) setCartQuote(response.quote);
+        if (cancelled) return;
+        setCartQuote(response.quote);
+        setUnselectedLines(response.unselectedLines ?? []);
       })
       .catch(() => {
-        if (!cancelled) setCartQuote(null);
+        if (cancelled) return;
+        setCartQuote(null);
+        setUnselectedLines([]);
       });
     return () => {
       cancelled = true;
@@ -509,7 +515,9 @@ export default function CartPageContent() {
           )}
 
           {vendors.map((item) => {
-            const price = lineTotalWithFee(cartQuote?.lines.find((line) => line.lineId === item.id));
+            const price = lineTotalWithFee(
+              cartQuote?.lines.find((line) => line.lineId === item.id) ?? unselectedLines.find((line) => line.lineId === item.id)
+            );
             return (
             <CartItemRow
               key={item.id}
