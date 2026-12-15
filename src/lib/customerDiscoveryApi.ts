@@ -93,6 +93,8 @@ export interface RawPackage {
      */
     included?: string[];
   };
+  /** Base price for the requested event date (listing responses sent with ?date=). */
+  dateBasePrice?: number;
   step3_policiesAndCharges: {
     packagePricing: { price: number; billingUnit?: string; noOfPeople?: string };
     /** Flat team & equipment charge, always added on top of the base price. */
@@ -298,7 +300,7 @@ export async function getTopEventTypePackages(params: { limit?: number; perType?
  * the card did. (The backend still filters and sorts on the base price.)
  */
 export function getPackageStartingPrice(pkg: RawPackage): number {
-  const base = pkg.step3_policiesAndCharges?.packagePricing?.price ?? 0;
+  const base = pkg.dateBasePrice ?? pkg.step3_policiesAndCharges?.packagePricing?.price ?? 0;
   return base > 0 ? base + (pkg.step3_policiesAndCharges?.teamAndEquipment?.price ?? 0) : 0;
 }
 
