@@ -6,6 +6,8 @@ export interface ComparePackageColumn {
   title: string;
   /** Variant tier ("Basic", "Premium"), shown after the title. */
   variantLabel?: string;
+  /** Vendor's display name, shown as "By …" on the mobile column header. */
+  vendorName?: string;
   categoryLabel: string;
   categoryIcon?: string;
   categoryGradientFrom?: string;

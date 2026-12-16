@@ -11,7 +11,7 @@ export default function PrivacyPolicyPageContent() {
               Eventory Privacy Policy
             </h1>
             <p className="font-figtree text-[14px] leading-5 tracking-[-0.28px] text-[#636363] md:text-[20px] md:tracking-[-0.4px]">
-              <strong className="font-bold">Last updated: </strong>[publication date]
+              <strong className="font-bold">Last updated: </strong>December 15, 2026
             </p>
           </div>
           <p className={`${BODY} text-[#636363]`}>
@@ -243,7 +243,7 @@ export default function PrivacyPolicyPageContent() {
 
           <PolicySection
             title="9. Children"
-            intro="Our services are not directed to children under [minimum age], and we do not knowingly collect their personal information. If you believe a child has given us information, contact us so we can delete it."
+            intro="Our services are not directed to children under 18, and we do not knowingly collect their personal information. If you believe a child has given us information, contact us so we can delete it."
           />
 
           <PolicySection
@@ -269,7 +269,7 @@ export default function PrivacyPolicyPageContent() {
                 <strong className="font-bold">Phone:</strong> +91 88007 25840
               </li>
               <li>
-                <strong className="font-bold">Grievance contact:</strong> [name, designation and email]
+                <strong className="font-bold">Grievance contact:</strong> Customer Support Executive (support@eventory.in)
               </li>
             </ul>
           </PolicySection>

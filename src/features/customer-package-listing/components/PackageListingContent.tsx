@@ -1,5 +1,6 @@
 "use client";
 
+import { getBookingPrefs, saveBookingPrefs } from "@/lib/bookingPrefs";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import Image from "next/image";
@@ -142,6 +143,17 @@ export default function PackageListingContent({ data }: { data: PackageListingDa
   // it). Landing's EventSearchCard is the first thing that actually sets
   // this URL param.
   const [date, setDate] = useState(searchParams.get("date") ?? "");
+  // No date in the URL: use the one the customer already gave (landing search
+  // or any package page) so every card shows the price for that date. A date
+  // in the URL wins, and is remembered in turn.
+  useEffect(() => {
+    const prefsDate = getBookingPrefs().date;
+    if (!searchParams.get("date") && prefsDate) setDate(prefsDate);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    if (date) saveBookingPrefs({ date });
+  }, [date]);
   // "Explore Packages" from Featured Upcoming Events (events page) links here
   // with a real event type + its most-booked service area. Not a sidebar
   // filter and not kept in the URL-sync effect below — it's a one-time entry
