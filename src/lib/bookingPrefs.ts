@@ -58,3 +58,47 @@ export function saveBookingPrefs(update: BookingPrefs) {
     // localStorage unavailable - nothing to remember.
   }
 }
+
+/** Removes one saved field (used when the customer clears it on purpose). */
+export function clearBookingPref(key: keyof BookingPrefs) {
+  try {
+    const next: BookingPrefs = { ...getBookingPrefs() };
+    delete next[key];
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+  } catch {
+    // localStorage unavailable - nothing to clear.
+  }
+}
+
+// The landing page's three search fields, remembered so they are still filled
+// in on the next visit. The date lives in the shared booking prefs above, so a
+// date picked on a package page shows up here too.
+const LANDING_KEY = "eventory_landing_search";
+
+export interface LandingSearch {
+  eventType?: string;
+  eventTypeLabel?: string;
+  vendorService?: string;
+}
+
+export function getLandingSearch(): LandingSearch {
+  try {
+    const parsed = JSON.parse(window.localStorage.getItem(LANDING_KEY) ?? "{}") as LandingSearch;
+    const out: LandingSearch = {};
+    for (const key of ["eventType", "eventTypeLabel", "vendorService"] as const) {
+      if (typeof parsed[key] === "string" && parsed[key]) out[key] = parsed[key];
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+/** Replaces the saved landing fields (an empty field is forgotten). */
+export function saveLandingSearch(value: LandingSearch) {
+  try {
+    window.localStorage.setItem(LANDING_KEY, JSON.stringify(value));
+  } catch {
+    // localStorage unavailable - nothing to remember.
+  }
+}

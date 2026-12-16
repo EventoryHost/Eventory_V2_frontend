@@ -8,7 +8,7 @@ import { toEventTypeDisplay, allowedServicesFor, ALL_SERVICE_OPTIONS } from "../
 import SearchFieldTrigger from "./SearchFieldTrigger";
 import SearchDropdownPanel from "./SearchDropdownPanel";
 import VendorServiceDropdownPanel from "./VendorServiceDropdownPanel";
-import { saveBookingPrefs } from "@/lib/bookingPrefs";
+import { clearBookingPref, getBookingPrefs, getLandingSearch, saveBookingPrefs, saveLandingSearch } from "@/lib/bookingPrefs";
 import SearchDatePicker from "./SearchDatePicker";
 
 type OpenField = "eventType" | "vendorService" | "date" | null;
@@ -102,6 +102,35 @@ export default function EventSearchCard() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openField]);
+
+  // Restore what the customer entered last time (after mount, so the server
+  // and first client render still match). Runs once.
+  const [restored, setRestored] = useState(false);
+  useEffect(() => {
+    const saved = getLandingSearch();
+    const savedDate = getBookingPrefs().date;
+    if (saved.eventType) {
+      setEventType(saved.eventType);
+      setEventTypeLabel(saved.eventTypeLabel ?? saved.eventType);
+      setEventTypeQuery(saved.eventTypeLabel ?? saved.eventType);
+    }
+    if (saved.vendorService) {
+      setVendorService(saved.vendorService);
+      setVendorServiceQuery(ALL_SERVICE_OPTIONS.find((o) => o.id === saved.vendorService)?.label ?? "");
+    }
+    if (savedDate) setDate(savedDate);
+    setRestored(true);
+  }, []);
+
+  // Keep the saved copy in step with every change, so leaving the page without
+  // pressing Search still remembers it.
+  useEffect(() => {
+    if (!restored) return;
+    saveLandingSearch({ eventType, eventTypeLabel, vendorService });
+    if (date) saveBookingPrefs({ date });
+    else clearBookingPref("date");
+    if (eventType) saveBookingPrefs({ eventType });
+  }, [restored, eventType, eventTypeLabel, vendorService, date]);
 
   useEffect(() => () => {
     if (advanceTimer.current) clearTimeout(advanceTimer.current);

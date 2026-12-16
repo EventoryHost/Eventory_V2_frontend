@@ -40,6 +40,7 @@ export function toColumn(detail: PackageDetail): ComparePackageColumn {
     packageId: detail.id,
     title: detail.title,
     variantLabel: variantOf(detail)?.label,
+    vendorName: detail.vendor.businessName || detail.vendor.name || undefined,
     categoryLabel: detail.categoryLabel,
     categoryIcon: detail.categoryIcon,
     categoryGradientFrom: detail.categoryGradientFrom,

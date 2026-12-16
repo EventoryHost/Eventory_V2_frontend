@@ -35,7 +35,6 @@ import { sanitizeCityName, getServiceAreaNames } from "@/lib/vendorLocation";
 import { VENDOR_CATEGORIES } from "@/features/customer-vendors/data/filterConfig";
 import { ApiError } from "@/lib/apiClient";
 import { roundUpToken } from "@/lib/tokenAmount";
-import { mockPackageDetail } from "../data/mockPackageDetailData";
 import { formatPrice } from "../utils/formatPrice";
 
 export class PackageNotFoundError extends Error {}
@@ -969,7 +968,10 @@ export async function getPackageDetail(packageId: string): Promise<PackageDetail
     if (error instanceof ApiError && (error.status === 404 || error.status === 400)) {
       throw new PackageNotFoundError(packageId);
     }
-    return { ...mockPackageDetail, id: packageId || mockPackageDetail.id };
+    // A transient backend/network failure used to fall back to the demo
+    // "Marigold" package, which showed a fake package under a real URL.
+    // Surface the error instead so the route's error boundary handles it.
+    throw error;
   }
 
   const { package: pkg } = response;

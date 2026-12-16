@@ -51,7 +51,7 @@ export default function TermsPageContent() {
               AGREEMENT TO OUR LEGAL TERMS
             </h1>
             <p className="font-figtree text-[14px] leading-5 tracking-[-0.28px] text-[#636363]">
-              <strong className="font-bold">Last updated: </strong>November 25, 2024
+              <strong className="font-bold">Last updated: </strong>December 15, 2026
             </p>
           </div>
           <div className={`${BODY} flex flex-col gap-4 text-left text-[#636363]`}>
@@ -92,7 +92,7 @@ export default function TermsPageContent() {
               If you disagree with such changes, you may terminate Services as per the section &apos;TERM AND TERMINATION&apos;.
             </p>
             <p>
-              The Services are intended for users who are at least 13 years of age. All users who are minors in the jurisdiction in which they reside
+              The Services are intended for users who are at least 18 years of age. All users who are minors in the jurisdiction in which they reside
               (generally under the age of 18) must have the permission of, and be directly supervised by, their parent or guardian to use the Services. If
               you are a minor, you must have your parent or guardian read and agree to these Legal Terms prior to you using the Services.
             </p>
