@@ -19,7 +19,7 @@ export default function ArticleShareRail() {
   };
 
   return (
-    <div className="hidden w-[60px] shrink-0 flex-col items-center gap-3.5 lg:flex">
+    <div className="flex w-full shrink-0 flex-row flex-wrap items-center gap-3 lg:w-[60px] lg:flex-col lg:gap-3.5">
       <p className="font-figtree text-[12px] font-bold tracking-[0.96px] text-[#9F9FA9]">SHARE</p>
       <a
         href={`https://twitter.com/intent/tweet`}

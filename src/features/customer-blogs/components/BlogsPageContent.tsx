@@ -50,9 +50,15 @@ export default function BlogsPageContent() {
       />
 
       <section className="w-full px-4 sm:px-6 lg:px-16">
-        <div className="mx-auto flex max-w-[1312px] flex-col gap-10 lg:flex-row lg:items-start lg:gap-8">
+        <div className="mx-auto flex max-w-[1312px] flex-col gap-10 max-md:gap-5 max-md:pb-6 lg:flex-row lg:items-start lg:gap-8">
           <div className="min-w-0 flex-[2]">
             <ArticleGridSection articles={visibleArticles} total={filteredArticles.length} />
+            {/* Phone: Load more sits right under the list, ahead of the sidebar (Figma 4462:200505). */}
+            {visibleCount < filteredArticles.length && (
+              <div className="mt-5 md:hidden">
+                <BlogsPagination inline onLoadMore={() => setVisibleCount((count) => count + PAGE_SIZE)} />
+              </div>
+            )}
           </div>
           <div className="w-full shrink-0 lg:w-[380px]">
             <BlogsSidebar />
@@ -61,7 +67,9 @@ export default function BlogsPageContent() {
       </section>
 
       {visibleCount < filteredArticles.length && (
-        <BlogsPagination onLoadMore={() => setVisibleCount((count) => count + PAGE_SIZE)} />
+        <div className="max-md:hidden">
+          <BlogsPagination onLoadMore={() => setVisibleCount((count) => count + PAGE_SIZE)} />
+        </div>
       )}
     </div>
   );

@@ -73,8 +73,8 @@ export default function BlogsSidebar() {
   }, []);
 
   return (
-    <div className="flex w-full flex-col items-start gap-6">
-      <div className="relative flex h-[600px] w-full flex-col justify-between overflow-hidden rounded-[20px] p-7">
+    <div className="flex w-full flex-col items-start gap-6 max-md:gap-5">
+      <div className="relative flex h-[600px] w-full flex-col justify-between overflow-hidden rounded-[20px] p-7 max-md:h-auto max-md:gap-4 max-md:px-5 max-md:py-6">
         <Image
           src="/images/customer/blogs/sidebar-promo-banner.png"
           alt=""
@@ -87,13 +87,13 @@ export default function BlogsSidebar() {
           <span className="rounded-full bg-[#790B1A] px-3 py-1.5 font-figtree text-[12px] font-bold tracking-normal text-white uppercase">
             Up to 20% off
           </span>
-          <span className="rounded-full bg-white px-2.5 py-1 font-figtree text-[12px] font-medium text-[#3C060D]">
+          <span className="rounded-full bg-white px-2.5 py-1 font-figtree text-[12px] font-medium text-[#3C060D] max-md:invisible">
             Ad
           </span>
         </div>
 
         <div className="relative flex flex-col gap-3.5">
-          <h3 className="font-figtree text-[26px] leading-[32px] font-semibold text-white sm:text-[32px] sm:leading-[36px]">
+          <h3 className="font-figtree text-[26px] leading-[32px] font-semibold text-white max-md:text-[20px] max-md:leading-9 sm:text-[32px] sm:leading-[36px]">
             Diwali packages for{" "}
             <span className="italic" style={{ fontFamily: "var(--font-lora)", color: "#FCDEE2" }}>
               every home
@@ -115,7 +115,7 @@ export default function BlogsSidebar() {
         </div>
       </div>
 
-      <div className="flex w-full flex-col items-start gap-[18px] overflow-hidden rounded-2xl border border-[#F4F4F5] bg-white p-6">
+      <div className="flex w-full flex-col items-start gap-[18px] overflow-hidden rounded-2xl border border-[#F4F4F5] bg-white p-6 max-md:p-3">
         <p className="font-figtree text-[20px] font-semibold text-[#1E0306]">Trending Packages this week</p>
 
         {trendingPackages.length === 0 ? (

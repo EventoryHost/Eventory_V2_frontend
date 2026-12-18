@@ -11,20 +11,20 @@ export default function BlogsHeroSection({
   onQueryChange: (value: string) => void;
 }) {
   return (
-    <section className="w-full bg-gradient-to-b from-[#FFFBEB] to-white px-4 pt-6 pb-8 sm:px-6 lg:px-16 lg:pt-10 lg:pb-12">
-      <div className="mx-auto flex max-w-[1312px] flex-col items-start justify-between gap-8 lg:flex-row lg:items-end">
-        <div className="flex max-w-[720px] flex-col gap-3.5">
-          <p className="font-figtree text-[16px] leading-[18px] font-semibold tracking-normal text-[#EA1D3B] uppercase">
+    <section className="w-full bg-gradient-to-b from-[#FFFBEB] to-white max-md:from-white px-4 pt-6 pb-8 max-md:pb-5 sm:px-6 lg:px-16 lg:pt-10 lg:pb-12">
+      <div className="mx-auto flex max-w-[1312px] flex-col items-start justify-between gap-8 max-md:gap-5 lg:flex-row lg:items-end">
+        <div className="flex max-w-[720px] flex-col gap-3.5 max-md:gap-2">
+          <p className="font-figtree text-[16px] leading-[18px] font-semibold tracking-normal text-[#EA1D3B] uppercase max-md:text-[12px] max-md:text-[#D92640]">
             Blogs
           </p>
-          <h1 className="font-figtree text-[28px] leading-[1.15] font-semibold tracking-[-0.5px] text-[#1E0306] sm:text-[36px] lg:text-[48px] lg:leading-[48px]">
+          <h1 className="font-figtree text-[28px] leading-[1.15] max-md:leading-[48px] font-semibold tracking-[-0.5px] text-[#1E0306] max-md:text-[#49040E] sm:text-[36px] lg:text-[48px] lg:leading-[48px]">
             Ideas, guides &amp;{" "}
             <span className="italic" style={{ fontFamily: "var(--font-lora)", color: "#F0596F" }}>
               inspiration
             </span>{" "}
             for every celebration
           </h1>
-          <p className="max-w-[620px] font-figtree text-[16px] leading-[1.35] font-normal text-[#71717B] lg:text-[18px] lg:leading-[24px]">
+          <p className="max-w-[620px] font-figtree text-[16px] leading-[1.35] font-normal text-[#71717B] max-md:text-[14px] max-md:leading-5 lg:text-[18px] lg:leading-[24px]">
             Real décor ideas, honest budgets and planning tips from the vendors who make Eventory events happen.
           </p>
         </div>
