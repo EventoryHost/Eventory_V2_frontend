@@ -497,8 +497,11 @@ function mapIncludedItemsDecorator(pkg: RawFullPackage): IncludedItemEntry[] {
         // to read. Same convention as Setup Theme above: the first real
         // option is shown as the current pick until the customer changes it
         // in the customize workshop (toggleColour), not a fabricated value.
+        // 2026-12: no pre-selected pick any more — until the customer chooses,
+        // the What's Included row shows the available swatches + "N colours"
+        // (a lone option still shows its label).
         const colourOptions = line.colors?.length ? mapColourOptions(line.colors) : undefined;
-        const colours = colourOptions ? [colourOptions[0].id] : undefined;
+        const colours = colourOptions ? [] : undefined;
         // REAL GAP FOUND 2026-10-01 (PM-reported: "some items have a type
         // field too, not shown"): itemType-specific fields (flowerType for
         // a Flowers item, lightingType for a Lighting item — confirmed

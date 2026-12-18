@@ -124,9 +124,14 @@ export default function StickyBookingCard({
   const locationUnconfirmed = serviceability.status === "no-pincode" && locationBlurred;
   const locationUnavailable = confirmedUnavailable || locationUnconfirmed;
 
+  // Focus we move ourselves (to show the "not available" notice) must not hit
+  // the "click in to replace the auto-detected guess" clear in onFocus below —
+  // that wiped a just-detected location and its message a moment after they showed.
+  const programmaticFocus = useRef(false);
   function focusLocationField() {
     const input = locationInputRef.current;
     if (!input) return;
+    programmaticFocus.current = true;
     input.scrollIntoView({ block: "center", behavior: "smooth" });
     input.focus({ preventScroll: true });
   }
@@ -204,6 +209,10 @@ export default function StickyBookingCard({
                   // Clicking in to edit the auto-detected guess clears it
                   // outright, rather than leaving the customer to
                   // select-all/backspace it before typing their real one.
+                  if (programmaticFocus.current) {
+                    programmaticFocus.current = false;
+                    return;
+                  }
                   if (isLocationAutoFilled) {
                     setLocation("");
                     setIsLocationAutoFilled(false);

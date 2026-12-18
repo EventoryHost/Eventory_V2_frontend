@@ -27,7 +27,7 @@ export default function CartItemRow({
   onAddRecommendedAddon: (addon: RecommendedAddon) => void;
 }) {
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4 lg:gap-9">
       <div className="flex items-center gap-4">
         <input
           type="checkbox"
