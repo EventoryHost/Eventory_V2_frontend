@@ -288,8 +288,12 @@ export default function RetargetingPrompt({ customerId, enabled }: { customerId:
 
   useEffect(() => {
     if (!open) return;
-    // The main CTA (marked data-autofocus) gets focus, for keyboard users.
-    dialogRef.current?.querySelector<HTMLElement>("[data-autofocus]")?.focus({ preventScroll: true });
+    // On phones the prompt is a modal sheet, so its main CTA (marked
+    // data-autofocus) takes focus. On wider screens it is a corner card that
+    // leaves the page usable, so it must not pull focus from what the user is doing.
+    if (!window.matchMedia("(min-width: 640px)").matches) {
+      dialogRef.current?.querySelector<HTMLElement>("[data-autofocus]")?.focus({ preventScroll: true });
+    }
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") dismiss();
     };
@@ -307,18 +311,19 @@ export default function RetargetingPrompt({ customerId, enabled }: { customerId:
   return createPortal(
     <AnimatePresence>
       {open && (
-        <div className="fixed inset-0 z-[9999] flex items-end justify-center sm:items-center sm:p-4">
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 bg-black/50" onClick={dismiss} />
+        // Phones: bottom sheet over a dimmed page. sm and up: a card in the
+        // bottom-right corner, above the help pill, with the page still usable.
+        <div className="fixed inset-0 z-[9999] flex items-end justify-center sm:pointer-events-none sm:inset-auto sm:right-4 sm:bottom-[88px] lg:right-6">
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 bg-black/50 sm:hidden" onClick={dismiss} />
           <motion.div
             ref={dialogRef}
             role="dialog"
-            aria-modal="true"
             aria-labelledby={titleId}
             initial={{ opacity: 0, y: 32 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 32 }}
             transition={{ type: "spring", stiffness: 380, damping: 34 }}
-            className="relative max-h-[92vh] w-full overflow-y-auto rounded-t-3xl bg-white shadow-xl sm:max-w-[440px] sm:rounded-3xl"
+            className="relative max-h-[92vh] w-full overflow-y-auto rounded-t-3xl bg-white shadow-xl sm:pointer-events-auto sm:max-h-[calc(100dvh-112px)] sm:w-[400px] sm:rounded-3xl sm:border sm:border-black/5 sm:shadow-[0_12px_40px_rgba(0,0,0,0.18)]"
           >
             <div className="relative h-36 w-full overflow-hidden bg-brand-subtle sm:h-40">
               <Image src={imageOf(content.heroImage)} alt="" fill sizes="(min-width: 640px) 440px, 100vw" className="object-cover" priority />

@@ -7,6 +7,10 @@ const VARIANT = {
   primary: "border-transparent bg-[#f0596f] text-white",
   secondary: "border-[#030303] bg-transparent text-[#030303]",
   tertiary: "border-transparent bg-transparent text-[#030303]",
+  /** Figma "Button · Primary" on the booking screens: near-black, 12px radius. */
+  dark: "rounded-[12px] border-transparent bg-[#09090b] text-white",
+  /** "Cancel these packages": error/700. */
+  danger: "border-transparent bg-[#c81e0d] text-white",
 } as const;
 
 const SIZE = {
@@ -34,7 +38,7 @@ export default function HelpButton({
   return (
     <button
       type={type}
-      className={`flex items-center justify-center whitespace-nowrap rounded-full border font-figtree ${
+      className={`flex items-center justify-center whitespace-nowrap border font-figtree ${variant === "dark" ? "" : "rounded-full"} ${
         medium ? "font-medium" : "font-normal"
       } ${VARIANT[variant]} ${SIZE[size]} ${leftIcon ? "pr-6" : ""} ${className}`}
       {...rest}

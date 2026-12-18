@@ -14,6 +14,7 @@ import {
   OPEN_BOOKING_PACKAGE_EVENT,
   OPEN_BOOKING_PAYMENTS_EVENT,
   OPEN_BOOKING_PROPOSAL_EVENT,
+  OPEN_BOOKING_CUSTOMISE_EVENT,
   setHelpPageContext,
 } from "@/features/customer-help/helpContext";
 import { getBookingDetailView } from "../services/getBookingDetailView";
@@ -79,6 +80,8 @@ export default function BookingDetailContent({
   const [openPackage, setOpenPackage] = useState<string | null>(null);
   /** Booking reference whose Review Proposal panel is open (node 2276:15962). */
   const [reviewingProposal, setReviewingProposal] = useState<string | null>(openProposal ? bookingId : null);
+  /** Help's "Customise package contents": this package's editor, opened directly. */
+  const [customising, setCustomising] = useState<string | null>(null);
   /** Bumped to re-read the event: after an answer, a payment, or on the event-day refresh. */
   const [reloadKey, setReloadKey] = useState(0);
   /** One-line confirmation after the customer answers a proposal or sends a query. */
@@ -185,16 +188,23 @@ export default function BookingDetailContent({
     const ref = (e: Event) => (e as CustomEvent<string>).detail;
     const openPackagePanel = (e: Event) => setOpenPackage(ref(e));
     const openProposalPanel = (e: Event) => setReviewingProposal(ref(e));
+    const openCustomiseEditor = (e: Event) => {
+      setOpenPackage(null);
+      setReviewingProposal(null);
+      setCustomising(ref(e));
+    };
     const showPayments = () =>
       document.getElementById("booking-payments")?.scrollIntoView({ behavior: "smooth", block: "start" });
     const reload = () => setReloadKey((key) => key + 1);
     window.addEventListener(OPEN_BOOKING_PACKAGE_EVENT, openPackagePanel);
     window.addEventListener(OPEN_BOOKING_PROPOSAL_EVENT, openProposalPanel);
+    window.addEventListener(OPEN_BOOKING_CUSTOMISE_EVENT, openCustomiseEditor);
     window.addEventListener(OPEN_BOOKING_PAYMENTS_EVENT, showPayments);
     window.addEventListener(BOOKING_CHANGED_EVENT, reload);
     return () => {
       window.removeEventListener(OPEN_BOOKING_PACKAGE_EVENT, openPackagePanel);
       window.removeEventListener(OPEN_BOOKING_PROPOSAL_EVENT, openProposalPanel);
+      window.removeEventListener(OPEN_BOOKING_CUSTOMISE_EVENT, openCustomiseEditor);
       window.removeEventListener(OPEN_BOOKING_PAYMENTS_EVENT, showPayments);
       window.removeEventListener(BOOKING_CHANGED_EVENT, reload);
     };
@@ -357,6 +367,7 @@ export default function BookingDetailContent({
 
   function handleProposalResolved(outcome: ProposalOutcome) {
     setReviewingProposal(null);
+    setCustomising(null);
     setNotice(
       outcome === "confirmed"
         ? "Proposal accepted. Your booking is confirmed."
@@ -665,6 +676,17 @@ export default function BookingDetailContent({
                   setOpenPackage(null);
                   setReviewingProposal(reference);
                 }}
+              />
+            )}
+
+            {customising && (
+              <ReviewProposalPanel
+                key={customising}
+                bookingReference={customising}
+                startWithChanges
+                onClose={() => setCustomising(null)}
+                onResolved={handleProposalResolved}
+                onStale={() => setReloadKey((key) => key + 1)}
               />
             )}
 

@@ -68,6 +68,11 @@ export type HelpBookingContext = {
 export const OPEN_BOOKING_PACKAGE_EVENT = "eventory:help-open-booking-package";
 export const OPEN_BOOKING_PROPOSAL_EVENT = "eventory:help-open-booking-proposal";
 export const OPEN_BOOKING_PAYMENTS_EVENT = "eventory:help-open-booking-payments";
+/**
+ * Help's "Customise package contents": open that package's customise editor
+ * (Review Proposal instead, while a proposal waits on the customer).
+ */
+export const OPEN_BOOKING_CUSTOMISE_EVENT = "eventory:help-open-booking-customise";
 /** The help panel changed the booking (e.g. cancelled a package): reload it. */
 export const BOOKING_CHANGED_EVENT = "eventory:help-booking-changed";
 
