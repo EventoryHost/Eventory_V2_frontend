@@ -100,8 +100,11 @@ export default function ChangeRequestFlow({
   view,
   onBack,
   onSubmitted,
+  backLabel = "Back to the proposal",
 }: {
   view: PackagePanelView;
+  /** The back button's accessible name; "Close" when there is no proposal behind it. */
+  backLabel?: string;
   onBack: () => void;
   onSubmitted: () => void;
 }) {
@@ -160,7 +163,7 @@ export default function ChangeRequestFlow({
           <button
             type="button"
             onClick={onBack}
-            aria-label="Back to the proposal"
+            aria-label={backLabel}
             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-[#F4F4F5]"
           >
             <Image src={`${ICON}/arrow-left.svg`} alt="" width={24} height={24} />

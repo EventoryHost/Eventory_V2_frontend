@@ -149,7 +149,7 @@ function AccountButton() {
   const label = signedIn ? "Go to my account" : "Signup or login";
 
   return (
-    <Link href={signedIn ? "/account" : "/register"} aria-label={label} title={label} className={ICON_BUTTON}>
+    <Link href={signedIn ? "/account" : "/auth"} aria-label={label} title={label} className={ICON_BUTTON}>
       <Icon name="m-user" width={24} height={24} className="lg:hidden" />
       <Icon name="user" width={20} height={20} className="hidden lg:block" />
     </Link>

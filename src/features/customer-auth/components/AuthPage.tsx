@@ -7,7 +7,11 @@ import { useRouter } from "next/navigation";
 import type { AuthSuccessPayload } from "../types";
 import { useAuthForm } from "../hooks/useAuthForm";
 import AuthForm from "./AuthForm";
-import GoogleButton from "./GoogleButton";
+
+/** Keeps where the customer was headed when they switch between log in and sign up. */
+function withRedirect(path: string, redirectTo: string) {
+  return redirectTo === "/" ? path : `${path}?redirectTo=${encodeURIComponent(redirectTo)}`;
+}
 
 export default function AuthPage({
   onAuthenticated,
@@ -116,32 +120,12 @@ export default function AuthPage({
           </div>
 
           {(form.step === "phone" || form.step === "phone-password") && (
-            <>
-              <div className={`flex items-center gap-3 ${form.step === "phone-password" ? "mt-5" : "mt-8"}`}>
-                <span className="h-px flex-1 bg-black/10" />
-                <span className="font-figtree text-[12px] font-medium text-neutral-tertiary">
-                  or
-                </span>
-                <span className="h-px flex-1 bg-black/10" />
-              </div>
-
-              <div className={form.step === "phone-password" ? "mt-5" : "mt-8"}>
-                <GoogleButton
-                  onClick={() => form.handleGoogleLogin(redirectTo)}
-                  loading={form.loading}
-                  variant="secondary"
-                />
-              </div>
-            </>
-          )}
-
-          {(form.step === "phone" || form.step === "phone-password") && (
             <p className="mt-4 text-center font-figtree text-[13px] text-neutral-secondary">
               {intent === "register" ? (
                 <>
                   Already have an account?{" "}
                   <Link
-                    href="/auth"
+                    href={withRedirect("/auth", redirectTo)}
                     className="font-semibold text-brand-primary hover:underline"
                   >
                     Log in
@@ -151,7 +135,7 @@ export default function AuthPage({
                 <>
                   Don&apos;t have an account ?{" "}
                   <Link
-                    href="/register"
+                    href={withRedirect("/register", redirectTo)}
                     className="font-semibold text-brand-primary hover:underline"
                   >
                     Sign Up

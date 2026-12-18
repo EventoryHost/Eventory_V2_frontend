@@ -311,8 +311,14 @@ export default function ReviewProposalPanel({
   onClose,
   onResolved,
   onStale,
+  startWithChanges = false,
 }: {
   bookingReference: string;
+  /**
+   * Open straight on the customise editor (Help's "Customise package
+   * contents"). Ignored while a proposal waits on the customer: they see it first.
+   */
+  startWithChanges?: boolean;
   onClose: () => void;
   /** The customer answered — the page behind should reload its booking. */
   onResolved: (outcome: ProposalOutcome) => void;
@@ -361,11 +367,15 @@ export default function ReviewProposalPanel({
     setReloadKey((key) => key + 1);
   }
 
+  // Opened only to customise, with no proposal to go back to: the editor is the whole panel.
+  const editOnly = startWithChanges && view !== null && !view.proposal.awaitingReview;
+  const editing = isChanging || editOnly;
+
   // Escape closes (unless the change flow, which has its own, is open), and
   // the page behind shouldn't scroll while this is open.
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape" && !isChanging) onClose();
+      if (event.key === "Escape" && !editing) onClose();
     }
     document.addEventListener("keydown", onKeyDown);
     const previousOverflow = document.body.style.overflow;
@@ -374,7 +384,7 @@ export default function ReviewProposalPanel({
       document.removeEventListener("keydown", onKeyDown);
       document.body.style.overflow = previousOverflow;
     };
-  }, [onClose, isChanging]);
+  }, [onClose, editing]);
 
   const copyReference = useCallback(() => {
     navigator.clipboard?.writeText(bookingReference).then(() => {
@@ -417,15 +427,19 @@ export default function ReviewProposalPanel({
     }
   }
 
-  if (isChanging && view) {
+  if (editing && view) {
     return (
       <ChangeRequestFlow
         view={view}
-        onBack={() => setIsChanging(false)}
+        backLabel={editOnly ? "Close" : undefined}
+        onBack={editOnly ? onClose : () => setIsChanging(false)}
         onSubmitted={() => onResolved("changes-sent")}
       />
     );
   }
+
+  // Opened to customise: no "Review Proposal" shell flashes while it loads.
+  if (startWithChanges && !hasSettled) return null;
 
   const setupsWithRequests = view?.setups.filter((setup) => decidedRequestsOf(setup).length > 0) ?? [];
   const decidedChangeRequests = view?.proposal.changeRequests.filter((request) => request.status !== "Pending") ?? [];

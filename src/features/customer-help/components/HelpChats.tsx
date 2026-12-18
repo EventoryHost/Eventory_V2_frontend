@@ -44,7 +44,7 @@ export function HelpTicketCard({ chat, onOpen }: { chat: HelpConversationSummary
           {chat.title ?? "Chat"}
         </span>
         <span
-          className={`shrink-0 rounded-full px-2 text-[12px] leading-[18px] ${
+          className={`shrink-0 rounded-full px-2 py-0.5 text-[12px] font-medium leading-[18px] ${
             open ? "bg-[#fffbeb] text-[#bb4d00]" : "bg-[#f0fdf4] text-[#008236]"
           }`}
         >
@@ -56,7 +56,7 @@ export function HelpTicketCard({ chat, onOpen }: { chat: HelpConversationSummary
         {chat.unread && (
           <>
             <span className="size-2 shrink-0 rounded-full bg-[#f0596f]" />
-            <span className="text-[#b4112a]">New reply</span>·
+            <span className="font-medium text-[#b91d34]">New reply ·</span>
           </>
         )}
         {chat.ticket && <span className="tabular-nums">{chat.ticket} ·</span>}
