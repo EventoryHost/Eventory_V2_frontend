@@ -8,6 +8,11 @@ import type { AuthSuccessPayload } from "../types";
 import { useAuthForm } from "../hooks/useAuthForm";
 import AuthForm from "./AuthForm";
 
+/** Keeps where the customer was headed when they switch between log in and sign up. */
+function withRedirect(path: string, redirectTo: string) {
+  return redirectTo === "/" ? path : `${path}?redirectTo=${encodeURIComponent(redirectTo)}`;
+}
+
 export default function AuthPage({
   onAuthenticated,
   redirectTo = "/",
@@ -120,7 +125,7 @@ export default function AuthPage({
                 <>
                   Already have an account?{" "}
                   <Link
-                    href="/auth"
+                    href={withRedirect("/auth", redirectTo)}
                     className="font-semibold text-brand-primary hover:underline"
                   >
                     Log in
@@ -130,7 +135,7 @@ export default function AuthPage({
                 <>
                   Don&apos;t have an account ?{" "}
                   <Link
-                    href="/register"
+                    href={withRedirect("/register", redirectTo)}
                     className="font-semibold text-brand-primary hover:underline"
                   >
                     Sign Up

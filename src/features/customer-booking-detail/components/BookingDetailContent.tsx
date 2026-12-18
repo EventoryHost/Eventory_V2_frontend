@@ -108,7 +108,7 @@ export default function BookingDetailContent({
   useEffect(() => {
     if (!isHydrated) return;
     if (!isLoggedIn) {
-      router.replace(`/register?redirectTo=/bookings/${bookingId}`);
+      router.replace(`/auth?redirectTo=/bookings/${bookingId}`);
       return;
     }
 

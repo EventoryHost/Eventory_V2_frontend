@@ -18,7 +18,7 @@ export default function AccountShell({ children }: { children: React.ReactNode }
   // Every endpoint behind these pages is customer-scoped, so a signed-out
   // visitor goes to the auth screen and comes back here afterwards.
   useEffect(() => {
-    if (isHydrated && !isLoggedIn) router.replace("/register?redirectTo=/account");
+    if (isHydrated && !isLoggedIn) router.replace("/auth?redirectTo=/account");
   }, [isHydrated, isLoggedIn, router]);
 
   if (!isLoggedIn) {

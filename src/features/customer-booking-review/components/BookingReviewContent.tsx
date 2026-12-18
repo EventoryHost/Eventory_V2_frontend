@@ -86,7 +86,7 @@ export default function BookingReviewContent({ bookingId }: { bookingId: string 
   useEffect(() => {
     if (!isHydrated) return;
     if (!isLoggedIn) {
-      router.replace(`/register?redirectTo=/bookings/${bookingId}/review`);
+      router.replace(`/auth?redirectTo=/bookings/${bookingId}/review`);
       return;
     }
 
