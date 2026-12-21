@@ -39,11 +39,14 @@ export default function AccountShell({ children }: { children: React.ReactNode }
     <>
       {isLanding && <AccountMobileMenu />}
       <div
-        className={`mx-auto max-w-7xl flex-col gap-8 px-4 py-8 sm:px-6 lg:flex-row lg:items-start ${
+        className={`mx-auto max-w-7xl flex-col gap-8 px-4 py-5 sm:px-6 lg:py-8 lg:flex-row lg:items-start ${
           isLanding ? "hidden lg:flex" : "flex"
         }`}
       >
-        <AccountSidebar />
+        {/* Phones reach each page from the /account menu, so the sidebar is laptop-only. */}
+        <div className="hidden w-full lg:block lg:w-auto">
+          <AccountSidebar />
+        </div>
         <div className="flex min-w-0 flex-1 flex-col gap-6">{children}</div>
       </div>
     </>

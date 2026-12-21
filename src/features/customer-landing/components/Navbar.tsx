@@ -3,6 +3,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useCustomerSession } from "@/features/customer-auth/hooks/useCustomerSession";
 import { useSelectedCity } from "../hooks/useSelectedCity";
 import LocationPickerModal from "./LocationPickerModal";
@@ -169,6 +170,18 @@ export default function Navbar() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isVisible, setIsVisible] = useState(true);
   const lastScrollY = useRef(0);
+  const pathname = usePathname();
+
+  // The layout (and so this state) survives navigation. Leaving a page while
+  // scrolled down leaves the bar hidden, and the new page opens at the top
+  // with no scroll event to bring it back — a blank strip where it should be.
+  // Reset during render when the route changes (no effect-driven setState).
+  const [shownFor, setShownFor] = useState(pathname);
+  if (shownFor !== pathname) {
+    setShownFor(pathname);
+    setIsVisible(true);
+    setIsMenuOpen(false);
+  }
 
   useEffect(() => {
     lastScrollY.current = window.scrollY;

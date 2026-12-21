@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import { useCustomerSession } from "@/features/customer-auth/hooks/useCustomerSession";
 import { updateCustomerProfile } from "@/features/customer-auth/services/authService";
 import { updateCustomer, type CustomerAddress } from "@/lib/customerSession";
@@ -81,6 +83,54 @@ function AddressCard({
   );
 }
 
+/** Phone card — Figma 4452:72089. */
+function MobileAddressCard({
+  address,
+  onEdit,
+  onDelete,
+  isBusy,
+}: {
+  address: CustomerAddress;
+  onEdit: () => void;
+  onDelete: () => void;
+  isBusy: boolean;
+}) {
+  const lines = formatAddressLines(address);
+  return (
+    <div className="flex flex-col gap-4 rounded-[20px] border border-[#E4E4E7] bg-white p-4">
+      <div className="flex h-6 items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-4">
+          <p className="truncate text-[14px] font-medium leading-5 text-[#030303]">{address.fullName?.trim() || "Address"}</p>
+          {address.label?.trim() && (
+            <span className="shrink-0 rounded-[50px] border border-[#E4E4E7] bg-[#FAFAFA] px-2 py-0.5 text-[12px] font-medium leading-[18px] text-[#030303]">
+              {address.label}
+            </span>
+          )}
+        </div>
+        <div className="flex shrink-0 items-center gap-[15px] text-[12px] font-semibold leading-[18px]">
+          <button type="button" onClick={onEdit} disabled={isBusy} className="text-[#155DFC] disabled:opacity-60">
+            Edit
+          </button>
+          <button type="button" onClick={onDelete} disabled={isBusy} className="text-[#9F9FA9] disabled:opacity-60">
+            Delete
+          </button>
+        </div>
+      </div>
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-1">
+          {address.isDefault && <p className="text-[11px] font-semibold leading-4 text-[#00A63E]">DEFAULT ADDRESS</p>}
+          {lines.map((line, index) => (
+            <p key={`${line}-${index}`} className="text-[14px] leading-5 text-[#030303]">
+              {line}
+            </p>
+          ))}
+        </div>
+        {address.phone?.trim() && <p className="text-[14px] font-semibold leading-5 text-[#030303]">{address.phone}</p>}
+      </div>
+    </div>
+  );
+}
+
 export default function SavedAddressContent() {
   const { session } = useCustomerSession();
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
@@ -125,8 +175,60 @@ export default function SavedAddressContent() {
   const isFull = addresses.length >= MAX_ADDRESSES;
   const isFormOpen = isAdding || editingIndex !== null;
 
+  const addButton = (
+    <button
+      type="button"
+      onClick={() => setIsAdding(true)}
+      disabled={isFull || isBusy}
+      title={isFull ? `You can save up to ${MAX_ADDRESSES} addresses` : undefined}
+      className={ADD_BUTTON_CLASS}
+    >
+      Add New Address
+    </button>
+  );
+
   return (
     <>
+      {/* Phone layout — Figma 4452:72061 (empty) / 4452:72089 (saved). */}
+      <div className="flex flex-col gap-5 pb-6 lg:hidden">
+        <div className="flex items-center gap-2">
+          <Link href="/account" aria-label="Back to account" className="shrink-0">
+            <ArrowLeft className="size-6 text-[#030303]" />
+          </Link>
+          <h1 className="min-w-0 flex-1 text-[20px] font-semibold leading-7 text-[#030303]">Saved Address</h1>
+        </div>
+
+        {error && <p className="text-[12px] leading-[18px] text-[#C81E0D]">{error}</p>}
+
+        {addresses.length > 0 ? (
+          <div className="flex flex-col gap-5">
+            {addresses.map((address, index) => (
+              <MobileAddressCard
+                key={`${address.label ?? ""}-${address.line1 ?? ""}-${index}`}
+                address={address}
+                isBusy={isBusy}
+                onEdit={() => setEditingIndex(index)}
+                onDelete={() => save(addresses.filter((_, i) => i !== index))}
+              />
+            ))}
+          </div>
+        ) : (
+          <div className="flex flex-col items-center gap-5">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/images/customer/account/mobile/saved-address-empty.png" alt="" className="h-[258px] w-[206px] object-cover" />
+            <div className="flex w-full flex-col items-center gap-2 text-center">
+              <p className="text-[18px] font-semibold leading-6 text-[#030303]">Add New Address</p>
+              <p className="text-[14px] leading-5 text-[#71717B]">
+                Add your personal home or venue addresses for location purpose and skip having to fill them in during booking
+              </p>
+            </div>
+          </div>
+        )}
+
+        <div className="flex justify-center">{addButton}</div>
+      </div>
+
+      <div className="hidden flex-col gap-6 lg:flex">
       <h1 className="text-[24px] font-semibold leading-8 text-[#030303]">Saved Address</h1>
 
       {error && <p className="text-[12px] leading-[18px] text-[#C81E0D]">{error}</p>}
@@ -167,6 +269,7 @@ export default function SavedAddressContent() {
           </button>
         }
       />
+      </div>
 
       {isFormOpen && (
         <AddressFormModal
