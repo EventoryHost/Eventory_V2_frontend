@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useCustomerSession } from "@/features/customer-auth/hooks/useCustomerSession";
+import AccountMobileMenu from "./AccountMobileMenu";
 import AccountSidebar from "./AccountSidebar";
 
 /**
@@ -14,6 +15,7 @@ import AccountSidebar from "./AccountSidebar";
 export default function AccountShell({ children }: { children: React.ReactNode }) {
   const { isLoggedIn, isHydrated } = useCustomerSession();
   const router = useRouter();
+  const pathname = usePathname();
 
   // Every endpoint behind these pages is customer-scoped, so a signed-out
   // visitor goes to the auth screen and comes back here afterwards.
@@ -29,10 +31,21 @@ export default function AccountShell({ children }: { children: React.ReactNode }
     );
   }
 
+  // On a phone the /account landing page is the menu itself (Figma 4452:71953),
+  // so the sidebar and dashboard only render from `lg` up.
+  const isLanding = pathname === "/account";
+
   return (
-    <div className="mx-auto flex max-w-7xl flex-col gap-8 px-4 py-8 sm:px-6 lg:flex-row lg:items-start">
-      <AccountSidebar />
-      <div className="flex min-w-0 flex-1 flex-col gap-6">{children}</div>
-    </div>
+    <>
+      {isLanding && <AccountMobileMenu />}
+      <div
+        className={`mx-auto max-w-7xl flex-col gap-8 px-4 py-8 sm:px-6 lg:flex-row lg:items-start ${
+          isLanding ? "hidden lg:flex" : "flex"
+        }`}
+      >
+        <AccountSidebar />
+        <div className="flex min-w-0 flex-1 flex-col gap-6">{children}</div>
+      </div>
+    </>
   );
 }

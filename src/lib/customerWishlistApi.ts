@@ -40,8 +40,15 @@ export interface RawWishlistVendor {
   _id: string;
   id?: string;
   businessName?: string;
+  /** The vendor's display name on the customer side (businessName is never sent). */
+  pocName?: string;
   vendorType?: string;
   profilePicture?: string;
+  coverImage?: string;
+  description?: string;
+  isVerified?: boolean;
+  bookingsPerYear?: string;
+  wishlistCount?: number;
   city?: string;
   serviceAreas?: string[];
   eventCategories?: string[];

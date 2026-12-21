@@ -139,7 +139,7 @@ export default function WishlistContent() {
 
   /** Null on the category grid; a slug once a category has been opened. */
   const [openSlug, setOpenSlug] = useState<string | null>(null);
-  const [view, setView] = useState<AccountViewMode>("list");
+  const [view, setView] = useState<AccountViewMode>("grid");
   const [compareIds, setCompareIds] = useState<string[]>([]);
   const [compareState, setCompareState] = useState<{ busy: boolean; message: string | null }>({
     busy: false,
@@ -385,7 +385,7 @@ export default function WishlistContent() {
               </Link>
             </div>
           ) : (
-            <div className={view === "grid" ? "grid gap-4 xl:grid-cols-2" : "flex flex-col gap-4"}>
+            <div className={view === "grid" ? "grid grid-cols-1 items-start gap-5 sm:grid-cols-2 xl:grid-cols-3" : "flex flex-col gap-4"}>
               {visibleCards.map((card) => (
                 <WishlistItemCard
                   key={card.itemId}
@@ -395,6 +395,7 @@ export default function WishlistContent() {
                   onRemove={handleRemove}
                   onShare={handleShare}
                   isShared={sharedItemId === card.itemId}
+                  layout={view}
                 />
               ))}
             </div>
@@ -404,9 +405,9 @@ export default function WishlistContent() {
         /* Six across, as designed — the tiles shrink rather than wrap when the
            content column is narrower than the design's 988px. */
         <div className="grid grid-cols-2 justify-items-center gap-5 sm:grid-cols-3 lg:grid-cols-6">
-          {/* Packages tab leads with Decorator (the most-booked category); the vendors tab keeps the design's order. */}
+          {/* Both tabs lead with Decorator (the most-booked category). */}
           {[...WISHLIST_CATEGORIES]
-            .sort((x, y) => (tab === "packages" ? Number(y.slug === "decorator") - Number(x.slug === "decorator") : 0))
+            .sort((x, y) => Number(y.slug === "decorator") - Number(x.slug === "decorator"))
             .map(({ slug, label, gradientTo, art }) => (
             <CategoryTile
               key={slug}
