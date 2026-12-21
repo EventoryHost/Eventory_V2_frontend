@@ -32,7 +32,7 @@ export default function ProfileField({
           <button
             type="button"
             onClick={isEditing ? onCancel : onEdit}
-            className="text-[12px] leading-[18px] text-[#155DFC] hover:underline"
+            className="text-[12px] leading-[18px] font-semibold text-[#155DFC] hover:underline"
           >
             {isEditing ? "Cancel" : "Edit"}
           </button>

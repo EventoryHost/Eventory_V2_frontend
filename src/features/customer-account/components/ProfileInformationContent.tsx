@@ -98,10 +98,10 @@ export default function ProfileInformationContent() {
       <section className="flex min-w-0 flex-1 flex-col gap-4">
         <h1 className="text-[24px] font-semibold leading-8 text-[#030303]">Profile Information</h1>
 
-        <div className="rounded-[20px] border border-[#E4E4E7] bg-white p-[19px]">
+        <div className="@container rounded-[20px] border border-[#E4E4E7] bg-white p-[19px]">
           <div className="flex w-full max-w-[464px] flex-col gap-8">
             {/* Full name + gender */}
-            <div className="flex flex-col gap-4">
+            <div className="flex flex-col gap-3">
               <ProfileField
                 label="Full Name"
                 isEditing={editing === "name"}
@@ -109,18 +109,19 @@ export default function ProfileInformationContent() {
                 onCancel={stopEditing}
                 value={session.name || "Not set"}
               >
-                <div className="flex flex-col gap-3">
+                {/* Figma 4452:120529 — the Save button sits beside the field, outside the 464px column. */}
+                <div className="flex w-full flex-col gap-3 @[440px]:w-[min(632px,calc(100cqw-38px))] @[440px]:max-w-none @[440px]:flex-row @[440px]:items-start @[440px]:gap-[35px]">
                   <input
                     aria-label="Full name"
                     value={draft}
                     onChange={(event) => setDraft(event.target.value)}
                     maxLength={120}
-                    className={`${FIELD_BOX_CLASS} text-[#030303] outline-none focus:border-brand-primary`}
+                    className="h-12 w-full min-w-0 flex-1 rounded-xl border border-[#18181B] bg-white px-[15px] text-[14px] leading-5 font-medium text-[#030303] outline-none"
                   />
-                  <SaveRow
-                    isBusy={isBusy}
-                    onCancel={stopEditing}
-                    onSave={() => {
+                  <button
+                    type="button"
+                    disabled={isBusy}
+                    onClick={() => {
                       const name = draft.trim();
                       if (!name) {
                         setError("Name can't be empty.");
@@ -128,7 +129,10 @@ export default function ProfileInformationContent() {
                       }
                       runSave(() => updateCustomerProfile(session.id, { name }));
                     }}
-                  />
+                    className="flex h-12 w-full shrink-0 items-center justify-center rounded-xl bg-brand-primary px-6 text-[16px] leading-6 font-semibold text-[#FAFAFA] disabled:opacity-60 @[440px]:w-[133px]"
+                  >
+                    {isBusy ? "Saving…" : "Save"}
+                  </button>
                 </div>
               </ProfileField>
 
@@ -145,9 +149,17 @@ export default function ProfileInformationContent() {
                         checked={session.gender === option}
                         disabled={isBusy}
                         onChange={() => runSave(() => updateCustomerProfile(session.id, { gender: option }))}
-                        className="h-[18px] w-[18px] accent-brand-primary"
+                        className="peer sr-only"
                       />
-                      <span className="text-[12px] leading-[18px] text-[#71717B]">{option}</span>
+                      {/* Figma 4452:117379 — grey radio art: 18px filled when picked, 16px ring otherwise. */}
+                      <span className="flex size-[18px] items-center justify-center rounded-full peer-focus-visible:ring-2 peer-focus-visible:ring-brand-primary/40">
+                        <img
+                          src={`/images/customer/account/radio/${editing === "name" ? "edit-" : ""}${session.gender === option ? "checked" : "unchecked"}.svg`}
+                          alt=""
+                          className={editing !== "name" && session.gender !== option ? "size-4" : "size-[18px]"}
+                        />
+                      </span>
+                      <span className={`text-[12px] leading-[18px] ${editing === "name" ? "text-[#030303]" : "text-[#71717B]"}`}>{option}</span>
                     </label>
                   ))}
                 </div>

@@ -137,6 +137,13 @@ const nextConfig: NextConfig = {
         protocol: "https",
         hostname: "eventory-bucket.s3.ap-south-1.amazonaws.com",
       },
+      {
+        // Web-assets bucket (e.g. the WhatsApp/Interakt template images under
+        // /assets/interakt/ — "Romantic Room Decor+1.png"). Package photos can
+        // point here, and without the entry next/image crashes the whole page.
+        protocol: "https",
+        hostname: "eventory-web-prod.s3.ap-south-1.amazonaws.com",
+      },
     ],
   },
   env: {

@@ -404,7 +404,10 @@ export default function WishlistContent() {
         /* Six across, as designed — the tiles shrink rather than wrap when the
            content column is narrower than the design's 988px. */
         <div className="grid grid-cols-2 justify-items-center gap-5 sm:grid-cols-3 lg:grid-cols-6">
-          {WISHLIST_CATEGORIES.map(({ slug, label, gradientTo, art }) => (
+          {/* Packages tab leads with Decorator (the most-booked category); the vendors tab keeps the design's order. */}
+          {[...WISHLIST_CATEGORIES]
+            .sort((x, y) => (tab === "packages" ? Number(y.slug === "decorator") - Number(x.slug === "decorator") : 0))
+            .map(({ slug, label, gradientTo, art }) => (
             <CategoryTile
               key={slug}
               label={label}

@@ -36,6 +36,7 @@ import { VENDOR_CATEGORIES } from "@/features/customer-vendors/data/filterConfig
 import { ApiError } from "@/lib/apiClient";
 import { roundUpToken } from "@/lib/tokenAmount";
 import { formatPrice } from "../utils/formatPrice";
+import { vendorColourHex } from "@/lib/vendorColours";
 
 export class PackageNotFoundError extends Error {}
 
@@ -437,6 +438,9 @@ const EXTENDED_SWATCH_BY_SLUG: Record<string, string> = Object.fromEntries([
 // palette, then the colour word inside the name ("Dark Teal" -> teal, "Saffron
 // (Diwali)" -> saffron). Anything still unknown keeps the neutral grey.
 function swatchForColourName(name: string): string {
+  // The vendor's own palette wins: it's the exact hex they picked from.
+  const vendorHex = vendorColourHex(name);
+  if (vendorHex) return vendorHex;
   const slug = slugifyColourName(name);
   const direct = COLOUR_SWATCH_MAP[slug] ?? EXTENDED_SWATCH_BY_SLUG[slug];
   if (direct) return direct;
