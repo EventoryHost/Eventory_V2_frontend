@@ -40,7 +40,7 @@ export default function BookingsContent() {
     let cancelled = false;
     // Search is server-side — the endpoint matches bookingId, eventType and
     // vendor business name, which a client-side filter over one page couldn't.
-    getBookings({ tab, q: query || undefined, sort: "eventDate_asc", limit: 50 })
+    getBookings({ tab, q: query || undefined, sort: "newest", limit: 50 })
       .then((data) => {
         if (cancelled) return;
         setResponse(data);
