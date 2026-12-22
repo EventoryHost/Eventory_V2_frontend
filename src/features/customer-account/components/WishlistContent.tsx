@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeftRight, X } from "lucide-react";
+import { ArrowLeft, ArrowLeftRight, X } from "lucide-react";
 import { useCustomerSession } from "@/features/customer-auth/hooks/useCustomerSession";
 import { getWishlist, removeWishlistItem, type RawWishlistItem } from "@/lib/customerWishlistApi";
 import { addCompareItem, clearCompare, getCompare, MAX_COMPARE_PACKAGES } from "@/lib/customerCompareApi";
@@ -279,8 +279,14 @@ export default function WishlistContent() {
     <>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-col gap-2">
-          <h1 className="text-[24px] font-semibold leading-8 text-[#030303]">Wishlist</h1>
-          <p className="text-[14px] leading-5 text-[#71717B]">
+          <div className="flex items-center gap-2">
+            {/* Phone: the sidebar is gone, so a back arrow returns to the account menu. */}
+            <Link href="/account" aria-label="Back to account" className="shrink-0 lg:hidden">
+              <ArrowLeft className="size-6 text-[#030303]" />
+            </Link>
+            <h1 className="text-[20px] font-semibold leading-7 text-[#030303] lg:text-[24px] lg:leading-8">Wishlist</h1>
+          </div>
+          <p className="text-[14px] leading-5 text-[#71717B] max-lg:hidden">
             All your Viewed Packages, Vendors and Essentials in one place.
           </p>
         </div>
