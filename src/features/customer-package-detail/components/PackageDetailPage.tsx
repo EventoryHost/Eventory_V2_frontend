@@ -29,6 +29,7 @@ import SimilarFromOthersSection from "./SimilarFromOthersSection";
 import SimilarPackagesComparison from "./SimilarPackagesComparison";
 import MoreFromVendorSection from "./MoreFromVendorSection";
 import SectionNavBar from "./SectionNavBar";
+import { quantityStepFor, stepQuantity } from "../utils/quantityStep";
 
 function scrollToBookingCard() {
   document.getElementById("booking-card")?.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -261,7 +262,10 @@ export default function PackageDetailPage({
     setAddonLines((prev) => {
       const existingIndex = prev.findIndex((line) => line.addonId === addonId && line.colourLabel === colourLabel);
       if (existingIndex === -1) return [...prev, { addonId, colourLabel, quantity: 1 }];
-      return prev.map((line, i) => (i === existingIndex ? { ...line, quantity: line.quantity + 1 } : line));
+      const step = quantityStepFor(addon?.category, addon?.subCategory, addon?.title);
+      return prev.map((line, i) =>
+        i === existingIndex ? { ...line, quantity: stepQuantity(line.quantity, 1, step, 1) } : line
+      );
     });
   }
 
@@ -270,11 +274,18 @@ export default function PackageDetailPage({
   function changeAddonLineQuantity(lineKey: string, delta: number) {
     setAddonLines((prev) =>
       prev
-        .map((line) =>
-          `${line.addonId}::${line.colourLabel ?? ""}` === lineKey
-            ? { ...line, quantity: Math.max(0, line.quantity + delta) }
-            : line
-        )
+        .map((line) => {
+          if (`${line.addonId}::${line.colourLabel ?? ""}` !== lineKey) return line;
+          // Balloon add-ons move in steps of 50 (see utils/quantityStep.ts); stepping down
+          // past the first step removes the line, same as every other add-on.
+          const addon = data.addons.find((a) => a.id === line.addonId);
+          const step = quantityStepFor(addon?.category, addon?.subCategory, addon?.title);
+          const quantity =
+            step > 1 && Math.abs(delta) === 1
+              ? stepQuantity(line.quantity, delta > 0 ? 1 : -1, step, 0)
+              : Math.max(0, line.quantity + delta);
+          return { ...line, quantity };
+        })
         .filter((line) => line.quantity > 0)
     );
   }

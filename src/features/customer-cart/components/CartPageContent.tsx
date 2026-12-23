@@ -31,6 +31,7 @@ import CartPageSkeleton from "./CartPageSkeleton";
 import PaymentSummary from "./PaymentSummary";
 import LoggedInPaymentSummary from "@/features/customer-booking/components/PaymentSummary";
 import PaymentScheduleDialog from "@/features/customer-booking/components/PaymentScheduleDialog";
+import { quantityStepFor, stepQuantity } from "@/features/customer-package-detail/utils/quantityStep";
 
 type AuthIntent =
   | { type: "continue" }
@@ -295,7 +296,11 @@ export default function CartPageContent() {
     // 2026-10-01, same underlying issue as the PDP's colour-line bug).
     const alreadyAdded = existingAddOns.some((a) => a.addOnId === addon.id);
     const nextAddOns = alreadyAdded
-      ? existingAddOns.map((a) => (a.addOnId === addon.id ? { ...a, quantity: a.quantity + 1 } : a))
+      ? existingAddOns.map((a) =>
+          a.addOnId === addon.id
+            ? { ...a, quantity: stepQuantity(a.quantity, 1, quantityStepFor(a.category, a.subCategory, a.name), 1) }
+            : a
+        )
       : [
           ...existingAddOns,
           {
@@ -320,7 +325,9 @@ export default function CartPageContent() {
     const item = vendors.find((v) => v.id === itemId);
     if (!item) return;
     const nextAddOns = toRawAddOns(item.addons).map((a) =>
-      a.addOnId === addonId ? { ...a, quantity: a.quantity + 1 } : a
+      a.addOnId === addonId
+        ? { ...a, quantity: stepQuantity(a.quantity, 1, quantityStepFor(a.category, a.subCategory, a.name), 1) }
+        : a
     );
     try {
       const payload = await updateCartItem(itemId, { selectedAddOns: nextAddOns });
@@ -334,7 +341,9 @@ export default function CartPageContent() {
     const item = vendors.find((v) => v.id === itemId);
     if (!item) return;
     const nextAddOns = toRawAddOns(item.addons).map((a) =>
-      a.addOnId === addonId ? { ...a, quantity: Math.max(1, a.quantity - 1) } : a
+      a.addOnId === addonId
+        ? { ...a, quantity: stepQuantity(a.quantity, -1, quantityStepFor(a.category, a.subCategory, a.name), 1) }
+        : a
     );
     try {
       const payload = await updateCartItem(itemId, { selectedAddOns: nextAddOns });
