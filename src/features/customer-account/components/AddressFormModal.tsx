@@ -28,7 +28,7 @@ export interface AddressDraft {
   label: string;
 }
 
-const LABEL_CLASS = "text-[14px] font-semibold leading-5 text-[#71717B]";
+const LABEL_CLASS = "text-[14px] font-semibold leading-5 text-[#71717B] max-md:text-[#3F3F47]";
 const INPUT_CLASS =
   "h-12 w-full rounded-[14px] border border-[#EBEBED] bg-white px-[15px] text-[14px] leading-5 text-[#030303] outline-none placeholder:text-[#9F9FA9] focus:border-brand-primary";
 
@@ -40,7 +40,7 @@ function Field({
   children: React.ReactNode;
 }) {
   return (
-    <label className="flex w-full flex-col gap-3">
+    <label className="flex w-full flex-col gap-3 max-md:gap-2">
       <span className={LABEL_CLASS}>{label}</span>
       {children}
     </label>
@@ -55,12 +55,12 @@ function Switch({ checked, onChange }: { checked: boolean; onChange: (next: bool
       role="switch"
       aria-checked={checked}
       onClick={() => onChange(!checked)}
-      className={`flex h-8 w-[52px] shrink-0 items-center rounded-full transition-colors ${
-        checked ? "justify-end bg-[#09090B] p-1" : "justify-start bg-[#9F9FA9] p-1.5"
+      className={`flex h-8 w-[52px] shrink-0 items-center rounded-full transition-colors max-md:h-7 max-md:w-[45px] ${
+        checked ? "justify-end bg-[#09090B] p-1 max-md:p-1.5" : "justify-start bg-[#9F9FA9] p-1.5"
       }`}
     >
       <span
-        className={`rounded-full bg-white transition-all ${checked ? "size-6" : "size-5 bg-[#F4F4F5]"}`}
+        className={`rounded-full bg-white transition-all ${checked ? "size-6 max-md:size-5" : "size-5 bg-[#F4F4F5]"}`}
       />
     </button>
   );
@@ -108,7 +108,7 @@ export default function AddressFormModal({
   return createPortal(
     <AnimatePresence>
       {isOpen && (
-        <div className="fixed inset-0 z-[9999] flex items-start justify-center overflow-y-auto p-4">
+        <div className="fixed inset-0 z-[9999] flex items-start justify-center overflow-y-auto p-4 max-md:items-end max-md:overflow-hidden max-md:p-0">
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -121,27 +121,31 @@ export default function AddressFormModal({
             role="dialog"
             aria-modal
             aria-label={isEditing ? "Edit address" : "Add new address"}
-            initial={{ opacity: 0, y: 12 }}
+            initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 12 }}
-            className="relative my-8 flex w-full max-w-[600px] flex-col gap-6 rounded-2xl border border-[#E4E4E7] bg-white p-5"
+            exit={{ opacity: 0, y: 24 }}
+            // Phones: a bottom sheet (Figma 4452:73187) — handle, header, scrolling body, pinned footer.
+            className="relative my-8 flex w-full max-w-[600px] flex-col gap-6 rounded-2xl border border-[#E4E4E7] bg-white p-5 max-md:my-0 max-md:max-h-[92dvh] max-md:max-w-none max-md:gap-0 max-md:rounded-b-none max-md:rounded-t-3xl max-md:border-0 max-md:p-0 max-md:shadow-[0_-8px_30px_rgba(3,3,3,0.12)]"
           >
+            <div className="hidden justify-center pt-2 max-md:flex">
+              <span className="h-1 w-10 rounded-sm bg-[#E4E4E7]" />
+            </div>
             {/* Header */}
-            <div className="flex w-full flex-col gap-1">
+            <div className="flex w-full flex-col gap-1 max-md:px-4 max-md:py-3">
               <div className="flex items-center justify-between">
-                <h2 className="text-[20px] font-medium text-[#030303]">
+                <h2 className="text-[20px] font-medium text-[#030303] max-md:font-semibold max-md:leading-7">
                   {isEditing ? "Edit Address" : "Add New Address"}
                 </h2>
                 <button type="button" onClick={onClose} aria-label="Close" className="text-[#030303]">
                   <X className="h-[18px] w-[18px]" />
                 </button>
               </div>
-              <p className="text-[14px] font-medium leading-5 text-[#9F9FA9]">
+              <p className="text-[14px] font-medium leading-5 text-[#9F9FA9] max-md:text-[12px] max-md:font-normal max-md:leading-[18px] max-md:text-[#71717B]">
                 Add your address to your various occasions
               </p>
             </div>
 
-            <div className="flex w-full flex-col gap-4">
+            <div className="flex w-full flex-col gap-4 max-md:min-h-0 max-md:flex-1 max-md:overflow-y-auto max-md:border-t max-md:border-[#F4F4F5] max-md:px-4 max-md:py-3">
               <div className="flex w-full flex-col gap-5">
                 <div className="flex w-full flex-col gap-4">
                   <Field label="Full Name">
@@ -239,8 +243,8 @@ export default function AddressFormModal({
                   </div>
                 </div>
 
-                <div className="flex w-full items-center gap-2.5 rounded-[14px] bg-[#F4F4F5] p-5">
-                  <p className="min-w-0 flex-1 text-[16px] font-semibold leading-6 text-[#030303]">
+                <div className="flex w-full items-center gap-2.5 rounded-[14px] bg-[#F4F4F5] p-5 max-md:p-3">
+                  <p className="min-w-0 flex-1 text-[16px] font-semibold leading-6 text-[#030303] max-md:text-[14px] max-md:leading-5">
                     Use as my Default address
                   </p>
                   <Switch checked={draft.isDefault} onChange={(next) => set("isDefault", next)} />
@@ -272,16 +276,16 @@ export default function AddressFormModal({
               </div>
             </div>
 
-            {error && <p className="text-[12px] leading-[18px] text-[#C81E0D]">{error}</p>}
+            {error && <p className="text-[12px] leading-[18px] text-[#C81E0D] max-md:px-4 max-md:pb-2">{error}</p>}
 
             {/* Footer */}
-            <div className="flex w-full flex-col items-end gap-5">
-              <span aria-hidden className="h-px w-full bg-[#E4E4E7]" />
-              <div className="flex items-center gap-5">
+            <div className="flex w-full flex-col items-end gap-5 max-md:items-stretch max-md:gap-0 max-md:border-t max-md:border-[#F4F4F5] max-md:px-4 max-md:pb-3 max-md:pt-4">
+              <span aria-hidden className="h-px w-full bg-[#E4E4E7] max-md:hidden" />
+              <div className="flex items-center gap-5 max-md:flex-col-reverse max-md:items-stretch max-md:gap-0">
                 <button
                   type="button"
                   onClick={onClose}
-                  className="rounded-[37px] px-6 py-3 text-[16px] font-semibold leading-6 text-[#71717B]"
+                  className="rounded-[37px] px-6 py-3 text-[16px] font-semibold leading-6 text-[#71717B] max-md:min-h-11 max-md:py-3 max-md:text-[14px] max-md:font-medium max-md:leading-5 max-md:text-[#3F3F47]"
                 >
                   Cancel
                 </button>
@@ -299,7 +303,7 @@ export default function AddressFormModal({
                     setError(null);
                     onSave(draft);
                   }}
-                  className="rounded-[37px] bg-brand-primary px-6 py-3 text-[16px] font-semibold leading-6 text-[#FAFAFA] disabled:opacity-60"
+                  className="rounded-[37px] bg-brand-primary px-6 py-3 text-[16px] font-semibold leading-6 text-[#FAFAFA] disabled:opacity-60 max-md:py-2.5"
                 >
                   {isBusy ? "Saving…" : "Save Address"}
                 </button>

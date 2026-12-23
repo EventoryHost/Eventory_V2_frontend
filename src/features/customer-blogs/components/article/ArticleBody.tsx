@@ -121,7 +121,7 @@ const FAQS = [
 
 function SectionHeading({ children }: { children: React.ReactNode }) {
   return (
-    <p className="font-figtree text-[28px] leading-[1.1] font-semibold tracking-[-0.5px] text-[#1E0306] sm:text-[36px]">
+    <p className="font-figtree text-[28px] leading-[1.1] max-md:text-[24px] max-md:leading-8 max-md:tracking-[-0.48px] font-semibold tracking-[-0.5px] text-[#1E0306] sm:text-[36px]">
       {children}
     </p>
   );
@@ -150,10 +150,10 @@ function FaqItem({ question, answer }: { question: string; answer: string }) {
 // Figma: https://www.figma.com/design/fKzA9Z3TJHMEL93WM31azx/Customer-Side---Final-Dev?node-id=2679-28152 (Article column only — share rail is ArticleShareRail.tsx)
 export default function ArticleBody() {
   return (
-    <article className="flex w-full max-w-[844px] flex-col items-start gap-12">
+    <article className="flex w-full max-w-[844px] flex-col items-start gap-12 max-md:gap-10">
       {/* Intro */}
       <div className="flex flex-col items-start gap-5">
-        <p className="font-figtree text-[22px] leading-[32px] font-normal text-[#1E0306] sm:text-[24px]">
+        <p className="font-figtree text-[22px] leading-[32px] font-normal text-[#1E0306] max-md:text-[20px] max-md:leading-7 max-md:font-medium max-md:text-[#49040E] sm:text-[24px]">
           Diwali falls on Sunday, 8 November 2026, which means most offices will celebrate on Thursday 5 or Friday 6
           November. That leaves less time than it looks. Between approvals from building management, finalising a
           budget and booking a decorator during the busiest week of the year, the decor needs to be locked by the
@@ -172,14 +172,16 @@ export default function ArticleBody() {
           {KEY_DATES.map((date, index) => (
             <div key={date.number} className="flex w-full flex-col">
               {index > 0 && <div className="h-px w-full bg-[#FFEBCC]" />}
-              <div className="flex w-full flex-col items-start gap-2 py-4.5 sm:flex-row sm:items-center sm:gap-4.5">
+              <div className="flex w-full flex-row items-start gap-3 py-4.5 sm:items-center sm:gap-4.5">
                 <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#FFF0DB]">
                   <span className="font-figtree text-[16px] font-semibold text-[#3C060D]">{date.number}</span>
                 </div>
-                <p className="w-full shrink-0 font-figtree text-[18px] font-semibold tracking-[-0.18px] text-[#1E0306] sm:w-[290px]">
-                  {date.title}
-                </p>
-                <p className="flex-1 font-figtree text-[16px] font-medium text-[#3F3F47]">{date.text}</p>
+                <div className="flex min-w-0 flex-1 flex-col gap-1 sm:contents">
+                  <p className="w-full shrink-0 font-figtree text-[16px] leading-6 font-semibold tracking-[-0.16px] text-[#49040E] sm:w-[290px] sm:text-[18px] sm:leading-normal sm:tracking-[-0.18px] sm:text-[#1E0306]">
+                    {date.title}
+                  </p>
+                  <p className="flex-1 font-figtree text-[16px] leading-6 font-medium text-[#3F3F47] sm:leading-normal">{date.text}</p>
+                </div>
               </div>
             </div>
           ))}
@@ -196,7 +198,7 @@ export default function ArticleBody() {
         <div className="flex w-full flex-col items-start gap-8">
           {ZONES.map((zone) => (
             <div key={zone.title} className="flex w-full flex-col items-start gap-2.5">
-              <p className="font-figtree text-[22px] leading-[32px] font-medium text-[#1E0306] sm:text-[24px]">
+              <p className="font-figtree text-[22px] leading-[32px] max-md:text-[20px] max-md:leading-7 font-medium text-[#1E0306] max-md:text-[#49040E] sm:text-[24px]">
                 {zone.title}
               </p>
               <p className="font-figtree text-[16px] leading-[24px] font-normal text-[#3F3F47]">{zone.text}</p>
@@ -208,7 +210,7 @@ export default function ArticleBody() {
       {/* Pull quote */}
       <div className="flex w-full items-start gap-7 rounded-[20px] border-l-4 border-[#F0596F] bg-[#FFF2F4] py-6 pr-8 pl-7">
         <div className="flex flex-1 flex-col items-start gap-4">
-          <p className="font-figtree text-[22px] leading-[32px] font-medium text-[#3C060D] italic sm:text-[24px]">
+          <p className="font-figtree text-[22px] leading-[32px] max-md:text-[20px] max-md:leading-7 font-medium text-[#3C060D] max-md:text-[#6D0917] italic sm:text-[24px]">
             Spend most of your decor budget where everyone walks in and where everyone gathers. Desks are where
             people participate, not where vendors decorate.
           </p>
@@ -218,7 +220,7 @@ export default function ArticleBody() {
 
       {/* Inline image */}
       <figure className="flex w-full flex-col items-start gap-3.5">
-        <div className="relative h-[260px] w-full overflow-hidden rounded-[20px] sm:h-[480px]">
+        <div className="relative h-[260px] max-md:h-[204px] w-full overflow-hidden rounded-[20px] sm:h-[480px]">
           <Image
             src="/images/customer/blogs/article-diwali-office/inline-image.png"
             alt="Warm string lights and a festive gathering in a shared office space"
@@ -248,8 +250,8 @@ export default function ArticleBody() {
                 height={19}
                 className="mt-0.5 shrink-0"
               />
-              <p className="flex-1 font-figtree text-[16px] font-medium text-[#3F3F47]">
-                <span className="font-figtree text-[18px] font-semibold text-[#1E0306]">{rule.label}</span>{" "}
+              <p className="flex-1 font-figtree text-[16px] max-md:leading-6 max-md:font-normal font-medium text-[#3F3F47]">
+                <span className="font-figtree text-[18px] max-md:leading-6 font-semibold text-[#1E0306] max-md:text-[#49040E]">{rule.label}</span>{" "}
                 {rule.text}
               </p>
             </div>
@@ -300,7 +302,7 @@ export default function ArticleBody() {
           Before you approve, confirm whether the vendor can issue a GST invoice, how payment is split between
           advance and completion, and whether setup and removal are included.
         </p>
-        <div className="flex flex-wrap items-start gap-3">
+        <div className="flex flex-wrap items-start gap-3 max-md:w-full max-md:flex-col max-md:items-stretch max-md:gap-2">
           {BUDGET_CHECKS.map((check) => (
             <div
               key={check}
@@ -316,7 +318,7 @@ export default function ArticleBody() {
       {/* Book on Eventory */}
       <section
         id="book-on-eventory"
-        className="relative flex w-full scroll-mt-24 flex-col items-start gap-5 overflow-hidden rounded-[28px] bg-[#F0596F] px-6 py-9 sm:px-12 sm:py-11"
+        className="relative flex w-full scroll-mt-24 flex-col items-start gap-5 overflow-hidden rounded-[28px] bg-[#F0596F] px-6 py-9 max-md:py-6 sm:px-12 sm:py-11"
       >
         <Image
           aria-hidden
@@ -334,7 +336,7 @@ export default function ArticleBody() {
           height={140}
           className="pointer-events-none absolute top-[160px] right-0 hidden sm:right-[120px] sm:block"
         />
-        <p className="relative font-figtree text-[24px] leading-[1.12] font-semibold tracking-[-0.4px] text-white sm:text-[32px]">
+        <p className="relative font-figtree text-[24px] leading-[1.12] max-md:leading-8 font-semibold tracking-[-0.4px] text-white sm:text-[32px]">
           Booking office Diwali decor through Eventory
         </p>
         <p className="relative font-figtree text-[16px] leading-[24px] font-medium text-white">
@@ -343,7 +345,7 @@ export default function ArticleBody() {
         </p>
         <Link
           href="/packages/browse"
-          className="relative flex items-center gap-2.5 rounded-full bg-white px-8 py-4 font-figtree text-[16px] font-semibold text-[#F0596F]"
+          className="relative flex items-center max-md:w-full max-md:justify-center gap-2.5 rounded-full bg-white px-8 py-4 font-figtree text-[16px] font-semibold text-[#F0596F]"
         >
           Browse Packages
           <ArrowRight size={18} />
@@ -371,7 +373,7 @@ export default function ArticleBody() {
           />
         </div>
         <div className="flex flex-1 flex-col items-start gap-2">
-          <p className="font-figtree text-[20px] font-semibold text-[#1E0306]">Prathmesh, Founder of Eventory</p>
+          <p className="font-figtree text-[20px] max-md:text-[18px] max-md:leading-6 font-semibold text-[#1E0306] max-md:text-[#49040E]">Prathmesh, Founder of Eventory</p>
           <p className="font-figtree text-[14px] leading-[20px] font-normal text-[#3F3F47]">
             Building a better way for people to discover, compare and book event services online. His vision is to
             building a commerce-first marketplace that helps customers discover, compare and book event services

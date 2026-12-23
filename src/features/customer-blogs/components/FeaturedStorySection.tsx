@@ -91,9 +91,9 @@ export default function FeaturedStorySection() {
   const story = FEATURED_STORIES[activeIndex];
 
   return (
-    <section className="w-full px-4 pb-4 sm:px-6 lg:px-16">
+    <section className="w-full px-4 pb-4 max-md:pb-5 sm:px-6 lg:px-16">
       <div className="mx-auto max-w-[1312px]">
-        <div className="relative overflow-hidden rounded-[20px] bg-[#FFFBEB]">
+        <div className="relative overflow-hidden rounded-[20px] max-md:rounded-2xl bg-[#FFFBEB]">
           <AnimatePresence mode="wait">
             <motion.div
               key={story.href}
@@ -101,9 +101,9 @@ export default function FeaturedStorySection() {
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: -24 }}
               transition={{ duration: 0.5, ease: "easeInOut" }}
-              className="flex flex-col gap-6 p-4 lg:flex-row lg:gap-6"
+              className="flex flex-col gap-6 p-4 max-md:gap-0 max-md:p-0 lg:flex-row lg:gap-6"
             >
-              <div className="relative h-[280px] w-full shrink-0 overflow-hidden rounded-2xl lg:h-[428px] lg:w-[704px]">
+              <div className="relative h-[280px] max-md:h-[220px] max-md:rounded-none w-full shrink-0 overflow-hidden rounded-2xl lg:h-[428px] lg:w-[704px]">
                 <Image src={story.heroImage} alt={story.title} fill className="object-cover" priority />
                 <div className="absolute top-6 left-6 rounded-full bg-white px-3 py-1">
                   <span className="font-figtree text-[12px] font-semibold tracking-normal text-[#3C060D] uppercase">
@@ -112,35 +112,35 @@ export default function FeaturedStorySection() {
                 </div>
               </div>
 
-              <div className="flex flex-1 flex-col justify-center gap-5 px-1 py-6 lg:pr-10 lg:pl-6 lg:py-12">
+              <div className="flex flex-1 flex-col justify-center gap-5 max-md:gap-3 max-md:px-4 max-md:pt-4 max-md:pb-5 px-1 py-6 lg:pr-10 lg:pl-6 lg:py-12">
                 <div className="flex items-center gap-3">
                   <span className="rounded-full border border-[#FDEEF0] bg-[#FDEEF0] px-3 py-1 font-figtree text-[12px] font-bold tracking-normal text-[#3C060D] uppercase">
                     {story.category}
                   </span>
-                  <span className="font-figtree text-[14px] font-medium text-[#71717B]">
+                  <span className="font-figtree text-[14px] max-md:text-[12px] max-md:leading-[18px] font-medium text-[#71717B]">
                     {story.date} &middot; {story.readTime}
                   </span>
                 </div>
 
-                <h2 className="font-figtree text-[22px] leading-[1.25] font-semibold text-[#1E0306] lg:text-[32px] lg:leading-[1.2]">
+                <h2 className="font-figtree text-[22px] leading-[1.25] max-md:text-[20px] max-md:leading-7 font-semibold text-[#1E0306] max-md:text-[#49040E] lg:text-[32px] lg:leading-[1.2]">
                   {story.title}
                 </h2>
 
-                <p className="font-figtree text-[16px] leading-[24px] font-medium text-[#71717B]">{story.excerpt}</p>
+                <p className="font-figtree text-[16px] leading-[24px] max-md:text-[14px] max-md:leading-5 font-medium text-[#71717B]">{story.excerpt}</p>
 
                 <div className="flex items-center gap-3">
                   <div className="relative size-11 shrink-0 overflow-hidden rounded-full bg-[#FFB900]">
                     <Image src={story.authorAvatar} alt={story.authorName} fill className="object-cover" />
                   </div>
                   <div>
-                    <p className="font-figtree text-[16px] font-semibold text-[#18181B]">{story.authorName}</p>
-                    <p className="font-figtree text-[14px] font-medium text-[#71717B]">{story.authorRole}</p>
+                    <p className="font-figtree text-[16px] max-md:text-[14px] max-md:leading-5 font-semibold text-[#18181B]">{story.authorName}</p>
+                    <p className="font-figtree text-[14px] max-md:text-[12px] max-md:leading-[18px] font-medium text-[#71717B]">{story.authorRole}</p>
                   </div>
                 </div>
 
                 <a
                   href={story.href}
-                  className="flex w-fit items-center gap-2.5 rounded-full bg-[#F0596F] px-8 py-4 font-figtree text-[16px] font-semibold text-white"
+                  className="flex w-fit items-center gap-2.5 rounded-full bg-[#F0596F] px-8 py-4 font-figtree text-[16px] font-semibold text-white max-md:gap-2 max-md:bg-transparent max-md:px-0 max-md:py-2 max-md:text-[14px] max-md:leading-5 max-md:text-[#F0596F]"
                 >
                   Read the full story
                   <ArrowRight size={16} />

@@ -231,8 +231,88 @@ export default function ActiveBookingCard({ order }: { order: BookingOrderGroup 
 
   const chips = statusChips(order);
 
+  const detailLabel = "text-[12px] font-medium uppercase leading-[18px] text-[#9F9FA9]";
+  const detailValue = "text-[14px] font-medium leading-5 text-[#3F3F47]";
+
   return (
-    <article className="overflow-hidden rounded-2xl border border-[#F0F0F0] bg-white px-4 py-[17px]">
+    <>
+    {/* Phone card — Figma 4452:72247. */}
+    <article className="flex flex-col gap-4 rounded-2xl border border-[#E4E4E7] bg-white px-3 pb-4 pt-3 lg:hidden">
+      <div className="flex items-start gap-3">
+        {order.image ? (
+          <Image src={order.image} alt={order.title} width={68} height={68} className="size-[68px] shrink-0 rounded-xl object-cover" />
+        ) : (
+          <div className="size-[68px] shrink-0 rounded-xl bg-[#F4F4F5]" />
+        )}
+        <div className="flex min-w-0 flex-1 flex-col gap-2">
+          <div className="flex items-center gap-1">
+            <span className="text-[11px] font-medium leading-4 text-[#71717B]">ID</span>
+            <span className="truncate text-[12px] font-medium leading-[18px] text-[#3F3F47]">{order.reference}</span>
+            <button type="button" onClick={copyReference} aria-label={`Copy booking reference ${order.reference}`} className="shrink-0 text-[#71717B]">
+              {copied ? <Check className="h-3.5 w-3.5 text-[#008236]" /> : <Copy className="h-3.5 w-3.5" />}
+            </button>
+          </div>
+          <div className="flex flex-col gap-0.5">
+            <p className="text-[14px] font-semibold leading-5 text-[#030303]">{order.title}</p>
+            <p className="text-[12px] leading-[18px] text-[#71717B]">
+              {order.packageCount} {plural(order.packageCount, "package", "packages")}
+              {order.packagesSummary ? ` · ${order.packagesSummary}` : ""}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-x-3 gap-y-3">
+        <div className="min-w-0">
+          <p className={detailLabel}>Order Total</p>
+          <p className={detailValue}>{formatAmount(order.orderTotal)}</p>
+        </div>
+        <div className="min-w-0">
+          <p className={detailLabel}>Token Paid</p>
+          <p className={detailValue}>{formatAmount(order.tokenPaid)}</p>
+        </div>
+        <div className="min-w-0">
+          <p className={detailLabel}>Booked On</p>
+          <p className={detailValue}>{formatBookedOn(order.bookedOn)}</p>
+        </div>
+        <div className="min-w-0">
+          <p className={detailLabel}>Location of Event</p>
+          <p className={`${detailValue} break-words`}>{order.location || "—"}</p>
+        </div>
+      </div>
+
+      <span aria-hidden className="h-px w-full bg-[#F4F4F5]" />
+
+      <div className="flex flex-col gap-1.5">
+        <p className="text-[12px] font-medium leading-[18px] text-[#9F9FA9]">BOOKING STATUS</p>
+        <div className="flex flex-wrap gap-x-3 gap-y-1.5">
+          {chips.map((chip) => (
+            <span key={chip.id} className={`flex items-center gap-[7px] text-[12px] font-medium leading-[18px] ${TONE_CLASS[chip.tone]}`}>
+              <ChipIconGlyph icon={chip.icon} />
+              {chip.text}
+            </span>
+          ))}
+        </div>
+      </div>
+
+      {order.proposalReferences.length > 0 ? (
+        <Link
+          href={`/bookings/${order.proposalReferences[0]}?proposal=1`}
+          className="flex w-full items-center justify-center rounded-full bg-brand-primary px-6 py-2.5 text-[16px] leading-6 text-white"
+        >
+          Review Proposal
+        </Link>
+      ) : (
+        <Link
+          href={`/bookings/${order.reference}`}
+          className="flex w-full items-center justify-center rounded-full border border-[#E4E4E7] px-6 py-2.5 text-[16px] leading-6 text-[#030303]"
+        >
+          View Booking
+        </Link>
+      )}
+    </article>
+
+    <article className="hidden overflow-hidden rounded-2xl border border-[#F0F0F0] bg-white px-4 py-[17px] lg:block">
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-[15px]">
           {order.image ? (
@@ -330,5 +410,6 @@ export default function ActiveBookingCard({ order }: { order: BookingOrderGroup 
         </div>
       </div>
     </article>
+    </>
   );
 }

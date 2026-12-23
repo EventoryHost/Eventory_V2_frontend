@@ -42,13 +42,13 @@ export default function VendorTestimonialsSection() {
   };
 
   return (
-    <section className="w-full bg-[#FFF8EB] px-4 pt-12 pb-16 sm:px-6 lg:px-16">
+    <section className="w-full bg-[#FFF8EB] px-4 py-10 sm:px-6 sm:pt-12 sm:pb-16 lg:px-16">
       <div className="mx-auto flex max-w-[1312px] items-start justify-between gap-4">
         <div>
-          <p className="font-figtree text-[13px] leading-[18px] font-semibold tracking-[0.05em] text-[#EA1D3B] uppercase">
+          <p className="font-figtree text-[12px] leading-[18px] font-semibold tracking-[0.05em] text-[#D92640] uppercase sm:text-[13px] sm:text-[#EA1D3B]">
             What changes after joining Eventory
           </p>
-          <h2 className="mt-2 font-figtree text-[36px] leading-[44px] font-bold tracking-[-0.72px] text-[#030303]">
+          <h2 className="mt-2 font-figtree text-[24px] leading-8 font-semibold tracking-[-0.5px] text-[#030303] sm:text-[36px] sm:leading-[44px] sm:font-bold sm:tracking-[-0.72px]">
             Hear from our Eventory Vendors
           </h2>
         </div>
@@ -75,14 +75,14 @@ export default function VendorTestimonialsSection() {
 
       <div
         ref={scrollRef}
-        className="mx-auto mt-10 flex max-w-[1312px] gap-8 overflow-x-auto scroll-smooth snap-x snap-mandatory pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="-mx-4 mt-6 flex max-w-[1312px] gap-6 overflow-x-auto px-4 sm:mx-auto sm:mt-10 sm:gap-8 sm:px-0 scroll-smooth snap-x snap-mandatory pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {TESTIMONIALS.map((testimonial, i) => (
           <div
             key={i}
-            className="h-[456px] w-[85vw] shrink-0 snap-start overflow-hidden rounded-[24px] border border-[#F4E0BE] bg-white sm:w-[500px] lg:w-[640px]"
+            className="w-[323px] shrink-0 snap-start overflow-hidden rounded-[24px] border border-[#F4E0BE] bg-white pb-3 sm:h-[456px] sm:w-[500px] sm:pb-0 lg:w-[640px]"
           >
-            <div className="relative h-[320px] w-full overflow-hidden">
+            <div className="relative h-[163px] w-full overflow-hidden sm:h-[320px]">
               <img src={testimonial.image} alt="" className="absolute inset-0 h-full w-full object-cover" />
               <button
                 type="button"
@@ -93,8 +93,8 @@ export default function VendorTestimonialsSection() {
               </button>
             </div>
 
-            <div className="p-4">
-              <div className="flex items-start gap-3 rounded-[20px] bg-[#FFF8EB] p-4">
+            <div className="p-3 sm:p-4">
+              <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-start sm:rounded-[20px] sm:bg-[#FFF8EB] sm:p-4">
                 <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full bg-white">
                   <img src={testimonial.image} alt="" className="absolute inset-0 h-full w-full object-cover" />
                 </div>

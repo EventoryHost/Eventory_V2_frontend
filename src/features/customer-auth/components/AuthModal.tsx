@@ -5,8 +5,8 @@ import { AnimatePresence, motion } from "framer-motion";
 import { X } from "lucide-react";
 import type { AuthSuccessPayload } from "../types";
 import { useAuthForm } from "../hooks/useAuthForm";
-import AuthLogo from "./AuthLogo";
-import AuthForm from "./AuthForm";
+import Image from "next/image";
+import AuthModalForm from "./AuthModalForm";
 
 export default function AuthModal({
   isOpen,
@@ -17,19 +17,34 @@ export default function AuthModal({
   onClose: () => void;
   onAuthenticated?: (payload: AuthSuccessPayload) => void;
 }) {
-  const form = useAuthForm((payload) => {
-    onAuthenticated?.(payload);
-    onClose();
-  });
+  const form = useAuthForm(
+    (payload) => {
+      onAuthenticated?.(payload);
+      onClose();
+    },
+    "login",
+    { showOtpVerified: true }
+  );
 
+  // Heading + sub-line per step (Figma 3641:54428 sign in, 3641:55320 OTP).
+  const registering = form.intent === "register" && form.step === "phone";
   const heading =
-    form.step === "phone-password"
-      ? "Log In"
-      : form.step === "otp"
-        ? "Verify Your Number"
-        : form.step === "set-password"
-          ? "Set a Password"
-          : "Log In or Sign Up";
+    form.step === "otp"
+      ? "Enter OTP"
+      : form.step === "set-password"
+        ? "Set password"
+        : registering
+          ? "Create Account"
+          : "Sign In";
+  // Set password (Figma 3641:60705) has no sub-line in the header; its copy sits in the form.
+  const subheading =
+    form.step === "otp"
+      ? `We have sent you an OTP at your number +91${form.phone}`
+      : form.step === "set-password"
+        ? ""
+        : registering
+          ? "Join Eventory in 30 Seconds"
+          : "Sign In to your account";
 
   if (typeof document === "undefined") return null;
 
@@ -52,24 +67,41 @@ export default function AuthModal({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 8 }}
             transition={{ duration: 0.2 }}
-            className="relative w-full max-w-[440px] rounded-3xl bg-white p-6 shadow-2xl sm:p-8"
+            className="relative w-full max-w-[488px] rounded-[24px] border border-[#E4E4E7] bg-white px-6 py-10 shadow-2xl sm:px-8"
           >
             <button
               type="button"
               aria-label="Close"
               onClick={onClose}
-              className="absolute top-5 right-5 flex h-8 w-8 items-center justify-center rounded-full bg-black/5 text-neutral-secondary transition-colors hover:bg-black/10"
+              className="absolute top-5 right-5 flex h-6 w-6 items-center justify-center text-[#030303] transition-opacity hover:opacity-60"
             >
-              <X size={16} />
+              <X size={24} />
             </button>
 
-            <div className="mb-6 flex flex-col items-center text-center">
-              <AuthLogo size="sm" />
-              <h2 className="mt-5 font-figtree text-[22px] font-bold text-brand-950">{heading}</h2>
-            </div>
+            <div className="mx-auto flex w-full max-w-[424px] flex-col items-center">
+              <div className="flex flex-col items-center gap-6 text-center">
+                <Image src="/images/customer/auth/ev-icon.svg" alt="Eventory" width={31} height={31} />
+                <div className="flex flex-col items-center gap-1">
+                  <h2 className="font-figtree text-[24px] font-semibold leading-8 tracking-[-0.01em] text-black">
+                    {heading}
+                  </h2>
+                  {subheading && (
+                    <p
+                      className={`font-figtree text-[14px] leading-5 ${
+                        form.step === "otp"
+                          ? "tracking-[-0.01em] text-[#71717B]"
+                          : "font-medium tracking-[-0.02em] text-[#9F9FA9]"
+                      }`}
+                    >
+                      {subheading}
+                    </p>
+                  )}
+                </div>
+              </div>
 
-            <div className="flex flex-col gap-5">
-              <AuthForm form={form} />
+              <div className={`w-full ${form.step === "otp" ? "mt-6" : "mt-8"}`}>
+                <AuthModalForm form={form} />
+              </div>
             </div>
           </motion.div>
         </div>

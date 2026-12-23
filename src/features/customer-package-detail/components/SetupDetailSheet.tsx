@@ -5,6 +5,7 @@ import { Trash2 } from "lucide-react";
 import type { CustomizeRequest, IncludedItemEntry, IncludedItemLine } from "../types";
 import { formatPrice } from "../utils/formatPrice";
 import { useScrollingFlag } from "../hooks/useScrollingFlag";
+import { formatItemQuantity } from "../utils/formatItemQuantity";
 import { changedFields, newItemFields } from "./YourRequestsPanel";
 
 /**
@@ -59,7 +60,7 @@ function ItemCard({ item, onSelectColour }: { item: IncludedItemLine; onSelectCo
         {displayVolume ? (
           <Meta label="Volume" value={displayVolume} />
         ) : (
-          <Meta label="Quantity" value={item.unit ? `${item.originalQty} ${item.unit}` : String(item.originalQty)} />
+          <Meta label="Quantity" value={formatItemQuantity(item)} />
         )}
         {item.dimensions && <Meta label="Dimensions" value={item.dimensions} />}
         {item.length != null && <Meta label="Length" value={item.unit ? `${item.length} ${item.unit}` : String(item.length)} />}

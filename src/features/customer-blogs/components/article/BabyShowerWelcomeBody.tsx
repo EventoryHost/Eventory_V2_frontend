@@ -119,7 +119,7 @@ const FAQS = [
 
 function SectionHeading({ children }: { children: React.ReactNode }) {
   return (
-    <p className="font-figtree text-[28px] leading-[1.1] font-semibold tracking-[-0.5px] text-[#1E0306] sm:text-[36px]">
+    <p className="font-figtree text-[28px] leading-[1.1] max-md:text-[24px] max-md:leading-8 max-md:tracking-[-0.48px] font-semibold tracking-[-0.5px] text-[#1E0306] sm:text-[36px]">
       {children}
     </p>
   );

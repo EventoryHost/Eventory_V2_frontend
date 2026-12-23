@@ -45,8 +45,8 @@ export default function HeroSection() {
     // specifically so the image's own top offset below can be set
     // precisely, independent of the text column's height.
     <section className="w-full bg-white">
-      <div className="mx-auto flex max-w-[1760px] flex-col items-center gap-10 px-4 sm:pl-16 lg:flex-row lg:items-start lg:justify-between lg:gap-10">
-        <div className="flex max-w-[520px] shrink-0 flex-col items-start gap-6 pt-14 text-center lg:pt-20 lg:text-left">
+      <div className="mx-auto flex max-w-[1760px] flex-col items-center gap-6 sm:gap-10 sm:pl-16 lg:flex-row lg:items-start lg:justify-between lg:gap-10">
+        <div className="flex w-full max-w-[520px] shrink-0 flex-col items-start gap-6 px-4 pt-6 sm:w-auto sm:px-0 sm:pt-14 sm:text-center lg:pt-20 lg:text-left">
           <div className="flex flex-col items-start gap-3">
             {/* Gradient border via a two-layer trick: the outer layer IS the
                 gradient "border" (1px padding reveals it), the inner layer
@@ -55,17 +55,17 @@ export default function HeroSection() {
                 browsers, so it can't be used for a rounded gradient border. */}
             <div className="rounded-[49px] bg-[linear-gradient(90deg,_#FFE0E4_0%,_#FFFFFF_100%)] p-px">
               <div className="flex items-center gap-1 rounded-[48px] bg-[linear-gradient(90deg,_#FFF0F2_0%,_#FFFFFF_100%)] px-[9px] py-[7px]">
-                <span className="font-figtree text-[14px] leading-[16px] font-semibold tracking-[-0.56px] text-[#030303]">
+                <span className="font-figtree text-[12px] leading-[18px] font-semibold tracking-[-0.48px] text-[#030303] sm:text-[14px] sm:leading-[16px] sm:tracking-[-0.56px]">
                   Total Number of Vendors on Eventory:
                 </span>
-                <span className="font-figtree text-[14px] leading-[16px] font-bold tracking-[-0.56px] text-[#EA1D3B]">
+                <span className="font-figtree text-[12px] leading-[18px] font-bold tracking-[-0.48px] text-[#D92640] sm:text-[14px] sm:leading-[16px] sm:tracking-[-0.56px]">
                   {totalVendors}
                 </span>
               </div>
             </div>
 
             <div className="flex flex-col items-start gap-1">
-              <h1 className="font-figtree text-[36px] leading-[1.05] font-medium tracking-[-1.8px] text-[#1E0306] sm:text-[44px] lg:text-[56px]">
+              <h1 className="font-figtree text-[28px] leading-[1.05] font-medium tracking-[-0.56px] text-[#49040E] sm:tracking-[-1.8px] sm:text-[#1E0306] sm:text-[36px] sm:text-[44px] lg:text-[56px]">
                 Where Inquiries turn into{" "}
                 <span className="italic" style={{ fontFamily: "var(--font-lora)", color: "#F0596F" }}>
                   memories
@@ -73,23 +73,23 @@ export default function HeroSection() {
                 .
               </h1>
 
-              <p className="font-figtree text-[16px] leading-[1.35] font-normal tracking-[-0.32px] text-[#636363]">
+              <p className="font-figtree text-[14px] leading-5 font-normal tracking-[-0.28px] text-[#636363] sm:text-[16px] sm:leading-[1.35] sm:tracking-[-0.32px]">
                 Get verified leads, manage every inquiry in one place, and turn them into confirmed events.
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-3 lg:justify-start">
+          <div className="flex w-full items-center gap-3 sm:w-auto sm:flex-wrap sm:justify-center lg:justify-start">
             <Link
               href="/register"
-              className="flex h-11 w-[140px] items-center justify-center rounded-[52px] bg-[#F0596F] font-figtree text-[15px] font-semibold text-white transition hover:bg-rose-600"
+              className="flex h-12 min-w-0 flex-1 items-center justify-center sm:h-11 sm:w-[140px] sm:flex-none rounded-[52px] bg-[#F0596F] font-figtree text-[16px] font-semibold text-white transition sm:text-[15px] hover:bg-rose-600"
             >
               Register Now
             </Link>
             <button
               type="button"
               onClick={() => setIsContactOpen(true)}
-              className="flex h-11 w-[123px] items-center justify-center rounded-[52px] bg-[#FDEEF0] font-figtree text-[15px] font-semibold text-[#F0596F] transition hover:bg-[#FBE0E5]"
+              className="flex h-12 min-w-0 flex-1 items-center justify-center rounded-[52px] bg-[#FEF5F7] font-figtree text-[16px] sm:h-11 sm:w-[123px] sm:flex-none sm:bg-[#FDEEF0] sm:text-[15px] font-semibold text-[#F0596F] transition hover:bg-[#FBE0E5]"
             >
               Contact Us
             </button>

@@ -48,7 +48,7 @@ export default function UpcomingEventListItem({
       </div>
     </div>
 
-    <div className="hidden w-full items-center justify-between gap-4 rounded-[20px] border border-[#F1F1F1] py-4 pr-5 pl-4">
+    <div className="hidden w-full items-center justify-between gap-4 md:flex rounded-[20px] border border-[#F1F1F1] py-4 pr-5 pl-4">
       <div className="flex min-w-0 items-center gap-4">
         <div className="relative h-[72px] w-[72px] shrink-0 overflow-hidden rounded-[12px]">
           <Image src={image} alt={title} fill className="object-cover" />

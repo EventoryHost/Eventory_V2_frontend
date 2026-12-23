@@ -12,6 +12,7 @@ import SetupDetailPanel from "./SetupDetailPanel";
 import SetupDetailSheet from "./SetupDetailSheet";
 import NewItemFlow, { type NewItemDraft } from "./NewItemFlow";
 import QuantityInput from "./QuantityInput";
+import { quantityStepFor, stepQuantity } from "../utils/quantityStep";
 import TypeSelectDropdown from "./TypeSelectDropdown";
 import ColourSelectDropdown from "./ColourSelectDropdown";
 
@@ -730,7 +731,7 @@ function AttributeEditor({
         <div className="flex items-center gap-3 max-md:gap-4">
           <button
             type="button"
-            onClick={() => onSetQuantity(item.qty - 1)}
+            onClick={() => onSetQuantity(stepQuantity(item.qty, -1, quantityStepFor(item.category, item.label), 1))}
             aria-label="Decrease quantity"
             className="flex h-8 w-8 items-center justify-center rounded-lg border border-black/15 font-figtree text-[16px] text-brand-950 hover:border-black/30 max-md:size-10 max-md:rounded-full max-md:border-[#E4E4E7]"
           >
@@ -751,7 +752,7 @@ function AttributeEditor({
           />
           <button
             type="button"
-            onClick={() => onSetQuantity(item.qty + 1)}
+            onClick={() => onSetQuantity(stepQuantity(item.qty, 1, quantityStepFor(item.category, item.label), 1))}
             aria-label="Increase quantity"
             className="flex h-8 w-8 items-center justify-center rounded-lg border border-black/15 font-figtree text-[16px] text-brand-950 hover:border-black/30 max-md:size-10 max-md:rounded-full max-md:border-[#E4E4E7]"
           >

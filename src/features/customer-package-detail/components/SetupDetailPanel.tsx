@@ -5,6 +5,7 @@ import { XCircle } from "lucide-react";
 import type { CustomizeRequest, IncludedItemEntry, IncludedItemLine } from "../types";
 import { formatPrice } from "../utils/formatPrice";
 import { useScrollingFlag } from "../hooks/useScrollingFlag";
+import { formatItemQuantity } from "../utils/formatItemQuantity";
 import YourRequestsPanel from "./YourRequestsPanel";
 
 function Stat({ label, value }: { label: string; value: string }) {
@@ -61,7 +62,7 @@ function ItemDetailCard({
         {displayVolume ? (
           <Stat label="Volume" value={displayVolume} />
         ) : (
-          <Stat label="Quantity" value={item.unit ? `${item.originalQty} ${item.unit}` : String(item.originalQty)} />
+          <Stat label="Quantity" value={formatItemQuantity(item)} />
         )}
         {item.dimensions && <Stat label="Dimensions" value={item.dimensions} />}
         {item.length != null && (

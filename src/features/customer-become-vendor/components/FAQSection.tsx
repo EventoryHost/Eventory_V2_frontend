@@ -49,13 +49,13 @@ export default function FAQSection() {
   const [openIndex, setOpenIndex] = useState(0);
 
   return (
-    <section className="w-full bg-white px-4 py-12 sm:px-6 lg:px-16">
-      <div className="mx-auto flex max-w-[1312px] flex-col gap-10 lg:flex-row lg:items-start lg:gap-11">
+    <section className="w-full bg-white px-4 py-10 sm:px-6 sm:py-12 lg:px-16">
+      <div className="mx-auto flex max-w-[1312px] flex-col gap-6 sm:gap-10 lg:flex-row lg:items-start lg:gap-11">
         <div className="flex flex-col gap-2 lg:max-w-[460px] lg:shrink-0">
-          <p className="font-figtree text-[16px] leading-[24px] font-semibold text-[#EA1D3B] uppercase [text-shadow:0_0_4px_rgba(0,0,0,0.1)]">
+          <p className="font-figtree text-[12px] leading-[18px] font-semibold text-[#D92640] uppercase sm:text-[16px] sm:leading-[24px] sm:text-[#EA1D3B] [text-shadow:0_0_4px_rgba(0,0,0,0.1)]">
             FAQs
           </p>
-          <h2 className="font-figtree text-[28px] leading-[1.1] font-bold tracking-[-0.5px] text-[#030303] sm:text-[36px]">
+          <h2 className="font-figtree text-[24px] leading-8 font-semibold tracking-[-0.5px] text-[#030303] sm:text-[36px] sm:leading-[1.1] sm:font-bold">
             Everything vendors need to know
           </h2>
           <p className="mt-1 font-figtree text-[16px] leading-[24px] font-medium text-[#71717B]">
@@ -69,7 +69,7 @@ export default function FAQSection() {
             return (
               <div
                 key={faq.question}
-                className={`rounded-[20px] px-5 py-3 transition ${isOpen ? "bg-[#FAFAFA]" : ""}`}
+                className={`rounded-[20px] px-5 py-5 transition sm:py-3 ${isOpen ? "bg-[#FAFAFA]" : ""}`}
               >
                 <button
                   type="button"

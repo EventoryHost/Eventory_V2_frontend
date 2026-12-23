@@ -89,7 +89,7 @@ export function BlogCard({ article }: { article: Article }) {
       href={article.href}
       className="flex flex-1 flex-col overflow-hidden rounded-2xl border border-[#F4F4F5] bg-white transition duration-300 ease-out hover:scale-[1.02] hover:border-[#F0596F]/30"
     >
-      <div className="relative h-[240px] w-full shrink-0">
+      <div className="relative h-[240px] max-md:h-[162px] w-full shrink-0">
         <Image src={article.cover} alt={article.title} fill className="object-cover" />
         <div className="absolute top-4 left-4 rounded-full bg-white px-3 py-1">
           <span className="font-figtree text-[12px] font-semibold tracking-normal text-[#3C060D] uppercase">
@@ -98,14 +98,14 @@ export function BlogCard({ article }: { article: Article }) {
         </div>
       </div>
 
-      <div className="flex flex-col gap-2.5 px-5 pt-5 pb-6">
-        <p className="font-figtree text-[14px] font-medium text-[#71717B]">
+      <div className="flex flex-col gap-2.5 px-5 pt-5 pb-6 max-md:gap-2 max-md:px-3 max-md:pt-3 max-md:pb-4">
+        <p className="font-figtree text-[14px] font-medium text-[#71717B] max-md:text-[12px] max-md:leading-[18px] max-md:font-normal">
           {article.date} &middot; {article.readTime}
         </p>
-        <h3 className="font-figtree text-[20px] leading-[24px] font-semibold text-[#1E0306]">{article.title}</h3>
-        <p className="font-figtree text-[16px] leading-[24px] font-medium text-[#71717B]">{article.excerpt}</p>
+        <h3 className="font-figtree text-[20px] leading-[24px] font-semibold text-[#1E0306] max-md:text-[16px] max-md:leading-6 max-md:font-normal max-md:text-[#49040E]">{article.title}</h3>
+        <p className="font-figtree text-[16px] leading-[24px] font-medium text-[#71717B] max-md:text-[14px] max-md:leading-5 max-md:font-normal">{article.excerpt}</p>
 
-        <div className="mt-1.5 flex items-center gap-2.5">
+        <div className="mt-1.5 max-md:mt-0 flex items-center gap-2.5">
           <div className="relative size-8 shrink-0 overflow-hidden rounded-2xl bg-[#FDEEF0]">
             <Image src={article.authorAvatar} alt={article.authorName} fill className="object-cover" />
           </div>
@@ -119,7 +119,7 @@ export function BlogCard({ article }: { article: Article }) {
 // Figma: https://www.figma.com/design/fKzA9Z3TJHMEL93WM31azx/Customer-Side---Final-Dev?node-id=2679-31108
 export default function ArticleGridSection({ articles, total }: { articles: Article[]; total: number }) {
   return (
-    <div className="flex flex-col items-start gap-5">
+    <div className="flex flex-col items-start gap-5 max-md:gap-2">
       <p className="font-figtree text-[14px] font-medium text-[#71717B]">
         Showing {articles.length} of {total} articles
       </p>
@@ -129,7 +129,7 @@ export default function ArticleGridSection({ articles, total }: { articles: Arti
           No articles match your search — try a different keyword.
         </p>
       ) : (
-        <div className="grid w-full grid-cols-1 gap-5 sm:grid-cols-2">
+        <div className="grid w-full grid-cols-1 gap-5 max-md:gap-2 sm:grid-cols-2">
           {articles.map((article) => (
             <BlogCard key={article.id} article={article} />
           ))}

@@ -3,6 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import {
   subscribe,
   getSnapshot,
@@ -69,7 +70,8 @@ export default function ViewedItemsContent() {
   const [activeSlug, setActiveSlug] = useState(TAB_SLUGS[0]);
   const [view, setView] = useState<AccountViewMode>("grid");
 
-  const visible = items.filter((item) => slugOf(item) === activeSlug);
+  // "all" is a phone-only tab (Figma 4452:72834); the laptop design has none.
+  const visible = activeSlug === "all" ? items : items.filter((item) => slugOf(item) === activeSlug);
   const cardStats = useCardStats(visible.map((item) => item.packageId));
 
   return (
@@ -77,19 +79,40 @@ export default function ViewedItemsContent() {
       {/* Header + view toggle */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-col gap-2">
-          <h1 className="text-[24px] font-semibold leading-8 text-[#030303]">Viewed Items</h1>
-          <p className="text-[14px] leading-5 text-[#71717B]">
+          <div className="flex items-center gap-2">
+            <Link href="/account" aria-label="Back to account" className="shrink-0 lg:hidden">
+              <ArrowLeft className="size-6 text-[#030303]" />
+            </Link>
+            <h1 className="text-[20px] font-semibold leading-7 text-[#030303] lg:text-[24px] lg:leading-8">
+              Viewed Items
+            </h1>
+          </div>
+          <p className="text-[14px] leading-5 text-[#71717B] max-lg:hidden">
             All your Viewed Packages, Vendors and Essentials in one place.
           </p>
         </div>
 
-        <AccountViewToggle value={view} onChange={setView} />
+        <div className="max-lg:hidden">
+          <AccountViewToggle value={view} onChange={setView} />
+        </div>
       </div>
 
       {/* Category tabs + cards, in one card per the design */}
-      <div className="overflow-hidden rounded-[20px] border border-[#E4E4E7] bg-white">
-        <div className="flex flex-col gap-1 pt-3">
+      <div className="overflow-hidden bg-white lg:rounded-[20px] lg:border lg:border-[#E4E4E7]">
+        <div className="flex flex-col gap-1 lg:pt-3">
           <div className="flex items-center justify-between overflow-x-auto">
+            <button
+              type="button"
+              onClick={() => setActiveSlug("all")}
+              aria-current={activeSlug === "all" ? "page" : undefined}
+              className={`flex shrink-0 items-center justify-center px-5 py-2.5 text-[16px] leading-5 lg:hidden ${
+                activeSlug === "all"
+                  ? "border-b-[3px] border-brand-primary bg-gradient-to-t from-[#FDEEF0] to-transparent font-medium text-[#030303]"
+                  : "font-medium text-[#030303]"
+              }`}
+            >
+              All
+            </button>
             {TABS.map(({ slug, label, icon }) => {
               const isActive = slug === activeSlug;
               const count = items.filter((item) => slugOf(item) === slug).length;
@@ -100,10 +123,10 @@ export default function ViewedItemsContent() {
                   type="button"
                   onClick={() => setActiveSlug(slug)}
                   aria-current={isActive ? "page" : undefined}
-                  className={`flex shrink-0 items-center justify-center gap-2.5 px-5 py-2.5 text-[16px] leading-6 ${
+                  className={`flex shrink-0 items-center justify-center gap-2.5 px-5 py-2.5 text-[16px] leading-6 max-lg:leading-5 ${
                     isActive
-                      ? "border-b-4 border-brand-primary font-semibold text-[#030303]"
-                      : "font-medium text-[#3F3F47]"
+                      ? "border-b-4 border-brand-primary font-semibold text-[#030303] max-lg:border-b-[3px] max-lg:bg-gradient-to-t max-lg:from-[#FDEEF0] max-lg:to-transparent max-lg:font-medium"
+                      : "font-medium text-[#3F3F47] max-lg:text-[#030303]"
                   }`}
                 >
                   {icon && (
@@ -112,7 +135,7 @@ export default function ViewedItemsContent() {
                   {label}
                   {/* The design badges the active tab only. */}
                   {isActive && count > 0 && (
-                    <span className="flex h-5 min-w-5 items-center justify-center rounded-[39px] bg-brand-primary px-1.5 text-[11px] font-semibold leading-4 text-[#FAFAFA]">
+                    <span className="flex max-lg:hidden h-5 min-w-5 items-center justify-center rounded-[39px] bg-brand-primary px-1.5 text-[11px] font-semibold leading-4 text-[#FAFAFA]">
                       {count}
                     </span>
                   )}
@@ -123,7 +146,7 @@ export default function ViewedItemsContent() {
           <span aria-hidden className="h-px w-full bg-[#E4E4E7]" />
         </div>
 
-        <div className="p-[19px]">
+        <div className="p-[19px] max-lg:px-0 max-lg:pb-6 max-lg:pt-4">
           {visible.length === 0 ? (
             <div className="flex flex-col items-center gap-3 py-10 text-center">
               <p className="text-[14px] text-[#71717B]">
@@ -138,7 +161,7 @@ export default function ViewedItemsContent() {
             </div>
           ) : view === "grid" ? (
             // The same shared card the package listing page uses, so a package looks identical everywhere.
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:gap-5 xl:grid-cols-3">
               {visible.map((item) => (
                 <ProductCard
                   key={item.packageId}

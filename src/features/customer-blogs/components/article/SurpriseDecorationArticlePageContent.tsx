@@ -42,8 +42,8 @@ export default function SurpriseDecorationArticlePageContent() {
         heroImageAlt="Seven surprise decoration styles for birthday, anniversary and proposal"
       />
 
-      <section className="w-full px-4 py-10 sm:px-6 lg:px-16">
-        <div className="mx-auto flex max-w-[1312px] items-start gap-10">
+      <section className="w-full px-4 py-10 max-md:pt-0 max-md:pb-6 sm:px-6 lg:px-16">
+        <div className="mx-auto flex max-w-[1312px] items-start gap-10 max-md:flex-col max-md:gap-6">
           <ArticleShareRail />
           <SurpriseDecorationBody />
           <aside className="sticky top-24 hidden w-[320px] shrink-0 lg:block">

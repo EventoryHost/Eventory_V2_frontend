@@ -13,9 +13,9 @@ export default function BlogsFilterBar({
   onCategoryChange: (category: string) => void;
 }) {
   return (
-    <section className="w-full px-4 pt-12 pb-6 sm:px-6 lg:px-16 lg:pt-20">
+    <section className="w-full px-4 pt-12 pb-6 max-md:pt-0 max-md:pb-5 sm:px-6 lg:px-16 lg:pt-20">
       <div className="mx-auto flex max-w-[1312px] flex-col items-start justify-between gap-4 lg:flex-row lg:items-center">
-        <div className="flex flex-wrap items-start gap-2">
+        <div className="flex flex-wrap items-start gap-2 max-md:-mx-4 max-md:w-[calc(100%+32px)] max-md:flex-nowrap max-md:overflow-x-auto max-md:px-4 max-md:[scrollbar-width:none] max-md:[&::-webkit-scrollbar]:hidden">
           {CATEGORIES.map((category) => {
             const isActive = category === activeCategory;
             return (
@@ -35,7 +35,7 @@ export default function BlogsFilterBar({
           })}
         </div>
 
-        <div className="flex shrink-0 items-center gap-3">
+        <div className="flex shrink-0 items-center gap-3 max-md:hidden">
           <button
             type="button"
             className="flex items-center gap-2 rounded-full border border-[#F4F4F5] bg-white py-2 pr-3.5 pl-4 font-figtree text-[14px] font-medium text-[#3F3F47]"
