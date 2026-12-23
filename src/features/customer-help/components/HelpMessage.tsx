@@ -18,7 +18,7 @@ const TIME = "font-figtree text-[11px] font-normal leading-[16px]";
 function Who({ tag, name }: { tag: string; name: string }) {
   return (
     <div className="mb-1.5 flex items-center gap-1.5 whitespace-nowrap">
-      <span className={`rounded-full bg-[#f4f4f5] px-1.5 text-[#3f3f47] ${TIME}`}>{tag}</span>
+      <span className="rounded-full bg-[#f4f4f5] px-1.5 font-figtree text-[11px] font-medium leading-[16px] text-[#3f3f47]">{tag}</span>
       <span className="font-figtree text-[12px] font-normal leading-[18px] text-[#71717b]">{name}</span>
     </div>
   );
@@ -95,7 +95,7 @@ export default function HelpMessage(props: HelpMessageProps) {
     return (
       <div className="flex w-full flex-col items-start">
         <Who tag="Event Manager" name={props.senderName} />
-        <div className="max-w-[86%] rounded-[16px] rounded-bl-[4px] bg-[#fdeef0] px-3.5 py-2.5">
+        <div className="max-w-[86%] rounded-[16px] rounded-bl-[4px] bg-[#fef5f7] px-3.5 py-2.5">
           <p className={`${TEXT} whitespace-pre-wrap break-words text-[#030303]`}>{props.text}</p>
           <InnerTime time={props.time} />
         </div>

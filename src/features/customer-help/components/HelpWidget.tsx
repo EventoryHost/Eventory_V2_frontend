@@ -34,9 +34,9 @@ import {
 } from "../assistant/useHelpConversation";
 import {
   BOOKING_CHANGED_EVENT,
-  OPEN_BOOKING_PACKAGE_EVENT,
   OPEN_BOOKING_PAYMENTS_EVENT,
   OPEN_BOOKING_PROPOSAL_EVENT,
+  OPEN_BOOKING_CUSTOMISE_EVENT,
   OPEN_CUSTOMISE_EVENT,
   OPEN_HELP_EVENT,
   type OpenHelpDetail,
@@ -204,6 +204,7 @@ export default function HelpWidget({
     return {
       refs: bookingCtx.packages.map((p) => p.reference),
       emName: data.emName,
+      eventTitle: bookingCtx.eventTitle,
       answer: (text: string) => answerBookingQuestion(text, bookingCtx, data),
       topic: (kind: BookingRequestKind | "arrive" | "included" | "pay-issue") => bookingTopicReply(kind, bookingCtx, data),
     };
@@ -676,7 +677,7 @@ export default function HelpWidget({
             onToggle={(ref) => setPicked((p) => (p.includes(ref) ? p.filter((x) => x !== ref) : [...p, ref]))}
             onContinue={() => setDoorStep("options")}
             onChangePick={() => setDoorStep("pick")}
-            onCustomise={(ref) => toBookingPage(OPEN_BOOKING_PACKAGE_EVENT, ref)}
+            onCustomise={(ref) => toBookingPage(OPEN_BOOKING_CUSTOMISE_EVENT, ref)}
             onChange={openChange}
             onCustomisationStatus={() => setView("cust")}
             onCancel={startCancel}
@@ -696,8 +697,10 @@ export default function HelpWidget({
             packages={chosenPackages.length ? chosenPackages : bookingData.packages.filter((p) => !p.cancelled)}
             emName={bookingData.emName}
             guestsLabel={bookingCtx?.guestsLabel}
-            onSend={async (input) => {
-              await convo.sendBookingRequest(input, undefined, { fresh: true });
+            // The request opens its own chat; the screen says it's sent (Figma 09).
+            onSend={(input) => convo.sendBookingRequest(input, undefined, { fresh: true })}
+            onBack={() => setView("door")}
+            onOpenChat={() => {
               setThreadFrom("door");
               setView("thread");
             }}
@@ -709,10 +712,6 @@ export default function HelpWidget({
             packages={bookingData.packages}
             selected={cancelPicked}
             onToggle={(ref) => setCancelPicked((p) => (p.includes(ref) ? p.filter((x) => x !== ref) : [...p, ref]))}
-            onToggleAll={() => {
-              const all = bookingData.packages.filter((p) => p.cancellable).map((p) => p.reference);
-              setCancelPicked((p) => (all.every((r) => p.includes(r)) ? [] : all));
-            }}
             reason={cancelReason}
             otherReason={cancelOther}
             onReason={setCancelReason}

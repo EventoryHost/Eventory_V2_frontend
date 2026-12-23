@@ -118,6 +118,8 @@ export default function AuthModalForm({
   form,
   variant = "modal",
   onGoogle,
+  loginHref = "/auth",
+  registerHref = "/register",
 }: {
   form: UseAuthFormReturn;
   /**
@@ -126,7 +128,11 @@ export default function AuthModalForm({
    * the form, and Sign Up / Log In as real links between the two routes.
    */
   variant?: "modal" | "page";
+  /** Shows "or / Continue with Google" under the form (page variant only). Omit to hide it. */
   onGoogle?: () => void;
+  /** Where the page variant's Log In / Sign Up links go — carries redirectTo along. */
+  loginHref?: string;
+  registerHref?: string;
 }) {
   const verb = variant === "page" ? "Log In" : "Sign In";
   const {
@@ -347,7 +353,7 @@ export default function AuthModalForm({
         )}
       </div>
 
-      {variant === "page" && (step === "phone" || step === "phone-password") && (
+      {variant === "page" && onGoogle && (step === "phone" || step === "phone-password") && (
         <>
           <div className="mt-8 flex items-center gap-4">
             <span className="h-px flex-1 bg-[#E4E4E7]" />
@@ -373,7 +379,7 @@ export default function AuthModalForm({
         >
           Don&apos;t have an account ?{" "}
           {variant === "page" ? (
-            <Link href="/register" className="text-brand-primary hover:underline">
+            <Link href={registerHref} className="text-brand-primary hover:underline">
               Sign Up
             </Link>
           ) : (
@@ -392,7 +398,7 @@ export default function AuthModalForm({
         >
           Already have an account{variant === "page" ? "?" : " ?"}{" "}
           {variant === "page" ? (
-            <Link href="/auth" className="text-brand-primary hover:underline">
+            <Link href={loginHref} className="text-brand-primary hover:underline">
               Log In
             </Link>
           ) : (

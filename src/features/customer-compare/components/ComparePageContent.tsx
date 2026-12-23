@@ -26,7 +26,7 @@ export default function ComparePageContent() {
 
   useEffect(() => {
     if (!isHydrated) return;
-    if (!isLoggedIn) router.replace("/register?redirectTo=/compare");
+    if (!isLoggedIn) router.replace("/auth?redirectTo=/compare");
   }, [isHydrated, isLoggedIn, router]);
 
   return (

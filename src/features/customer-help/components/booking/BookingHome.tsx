@@ -10,8 +10,9 @@ import HelpAskBox from "../HelpAskBox";
 import { HelpTicketCard } from "../HelpChats";
 import { Pill, Row, SectionHead } from "./ui";
 
-// v6f9 "Help with your booking" home: the Event Manager first (AB-32),
-// then the event with an ask box, the three doors, and recent chats.
+// "Help with your booking" home (Figma Panel/Booking 01): the Event
+// Manager first, then the event with an ask box, the three doors, and
+// recent chats.
 export type BookingDoorKey = "mybooking" | "pay" | "vendor" | "other";
 
 type Props = {
@@ -58,8 +59,8 @@ export default function BookingHome({
   const toReview = ctx.proposalsAwaitingReview.length;
 
   return (
-    <div className="flex w-full flex-col gap-5 px-4 pb-6 pt-4 font-figtree">
-      <section className="flex flex-col gap-2">
+    <div className="flex w-full flex-col gap-5 pb-6 pt-4 font-figtree">
+      <section className="flex flex-col gap-2 px-4">
         <SectionHead>Your Event Manager</SectionHead>
         <Row
           onClick={onMessageEventManager}
@@ -78,20 +79,20 @@ export default function BookingHome({
         />
         <p className="text-[12px] leading-[18px] text-[#71717b]">
           Need us faster?{" "}
-          <button type="button" onClick={onCallBack} className="text-[#030303] underline underline-offset-2">
+          <button type="button" onClick={onCallBack} className="font-medium underline underline-offset-2">
             Get a call back
           </button>{" "}
           or{" "}
-          <button type="button" onClick={onWhatsApp} className="text-[#030303] underline underline-offset-2">
+          <button type="button" onClick={onWhatsApp} className="font-medium underline underline-offset-2">
             WhatsApp the Eventory team
           </button>
         </p>
       </section>
 
-      <section className="flex flex-col gap-3 rounded-[16px] bg-[#fafafa] px-4 py-5">
+      <section className="flex flex-col gap-3 border-y border-[#e4e4e7] bg-[#fafafa] px-4 py-5">
         <div className="flex items-center gap-3">
           <span className="w-11 shrink-0 overflow-hidden rounded-[10px] border border-[#e4e4e7] bg-white text-center">
-            <span className="block bg-[#b4112a] text-[10px] font-semibold leading-4 text-white">
+            <span className="block bg-[#b91d34] text-[10px] font-semibold leading-4 text-[#fef5f7]">
               {date.toLocaleDateString("en-IN", { month: "short" }).toUpperCase()}
             </span>
             <span className="block text-[16px] font-semibold leading-6 text-[#030303]">{date.getDate()}</span>
@@ -116,7 +117,7 @@ export default function BookingHome({
         />
       </section>
 
-      <section className="flex flex-col gap-2">
+      <section className="flex flex-col gap-2 px-4">
         <SectionHead>What do you need help with?</SectionHead>
         {loadError && (
           <p className="text-[12px] leading-[18px] text-[#c81e0d]">We couldn’t load your booking’s details. Try again in a moment.</p>
@@ -125,16 +126,14 @@ export default function BookingHome({
           onClick={() => onDoor("mybooking")}
           lead={<DoorIcon src="/images/customer/help/calendar.svg" />}
           title="My booking"
-          sub={
-            data && !anyFree
-              ? "Changes need the vendor’s approval · cancelling is still open"
-              : "Customise, guests, date, venue, cancel"
-          }
+          sub={data && !anyFree ? "Changes are closed · cancelling is still open" : "Customise, guests, date, venue, cancel"}
+          door
           pill={toReview ? <Pill tone="pending">{toReview} to review</Pill> : undefined}
         />
         <Row
           onClick={() => onDoor("pay")}
           lead={<DoorIcon src="/images/customer/help/wallet.svg" />}
+          door
           title="Payments and invoices"
           sub={
             !data
@@ -147,13 +146,14 @@ export default function BookingHome({
         <Row
           onClick={() => onDoor("vendor")}
           lead={<DoorIcon src="/images/customer/help/box.svg" />}
+          door
           title="A vendor or package question"
           sub="What’s included, timings, asking a vendor"
         />
       </section>
 
       {recentChats.length > 0 && (
-        <section className="flex flex-col gap-2">
+        <section className="flex flex-col gap-2 px-4">
           <SectionHead
             action={
               <button type="button" onClick={onSeeAllChats} className="text-[14px] font-medium text-[#030303] underline underline-offset-[3px]">
