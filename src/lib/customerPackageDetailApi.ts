@@ -343,7 +343,9 @@ export type RawSlotUnavailableReason =
   | "NOT_A_WORKING_DAY"
   | "OUTSIDE_AVAILABLE_RANGE"
   | "FULLY_BOOKED"
-  | "ALL_SLOTS_BOOKED";
+  | "ALL_SLOTS_BOOKED"
+  /** Client-side only: every slot starts inside the minimum lead time (see utils/slotLeadTime.ts). */
+  | "TOO_SOON";
 
 export interface RawPackageSlot {
   startTime: string;

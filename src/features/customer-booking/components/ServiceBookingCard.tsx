@@ -3,22 +3,14 @@
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import {
-  Calendar,
-  Clock,
-  MapPin,
-  Tag,
-  Pencil,
-  ChevronRight,
-  ChevronDown,
-  BadgeCheck,
-} from "lucide-react";
+import { Pencil } from "lucide-react";
 import ServiceDetailsModal from "./ServiceDetailsModal";
 import AddOnRow from "./AddOnRow";
 import type { BookingAddon } from "../types";
 import type { RawCustomizeRequest } from "@/lib/customerCheckoutApi";
 
 const FALLBACK_IMAGE = "/images/customer/packages-pics.png";
+const ICON_DIR = "/images/customer/booking-summary/card";
 
 export type ServiceBookingCardProps = {
   packageId?: string;
@@ -50,6 +42,36 @@ export type ServiceBookingCardProps = {
   onUpdated?: () => void;
 };
 
+/** Figma's Linear icon set — 18px glyphs, one svg each. */
+function Icon({ name, size = 18 }: { name: string; size?: number }) {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- tiny static svg from Figma
+    <img
+      src={`${ICON_DIR}/${name}.svg`}
+      alt=""
+      aria-hidden="true"
+      width={size}
+      height={size}
+      className="shrink-0"
+      style={{ width: size, height: size }}
+    />
+  );
+}
+
+function MetaItem({ icon, text }: { icon: string; text: string }) {
+  return (
+    <span className="flex min-w-0 items-center gap-2 font-figtree text-[14px] leading-[22px] font-normal text-[#3F3F47]">
+      <Icon name={icon} />
+      <span className="truncate">{text}</span>
+    </span>
+  );
+}
+
+/** Thin vertical rule between two meta items — phones only (Figma 3642:129770). */
+function MetaDivider() {
+  return <span aria-hidden="true" className="h-3 w-px shrink-0 bg-[#E4E4E7] sm:hidden" />;
+}
+
 export default function ServiceBookingCard({
   packageId,
   sessionId,
@@ -79,116 +101,115 @@ export default function ServiceBookingCard({
 }: ServiceBookingCardProps) {
   const [isAddonsOpen, setIsAddonsOpen] = useState(false);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
+  const showAddons = isAddonsOpen && addons.length > 0;
 
   return (
     <div className="flex w-full max-w-[799px] flex-col overflow-hidden rounded-[24px] border border-[#E4E4E7] bg-white">
-      <div className="flex flex-col gap-4 sm:h-[246px] sm:flex-row">
-        <div className="relative h-[220px] w-full shrink-0 sm:h-full sm:w-[226px]">
-          <Image src={image} alt={serviceName} fill className="object-cover" />
+      <div className="flex flex-col sm:h-[246px] sm:flex-row sm:gap-4">
+        <div className="relative h-[160px] w-full shrink-0 sm:h-full sm:w-[226px]">
+          <Image src={image} alt={serviceName} fill sizes="(min-width: 640px) 226px, 100vw" className="object-cover" />
         </div>
 
-        <div className="flex flex-1 flex-col justify-center gap-2 p-6 sm:overflow-hidden sm:py-4 sm:pr-6 sm:pl-0">
-          <div className="flex items-start justify-between gap-4">
-            <div
-              className="flex w-fit shrink-0 items-center gap-2 rounded-[52px] pt-1 pr-3 pb-1 pl-1"
-              style={{
-                background: `linear-gradient(to right, #ffffff, ${categoryGradientFrom} 80%)`,
-              }}
-            >
-              <Image
-                src={categoryIcon}
-                alt={categoryLabel}
-                width={16}
-                height={16}
-                className="h-4 w-4 rounded-full object-contain"
-              />
-              <span className="font-figtree text-[12px] font-semibold text-brand-950 uppercase whitespace-nowrap">
-                {categoryLabel}
-              </span>
+        <div className="flex flex-1 flex-col sm:justify-center sm:gap-2 sm:overflow-hidden sm:py-4 sm:pr-6">
+          {/* Phone: badge + Edit Package, then title/vendor in one padded block. */}
+          <div className="flex flex-col gap-1 p-3 pb-0 sm:gap-2 sm:p-0">
+            <div className="flex items-center justify-between gap-4 sm:items-start">
+              <div
+                className="flex h-6 w-fit shrink-0 items-center gap-2 rounded-[52px] py-1 pr-3 pl-1"
+                style={{
+                  background: `linear-gradient(to right, #ffffff, ${categoryGradientFrom} 80%)`,
+                }}
+              >
+                <Image
+                  src={categoryIcon}
+                  alt={categoryLabel}
+                  width={16}
+                  height={16}
+                  className="h-4 w-4 rounded-full object-contain"
+                />
+                <span className="font-figtree text-[12px] leading-[18px] font-bold tracking-[-0.01em] whitespace-nowrap text-brand-950 uppercase">
+                  {categoryLabel}
+                </span>
+              </div>
+
+              <Link
+                // Same editItemId pattern cart's own "Edit Package" uses
+                // (getCartPageData.ts's href) — reopens the PDP prefilled from
+                // this exact line instead of just dumping the customer on
+                // /cart with nothing pre-selected. returnTo sends "Save
+                // changes" back to Booking Summary instead of /cart.
+                href={
+                  packageId && cartItemId
+                    ? `/packages/${packageId}?editItemId=${cartItemId}&returnTo=/booking-summary`
+                    : "/cart"
+                }
+                className="flex shrink-0 items-center gap-1.5 py-1 font-figtree text-[14px] leading-[22px] font-semibold text-[#3F3F47] max-sm:underline"
+              >
+                <Pencil size={14} className="max-sm:hidden" />
+                Edit Package
+              </Link>
             </div>
 
-            <Link
-              // Same editItemId pattern cart's own "Edit Package" uses
-              // (getCartPageData.ts's href) — reopens the PDP prefilled from
-              // this exact line instead of just dumping the customer on
-              // /cart with nothing pre-selected. returnTo sends "Save
-              // changes" back to Booking Summary instead of /cart.
-              href={
-                packageId && cartItemId
-                  ? `/packages/${packageId}?editItemId=${cartItemId}&returnTo=/booking-summary`
-                  : "/cart"
-              }
-              className="flex shrink-0 items-center gap-1.5 font-figtree text-[14px] font-semibold leading-[22px] text-[#3F3F47]"
+            <div className="flex flex-col gap-1 sm:gap-2">
+              <p className="font-figtree text-[16px] leading-6 font-medium text-[#030303] sm:leading-none">
+                {serviceName}
+                {packageTier && <span className="text-[#71717B]"> &middot; {packageTier}</span>}
+              </p>
+
+              {vendorName && (
+                <span className="flex items-center gap-1.5 font-figtree text-[14px] leading-5 text-[#3F3F47]">
+                  By {vendorName}
+                  <Icon name="verified" />
+                </span>
+              )}
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-2 px-3 pt-1 pb-3 sm:gap-2 sm:p-0">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-2 sm:gap-x-6">
+              <MetaItem icon="calendar" text={date} />
+              <MetaDivider />
+              <MetaItem icon="sun" text={time} />
+              <span aria-hidden="true" className="basis-full sm:hidden" />
+              <MetaItem icon="map" text={location} />
+              {eventType && (
+                <>
+                  <MetaDivider />
+                  <span aria-hidden="true" className="hidden basis-full sm:block" />
+                  <MetaItem icon="event" text={eventType} />
+                </>
+              )}
+            </div>
+
+            <p
+              className={`font-figtree text-[14px] font-medium leading-[22px] ${
+                !isBookable
+                  ? "text-[#B91C1C]"
+                  : cancellationTierStatus === "half"
+                    ? "text-amber-600"
+                    : cancellationTierStatus === "none"
+                      ? "text-red-600"
+                      : "text-[#008236]"
+              }`}
             >
-              <Pencil size={14} />
-              Edit Package
-            </Link>
+              {cancellationNote}
+            </p>
           </div>
 
-          <div className="flex flex-wrap items-baseline gap-1">
-            <span className="font-figtree text-[16px] font-medium leading-none text-[#030303]">
-              {serviceName}
-            </span>
-            <span className="font-figtree text-[16px] font-medium leading-none text-[#71717B]">
-              &middot; {packageTier}
-            </span>
+          <div className="flex flex-col gap-3 pb-2 sm:gap-2 sm:p-0">
+            <p className="px-3 font-figtree text-[20px] leading-7 font-bold text-[#030303] sm:px-0 sm:leading-[32px] sm:tracking-[-0.01em]">
+              {price}
+            </p>
+
+            <button
+              type="button"
+              onClick={() => setIsDetailsOpen(true)}
+              className="mx-3 flex w-fit items-center gap-1 font-figtree text-[14px] leading-5 font-medium text-[#030303] underline sm:mx-0"
+            >
+              View full details
+              <Icon name="arrow-right" size={14} />
+            </button>
           </div>
-
-          {vendorName && (
-            <span className="flex items-center gap-1.5 font-figtree text-[14px] leading-5 text-[#3F3F47]">
-              By {vendorName}
-              <BadgeCheck size={18} className="fill-[#155DFC] text-white" aria-label="Verified vendor" />
-            </span>
-          )}
-
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-            <span className="flex items-center gap-2 font-figtree text-[14px] font-normal leading-[22px] text-[#3F3F47]">
-              <Calendar size={16} className="text-[#9F9FA9]" />
-              {date}
-            </span>
-            <span className="flex items-center gap-2 font-figtree text-[14px] font-normal leading-[22px] text-[#3F3F47]">
-              <Clock size={16} className="text-[#9F9FA9]" />
-              {time}
-            </span>
-            <span className="flex items-center gap-2 font-figtree text-[14px] font-normal leading-[22px] text-[#3F3F47]">
-              <MapPin size={16} className="text-[#9F9FA9]" />
-              {location}
-            </span>
-          </div>
-
-          {eventType && (
-            <span className="flex items-center gap-2 font-figtree text-[14px] font-normal leading-[22px] text-[#3F3F47]">
-              <Tag size={16} className="text-[#9F9FA9]" />
-              {eventType}
-            </span>
-          )}
-
-          <p
-            className={`font-figtree text-[14px] font-medium leading-[22px] ${
-              !isBookable
-                ? "text-[#B91C1C]"
-                : cancellationTierStatus === "half"
-                  ? "text-amber-600"
-                  : cancellationTierStatus === "none"
-                    ? "text-red-600"
-                    : "text-[#008236]"
-            }`}
-          >
-            {cancellationNote}
-          </p>
-
-          <p className="font-figtree text-[20px] font-bold leading-[32px] tracking-[-0.01em] text-[#030303]">
-            {price}
-          </p>
-
-          <button
-            type="button"
-            onClick={() => setIsDetailsOpen(true)}
-            className="flex w-fit items-center gap-1 font-figtree text-[14px] font-medium text-[#030303] underline"
-          >
-            View full details
-            <ChevronRight size={14} />
-          </button>
         </div>
       </div>
 
@@ -198,22 +219,23 @@ export default function ServiceBookingCard({
           onClick={() => setIsAddonsOpen((v) => !v)}
           disabled={addons.length === 0}
           aria-expanded={isAddonsOpen}
-          className="flex min-h-[44px] w-full items-center justify-between px-5 disabled:opacity-50"
+          className={`flex min-h-11 w-full items-center justify-between disabled:opacity-50 ${
+            showAddons ? "px-3 pt-3 sm:px-5 sm:pt-0" : "px-5 py-3 sm:py-0"
+          }`}
         >
           <span className="whitespace-pre font-figtree text-[14px] leading-5 font-semibold text-[#111827]">
             {addons.length > 0 ? `Added Add-ons  (${addons.length})` : "Add-ons"}
           </span>
-          <ChevronDown
-            size={18}
-            className={`text-[#3F3F47] transition-transform ${isAddonsOpen ? "rotate-180" : ""}`}
-          />
+          <span className={`transition-transform ${isAddonsOpen ? "rotate-180" : ""}`}>
+            <Icon name="chevron-down" size={20} />
+          </span>
         </button>
 
-        {isAddonsOpen && addons.length > 0 && (
-          <div className="flex flex-col gap-3 px-5 pb-5 pt-2">
+        {showAddons && (
+          <div className="flex flex-col gap-4 p-3 sm:gap-3 sm:px-5 sm:pt-2 sm:pb-5">
             {addons.map((addon, index) => (
-              <div key={addon.id} className="flex flex-col gap-3">
-                {index > 0 && <hr className="border-[#E4E4E7]" />}
+              <div key={addon.id} className="flex flex-col gap-4 sm:gap-3">
+                {index > 0 && <hr className="border-[#F4F4F5] sm:border-[#E4E4E7]" />}
                 <AddOnRow
                   image={addon.image || FALLBACK_IMAGE}
                   name={addon.name}

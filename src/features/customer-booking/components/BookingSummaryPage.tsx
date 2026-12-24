@@ -31,8 +31,8 @@ export default function BookingSummaryPage() {
 
   return (
     <CheckoutLoginGate>
-      <div className="mx-auto w-full max-w-[1320px] px-4  pb-16 sm:px-6 lg:px-16">
-        <BookingSummaryHeader />
+      <div className="mx-auto w-full max-w-[1320px] px-4 pb-28 sm:px-6 lg:px-16 lg:pb-16">
+        <div className="max-sm:pt-4"><BookingSummaryHeader /></div>
 
         {loading && <BookingSummarySkeleton />}
 
@@ -87,7 +87,7 @@ export default function BookingSummaryPage() {
         )}
 
         {!loading && !error && data && data.vendorGroups.length > 0 && (
-          <div className="mt-8 flex flex-col gap-8 lg:flex-row lg:items-start">
+          <div className="mt-6 flex flex-col gap-8 sm:mt-8 lg:flex-row lg:items-start">
             <div className="flex w-full flex-col gap-5 lg:flex-1">
               {data.vendorGroups.map((group) => (
                 <div
@@ -128,7 +128,7 @@ export default function BookingSummaryPage() {
               ))}
             </div>
 
-            <div className="w-full lg:w-[424px] lg:shrink-0">
+            <div id="payment-summary" className="w-full scroll-mt-4 lg:w-[424px] lg:shrink-0">
               <PaymentSummary
                 vendorCount={data.paymentSummary.vendorCount}
                 packageCount={data.paymentSummary.packageCount}
@@ -154,6 +154,37 @@ export default function BookingSummaryPage() {
                 onViewSchedule={() => setIsScheduleOpen(true)}
               />
             </div>
+          </div>
+        )}
+
+        {/* Phone-only sticky footer (Figma 3642:130000): amount to pay now + the CTA. The full payment summary stays in the page above. */}
+        {!loading && !error && data && data.vendorGroups.length > 0 && (
+          <div className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 border-t border-[#F4F4F5] bg-white px-4 pt-3 pb-4 lg:hidden">
+            <div className="flex w-[120px] shrink-0 flex-col">
+              <span className="font-figtree text-[20px] leading-7 font-bold text-[#030303]">
+                {data.paymentSummary.tokenAmount}
+              </span>
+              <a
+                href="#payment-summary"
+                className="flex items-center gap-1 font-figtree text-[12px] leading-[18px] font-semibold text-[#B91D34]"
+              >
+                Amount to be paid
+                {/* eslint-disable-next-line @next/next/no-img-element -- tiny static svg from Figma */}
+                <img src="/images/customer/booking-summary/card/chevron-down.svg" alt="" className="h-3.5 w-3.5 rotate-180" />
+              </a>
+            </div>
+            {data.vendorGroups.length === 0 || !data.readyForPayment ? (
+              <span className="flex flex-1 cursor-not-allowed items-center justify-center rounded-full bg-[#F0596F] px-6 py-2.5 font-figtree text-[16px] leading-6 font-semibold text-white opacity-50">
+                Proceed to Book
+              </span>
+            ) : (
+              <Link
+                href="/contact"
+                className="flex flex-1 items-center justify-center rounded-full bg-[#F0596F] px-6 py-2.5 font-figtree text-[16px] leading-6 font-semibold text-white"
+              >
+                Proceed to Book
+              </Link>
+            )}
           </div>
         )}
 

@@ -12,6 +12,7 @@ const UNAVAILABLE_MESSAGES: Record<RawSlotUnavailableReason, string> = {
   OUTSIDE_AVAILABLE_RANGE: "This date is outside the vendor's available dates. Please pick another date.",
   FULLY_BOOKED: "This date is fully booked. Please pick another date.",
   ALL_SLOTS_BOOKED: "All time slots on this date are booked. Please pick another date.",
+  TOO_SOON: "Slots must be booked at least 7 hours ahead, and none are left on this date. Please pick another date.",
 };
 
 const SLOT_COUNT_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];

@@ -1,3 +1,7 @@
+"use client";
+
+import { useState } from "react";
+
 // Figma: https://www.figma.com/design/fKzA9Z3TJHMEL93WM31azx/Customer-Side---Final-Dev?node-id=2438-22237
 // Note: all three cards carry the exact same body copy in the Figma file
 // itself (placeholder text, not yet written per-card) — not a mistake made
@@ -30,13 +34,32 @@ const CARDS: ValueCard[] = [
 // "Our Values" treatment isn't one card's permanent identity, it's a hover
 // state any of the three cards takes on (group/group-hover, so each card's
 // own hover only affects itself, not its siblings).
-function ValueCardItem({ card, featured }: { card: ValueCard; featured: boolean }) {
-  // Phone design (Figma 4180:38125): the first card is permanently pink and
-  // the other two cream. From lg up all three rest cream and any card turns
-  // pink on hover.
+function ValueCardItem({
+  card,
+  featured,
+  onSelect,
+}: {
+  card: ValueCard;
+  /** Phone only: the tapped (or default first) card is the pink one. */
+  featured: boolean;
+  onSelect: () => void;
+}) {
+  // Phone design (Figma 4180:38125): one card is pink, the others cream; tapping
+  // a card moves the highlight to it (there is no hover on touch screens). From
+  // lg up all three rest cream and any card turns pink on hover instead.
   return (
     <div
-      className={`group relative flex flex-1 flex-col p-1 transition-colors duration-200 lg:rounded-[28px] lg:bg-[#FFF0DB] lg:hover:bg-[#F0596F] ${
+      onClick={onSelect}
+      role="button"
+      tabIndex={0}
+      aria-pressed={featured}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onSelect();
+        }
+      }}
+      className={`group relative flex flex-1 cursor-pointer flex-col p-1 transition-colors duration-200 lg:rounded-[28px] lg:bg-[#FFF0DB] lg:hover:bg-[#F0596F] ${
         featured ? "rounded-[20px] bg-[#F0596F]" : "rounded-[20px] bg-[#FFF0DB] p-2 lg:p-1"
       }`}
     >
@@ -75,6 +98,7 @@ function ValueCardItem({ card, featured }: { card: ValueCard; featured: boolean 
 }
 
 export default function OurValuesSection() {
+  const [activeIndex, setActiveIndex] = useState(0);
   return (
     <section className="w-full bg-[#FFF8EB] px-4 py-10 sm:px-6 lg:px-16 lg:py-16">
       <div className="mx-auto flex max-w-[1312px] flex-col gap-2 lg:gap-4">
@@ -87,7 +111,7 @@ export default function OurValuesSection() {
 
         <div className="mt-4 flex flex-col gap-4 lg:mt-10 lg:flex-row lg:gap-6">
           {CARDS.map((card, i) => (
-            <ValueCardItem key={card.label} card={card} featured={i === 0} />
+            <ValueCardItem key={card.label} card={card} featured={i === activeIndex} onSelect={() => setActiveIndex(i)} />
           ))}
         </div>
       </div>

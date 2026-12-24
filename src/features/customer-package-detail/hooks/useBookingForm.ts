@@ -18,6 +18,7 @@ import { getBookingPrefs, saveBookingPrefs } from "@/lib/bookingPrefs";
 import { useSelectedCity, setSelectedCity } from "@/features/customer-landing/hooks/useSelectedCity";
 
 import type { SlotsState } from "../components/EventTimingSlots";
+import { applySlotLeadTime } from "../utils/slotLeadTime";
 import type { ServiceabilityState } from "../components/LocationServiceability";
 
 /**
@@ -304,8 +305,9 @@ export function useBookingForm({
     let cancelled = false;
     setSlotsState({ status: "loading" });
     getPackageSlots(packageId, validEventDate)
-      .then((data) => {
+      .then((raw) => {
         if (cancelled) return;
+        const data = applySlotLeadTime(raw, validEventDate);
         setSlotsState({ status: "ready", data });
         const stillOffered = data.slots.some(
           (slot) => slot.available && slot.value === selectedSlotRef.current
@@ -422,7 +424,7 @@ export function useBookingForm({
   async function handleCartError(error: unknown, fallback: string) {
     if (error instanceof ApiError && error.status === 400 && validEventDate && slotsState.status === "ready") {
       try {
-        const data = await getPackageSlots(packageId, validEventDate);
+        const data = applySlotLeadTime(await getPackageSlots(packageId, validEventDate), validEventDate);
         setSlotsState({ status: "ready", data });
       } catch {
         // Keep the current chips; the message below still applies.
