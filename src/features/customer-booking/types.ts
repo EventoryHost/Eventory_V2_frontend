@@ -44,6 +44,8 @@ export interface BookingServiceItem {
   serviceName: string;
   packageTier: string;
   date: string;
+  /** Raw ISO event date — what the refund windows in the details modal are computed from. */
+  eventDateIso?: string;
   time: string;
   location: string;
   eventType?: string;

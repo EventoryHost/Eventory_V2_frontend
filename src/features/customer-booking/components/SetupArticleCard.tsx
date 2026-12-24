@@ -106,7 +106,7 @@ export default function SetupArticleCard({
 
       <div className="flex flex-col gap-4">
         <span className="font-figtree text-[12px] font-medium tracking-[0.03em] text-[#71717B] uppercase">
-          Items ({items.length} Item{items.length === 1 ? "" : "s"})
+          <span className="text-[#3F3F47]">Items</span> ( {items.length} Item{items.length === 1 ? "" : "s"} )
         </span>
 
         {/* All items listed plainly first, requests collected separately
@@ -127,49 +127,51 @@ export default function SetupArticleCard({
       </div>
 
       {allRequests.length > 0 && (
-        // Same "Your requests" treatment as the PDP's Customize Items
-        // workshop (YourRequestsPanel.tsx) — amber panel, count badge,
-        // per-request white card with a top-right status pill — so a
-        // customer who saw these on the PDP recognizes them here. Every
-        // item's requests pooled into this one collective list rather than
-        // shown under each item separately.
-        <div className="flex flex-col gap-2 rounded-[16px] bg-[#FFFBEB] p-4">
-          <div className="flex items-center gap-2">
-            <span className="font-figtree text-[13px] font-semibold text-[#3F3F47]">Requests</span>
-            <span className="flex h-[20px] w-[20px] shrink-0 items-center justify-center rounded-full bg-[#BB4D00] font-figtree text-[10px] font-bold text-white">
+        // "Your Requests" panel (Figma 3642:125173): amber panel, count
+        // badge, one white card per request with a status pill. Still
+        // pooled across items (PM, 2026-10-06) rather than nested per item.
+        <div className="flex flex-col gap-2 rounded-xl bg-[#FFFBEB] p-3">
+          <div className="flex items-center gap-1">
+            <span className="px-1 font-figtree text-[14px] leading-5 font-medium text-[#030303]">Your Requests</span>
+            <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#BB4D00] font-figtree text-[10px] leading-none text-white">
               {allRequests.length}
             </span>
           </div>
 
-          {allRequests.map(({ itemName, request }, j) => (
-            <div key={j} className="flex items-start justify-between gap-3 rounded-[16px] bg-white p-4">
-              <div className="min-w-0">
-                <p className="font-figtree text-[13px] font-bold leading-[18px] text-[#0F172A]">{itemName}</p>
-                {request.status === "removal" ? (
-                  <p className="mt-1 font-figtree text-[13px] font-normal leading-[18px] text-[#71717B] line-through">
-                    {request.label}
-                  </p>
-                ) : (
-                  <div className="mt-1 flex flex-col gap-1">
-                    {request.attributes.map((attribute) => (
+          <div className="flex flex-col gap-2">
+            {allRequests.map(({ itemName, request }, j) => (
+              <div
+                key={j}
+                className="flex items-start justify-between gap-3 rounded-xl border-[0.5px] border-[#E4E4E7] bg-white px-[9px] py-2"
+              >
+                <div className="flex min-w-0 flex-col gap-1">
+                  <p className="font-figtree text-[14px] leading-5 font-semibold text-[#3F3F47]">{itemName}</p>
+                  {request.status === "removal" ? (
+                    <p className="px-1 font-figtree text-[14px] leading-5 text-[#9F9FA9] line-through">
+                      {request.label}
+                    </p>
+                  ) : (
+                    request.attributes.map((attribute) => (
                       <p
                         key={attribute.label}
-                        className="font-figtree text-[13px] font-normal leading-[18px] text-[#71717B]"
+                        className="flex flex-wrap gap-1 font-figtree text-[12px] leading-[18px] text-[#3F3F47]"
                       >
-                        {attribute.label}:{" "}
-                        {attribute.oldValue && <span className="line-through">{attribute.oldValue}</span>}{" "}
-                        <span className="font-semibold text-[#0F172A]">{attribute.newValue}</span>
+                        <span>{attribute.label}:</span>
+                        {attribute.oldValue && (
+                          <span className="text-[#9F9FA9] line-through">{attribute.oldValue}</span>
+                        )}
+                        <span className="font-semibold text-[#030303]">{attribute.newValue}</span>
                       </p>
-                    ))}
-                  </div>
-                )}
-              </div>
+                    ))
+                  )}
+                </div>
 
-              <span className="flex h-[22px] shrink-0 items-center justify-center rounded-full bg-[#F4F4F5] px-2 font-figtree text-[12px] font-medium tracking-[0.02em] text-[#3F3F47] uppercase">
-                {request.status === "adding" ? "Adding" : request.status === "removal" ? "Removing" : "Change"}
-              </span>
-            </div>
-          ))}
+                <span className="shrink-0 rounded-full bg-[#F4F4F5] px-2 py-0.5 font-figtree text-[9px] leading-[18px] font-medium text-[#3F3F47] uppercase">
+                  {request.status === "adding" ? "Adding" : request.status === "removal" ? "Removal" : "Change"}
+                </span>
+              </div>
+            ))}
+          </div>
         </div>
       )}
     </div>

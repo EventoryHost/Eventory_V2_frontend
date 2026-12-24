@@ -90,7 +90,7 @@ export default function VendorNoteSection({
         }}
         placeholder="Add a note for this vendor — colours, timing, anything they should know."
         rows={3}
-        className="w-full resize-none rounded-2xl bg-[#F4F4F5] px-4 py-3 font-figtree text-[14px] leading-[22.75px] font-normal text-[#3F3F47] outline-none placeholder:text-[#9F9FA9] focus:outline-2 focus:outline-[#F0596F]"
+        className="w-full resize-none rounded-lg bg-[#F4F4F5] px-2 py-3 font-figtree text-[14px] leading-[22.75px] font-normal text-[#3F3F47] outline-none placeholder:text-[#9F9FA9] focus:outline-2 focus:outline-[#F0596F]"
       />
 
       {(attachments.length > 0 || pendingFiles.length > 0) && (
@@ -130,12 +130,12 @@ export default function VendorNoteSection({
         {error ? <span className="text-[#E7000B]">{error}</span> : saved ? "Saved." : null}
       </span>
 
-      <div className="flex items-center justify-between gap-3 border-t border-black/10 pt-3">
+      <div className="flex items-center justify-between gap-3">
         <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleFileChange} />
         <button
           type="button"
           onClick={() => fileInputRef.current?.click()}
-          className="flex items-center gap-1.5 rounded-full border border-brand-primary bg-white px-3 py-1.5 font-figtree text-[13px] font-semibold text-brand-primary transition hover:bg-brand-subtle"
+          className="flex items-center gap-1.5 font-figtree text-[12px] font-medium text-[#3F3F47] underline transition hover:text-[#030303]"
         >
           <Paperclip className="h-3.5 w-3.5" /> Attach image
         </button>
@@ -144,7 +144,7 @@ export default function VendorNoteSection({
           type="button"
           onClick={handleSave}
           disabled={saving || !isDirty}
-          className="flex h-9 shrink-0 items-center gap-2 rounded-full bg-[#030303] px-5 font-figtree text-[13px] font-semibold text-white transition-opacity disabled:opacity-40"
+          className="flex shrink-0 items-center gap-2 rounded-full bg-[#09090B] px-3 py-1.5 font-figtree text-[12px] leading-[18px] text-white transition-opacity disabled:opacity-40"
         >
           {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
           {saving ? "Saving…" : "Save note"}

@@ -2,19 +2,54 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { X, Calendar, Clock, MapPin, Tag, Pencil, XCircle } from "lucide-react";
+import { XCircle } from "lucide-react";
 import CollapsibleSection from "./CollapsibleSection";
 import SetupArticleCard, { type SetupArticleCardProps, type SetupRequest } from "./SetupArticleCard";
 import AddOnRow from "./AddOnRow";
 import AllPoliciesContent from "./AllPoliciesContent";
 import PriceBreakdownContent from "./PriceBreakdownContent";
+import VendorNoteSection from "./VendorNoteSection";
 import type { BookingAddon } from "../types";
 import { getPackageDetail } from "@/features/customer-package-detail/services/getPackageDetail";
 import type { IncludedItemLine, PackageDetail } from "@/features/customer-package-detail/types";
 import { formatPrice } from "@/features/customer-cart/utils/currency";
+import { formatShortDate, getCancellationTiers } from "@/features/customer-package-detail/utils/cancellationPolicy";
 import type { RawCustomizeRequest } from "@/lib/customerCheckoutApi";
 
 const FALLBACK_IMAGE = "/images/customer/packages-pics.png";
+const MODAL_ICON_DIR = "/images/customer/booking-summary/modal";
+
+// Figma icon assets (3642:125095). The calendar/map/event svgs are cropped
+// glyphs that Figma insets inside a 14px box, so they're positioned the same.
+const ICON_INSET: Record<string, string> = {
+  calendar: "10.42% 8.33% 8.33% 8.33%",
+  map: "8.33% 16.67% 8.34% 16.67%",
+  event: "8.33%",
+};
+
+function HeaderIcon({ src, size }: { src: string; size: number }) {
+  const inset = ICON_INSET[src];
+  return (
+    <span aria-hidden="true" className="relative inline-block shrink-0 overflow-hidden" style={{ width: size, height: size }}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- tiny static svg from Figma */}
+      <img
+        src={`${MODAL_ICON_DIR}/${src}.svg`}
+        alt=""
+        className={inset ? "absolute block max-w-none" : "block h-full w-full"}
+        style={inset ? { inset } : undefined}
+      />
+    </span>
+  );
+}
+
+function HeaderMeta({ icon, text }: { icon: string; text: string }) {
+  return (
+    <span className="flex items-center gap-1.5 font-figtree text-[12px] leading-[18px] text-[#3F3F47]">
+      <HeaderIcon src={icon} size={icon === "sun" ? 18 : 14} />
+      {text}
+    </span>
+  );
+}
 
 // colours on both the original catalog item and a real request are colour
 // ids (see PDP's toggleColour) — resolved to their display labels via the
@@ -119,6 +154,8 @@ export type ServiceDetailsModalProps = {
   serviceName: string;
   packageTier: string;
   date: string;
+  /** Raw ISO event date — the refund windows under "All policies" are counted back from it. */
+  eventDateIso?: string;
   time: string;
   location: string;
   eventType?: string;
@@ -141,6 +178,7 @@ export default function ServiceDetailsModal({
   serviceName,
   packageTier,
   date,
+  eventDateIso,
   time,
   location,
   eventType,
@@ -198,16 +236,11 @@ export default function ServiceDetailsModal({
   );
   const policies = detail?.policies ?? [];
 
-  const breakdownItems = detail
-    ? detail.includedItems
-        .filter((entry) => entry.price > 0)
-        .map((entry) => ({
-          id: entry.id,
-          title: entry.title,
-          subtitle: entry.details.find((d) => d.value && d.value !== "—")?.value,
-          price: formatPrice(entry.price),
-        }))
-    : [];
+  const tiers = eventDateIso ? getCancellationTiers(eventDateIso) : null;
+  const cancellationTiers = tiers
+    ? { freeUntil: formatShortDate(tiers.fullRefundCutoff), halfUntil: formatShortDate(tiers.halfRefundCutoff) }
+    : null;
+
   // Team & equipment is already folded into each entry.price by
   // getPackageDetail.ts's distributeTeamAndEquipmentCharge (PM instruction:
   // no explicit line for it anywhere customer-facing) — itemsSubtotal
@@ -227,47 +260,35 @@ export default function ServiceDetailsModal({
       />
 
       <div className="relative z-10 flex min-h-full w-full flex-col bg-white sm:min-h-0 sm:max-w-[640px] sm:rounded-[24px] sm:shadow-xl">
-        <div className="relative flex flex-col gap-2 border-b border-[#E4E4E7] pt-5 pr-7 pb-5 pl-7">
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close"
-            className="absolute top-5 right-7 flex h-8 w-8 items-center justify-center rounded-full text-[#030303] transition-colors hover:bg-[#F4F4F5]"
-          >
-            <X size={20} />
-          </button>
-
-          <span className="font-figtree text-[12px] font-normal leading-[18px] text-[#71717B]">
-            {vendorName}
-          </span>
-
-          <h2 className="pr-10 font-figtree text-[18px] font-semibold leading-[28px] tracking-[-0.27px] text-[#030303]">
-            {serviceName}
-            {packageTier ? <> &middot; {packageTier}</> : null}
-          </h2>
-
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-1.5">
-            <span className="flex items-center gap-2 font-figtree text-[12px] font-normal leading-[18px] text-[#3F3F47]">
-              <Calendar size={16} className="text-[#9F9FA9]" />
-              {date}
-            </span>
-            <span className="flex items-center gap-2 font-figtree text-[12px] font-normal leading-[18px] text-[#3F3F47]">
-              <Clock size={16} className="text-[#9F9FA9]" />
-              {time}
-            </span>
-            <span className="flex items-center gap-2 font-figtree text-[12px] font-normal leading-[18px] text-[#3F3F47]">
-              <MapPin size={16} className="text-[#9F9FA9]" />
-              {location}
-            </span>
-            {eventType && (
-              <span className="flex items-center gap-2 font-figtree text-[12px] font-normal leading-[18px] text-[#3F3F47]">
-                <Tag size={16} className="text-[#9F9FA9]" />
-                {eventType}
+        <div className="flex flex-col gap-2 border-b border-[#E4E4E7] px-7 pt-5 pb-[21px]">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <span className="font-figtree text-[12px] font-normal leading-[18px] text-[#71717B]">
+                {vendorName}
               </span>
-            )}
+              <h2 className="font-figtree text-[18px] font-semibold leading-[28px] tracking-[-0.27px] text-[#030303]">
+                {serviceName}
+                {packageTier ? <> &middot; {packageTier}</> : null}
+              </h2>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-[#F4F4F5]"
+            >
+              <HeaderIcon src="close" size={16} />
+            </button>
           </div>
 
-          <div className="mt-1 flex items-center justify-between">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <HeaderMeta icon="calendar" text={date} />
+            <HeaderMeta icon="sun" text={time} />
+            <HeaderMeta icon="map" text={location} />
+            {eventType && <HeaderMeta icon="event" text={eventType} />}
+          </div>
+
+          <div className="flex items-center justify-between pt-1.5">
             <span className="font-figtree text-[18px] font-semibold leading-[20px] text-[#030303]">
               {price}
             </span>
@@ -278,9 +299,9 @@ export default function ServiceDetailsModal({
                   ? `/packages/${packageId}?editItemId=${cartItemId}&returnTo=/booking-summary`
                   : "/cart"
               }
-              className="flex items-center gap-1.5 font-figtree text-[14px] font-semibold leading-[22px] text-[#F0596F]"
+              className="flex items-center gap-1.5 font-figtree text-[14px] font-semibold leading-[22px] text-brand-primary"
             >
-              <Pencil size={14} />
+              <HeaderIcon src="edit" size={16} />
               Edit Package
             </Link>
           </div>
@@ -299,7 +320,11 @@ export default function ServiceDetailsModal({
 
           {!loading && !error && detail && (
             <>
-              <CollapsibleSection label="Setups" count={`${setups.length} setup${setups.length === 1 ? "" : "s"}`}>
+              <CollapsibleSection
+                label="Setups"
+                count={`${setups.length} setup${setups.length === 1 ? "" : "s"}`}
+                defaultOpen
+              >
                 <div className="flex flex-col gap-4">
                   {setups.map((article, i) => (
                     <SetupArticleCard key={i} {...article} />
@@ -307,11 +332,12 @@ export default function ServiceDetailsModal({
                 </div>
               </CollapsibleSection>
 
-              <CollapsibleSection label="Add-ons" count={`${addons.length}`}>
+              <CollapsibleSection label="Add-ons" count={`${addons.length}`} defaultOpen>
                 <div className="flex flex-col gap-5">
                   {addons.map((addon) => (
                     <AddOnRow
                       key={addon.id}
+                      variant="modal"
                       image={addon.image || FALLBACK_IMAGE}
                       name={addon.name}
                       quantity={addon.quantity}
@@ -334,10 +360,23 @@ export default function ServiceDetailsModal({
                 </div>
               </CollapsibleSection>
 
-              <CollapsibleSection label="Price breakdown">
+              {sessionId && lineId && (
+                <CollapsibleSection label="Vendor Notes" defaultOpen>
+                  <VendorNoteSection
+                    sessionId={sessionId}
+                    lineId={lineId}
+                    initialNote={note}
+                    initialAttachments={noteAttachments}
+                    onSaved={onNoteSaved}
+                  />
+                </CollapsibleSection>
+              )}
+
+              <CollapsibleSection label="Pricing Breakdown" defaultOpen>
                 <PriceBreakdownContent
-                  items={breakdownItems}
-                  addons={addons}
+                  basePackage={formatPrice(itemsSubtotal)}
+                  addonCount={addons.length}
+                  addonsTotal={formatPrice(addonsSubtotal)}
                   subtotal={formatPrice(breakdownSubtotal)}
                   gstPercent={gstPercent}
                   gstAmount={formatPrice(gstAmount)}
@@ -345,8 +384,8 @@ export default function ServiceDetailsModal({
                 />
               </CollapsibleSection>
 
-              <CollapsibleSection label="All policies" count={`${policies.length}`}>
-                <AllPoliciesContent policies={policies} />
+              <CollapsibleSection label="All policies" count={`${policies.length + (cancellationTiers ? 1 : 0)}`} defaultOpen>
+                <AllPoliciesContent policies={policies} cancellationTiers={cancellationTiers} />
               </CollapsibleSection>
             </>
           )}

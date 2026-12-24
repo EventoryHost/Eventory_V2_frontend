@@ -3,7 +3,6 @@
 import { useState } from "react";
 import Link from "next/link";
 import BookingSummaryHeader from "./BookingSummaryHeader";
-import VendorSummaryRow from "./VendorSummaryRow";
 import ServiceBookingCard from "./ServiceBookingCard";
 import PaymentSummary from "./PaymentSummary";
 import PaymentScheduleDialog from "./PaymentScheduleDialog";
@@ -89,22 +88,12 @@ export default function BookingSummaryPage() {
 
         {!loading && !error && data && data.vendorGroups.length > 0 && (
           <div className="mt-8 flex flex-col gap-8 lg:flex-row lg:items-start">
-            <div className="flex w-full flex-col gap-8 lg:flex-1">
+            <div className="flex w-full flex-col gap-5 lg:flex-1">
               {data.vendorGroups.map((group) => (
                 <div
                   key={group.vendorId}
-                  className="flex w-full flex-col gap-4"
+                  className="flex w-full flex-col gap-5"
                 >
-                  <VendorSummaryRow
-                    avatar={group.avatar}
-                    avatarInitial={group.avatarInitial}
-                    vendorName={group.vendorName}
-                    rating={group.rating}
-                    reviewCount={group.reviewCount}
-                    eventsOnEventory={group.eventsOnEventory}
-                    packageCount={group.packageCount}
-                    subtotal={group.subtotal}
-                  />
                   {group.services.map((service) => (
                     <ServiceBookingCard
                       key={service.lineId}
@@ -120,6 +109,7 @@ export default function BookingSummaryPage() {
                       serviceName={service.serviceName}
                       packageTier={service.packageTier}
                       date={service.date}
+                      eventDateIso={service.eventDateIso}
                       time={service.time}
                       location={service.location}
                       eventType={service.eventType}

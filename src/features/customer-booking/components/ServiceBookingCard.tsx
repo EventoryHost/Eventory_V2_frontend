@@ -11,6 +11,7 @@ import {
   Pencil,
   ChevronRight,
   ChevronDown,
+  BadgeCheck,
 } from "lucide-react";
 import ServiceDetailsModal from "./ServiceDetailsModal";
 import AddOnRow from "./AddOnRow";
@@ -33,6 +34,7 @@ export type ServiceBookingCardProps = {
   serviceName: string;
   packageTier: string;
   date: string;
+  eventDateIso?: string;
   time: string;
   location: string;
   eventType?: string;
@@ -61,6 +63,7 @@ export default function ServiceBookingCard({
   serviceName,
   packageTier,
   date,
+  eventDateIso,
   time,
   location,
   eventType,
@@ -89,7 +92,7 @@ export default function ServiceBookingCard({
             <div
               className="flex w-fit shrink-0 items-center gap-2 rounded-[52px] pt-1 pr-3 pb-1 pl-1"
               style={{
-                background: `linear-gradient(to left, ${categoryGradientFrom}, #ffffff)`,
+                background: `linear-gradient(to right, #ffffff, ${categoryGradientFrom} 80%)`,
               }}
             >
               <Image
@@ -130,6 +133,13 @@ export default function ServiceBookingCard({
               &middot; {packageTier}
             </span>
           </div>
+
+          {vendorName && (
+            <span className="flex items-center gap-1.5 font-figtree text-[14px] leading-5 text-[#3F3F47]">
+              By {vendorName}
+              <BadgeCheck size={18} className="fill-[#155DFC] text-white" aria-label="Verified vendor" />
+            </span>
+          )}
 
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
             <span className="flex items-center gap-2 font-figtree text-[14px] font-normal leading-[22px] text-[#3F3F47]">
@@ -182,38 +192,41 @@ export default function ServiceBookingCard({
         </div>
       </div>
 
-      <button
-        type="button"
-        onClick={() => setIsAddonsOpen((v) => !v)}
-        disabled={addons.length === 0}
-        className="flex h-[45px] w-full items-center justify-between border-t border-[#E4E4E7] bg-[#FAFAFA] px-6 disabled:opacity-50"
-      >
-        <span className="font-figtree text-[14px] font-medium text-[#030303]">
-          Add-ons {addons.length > 0 ? `(${addons.length})` : ""}
-        </span>
-        <ChevronDown
-          size={16}
-          className={`text-[#3F3F47] transition-transform ${
-            isAddonsOpen ? "rotate-180" : ""
-          }`}
-        />
-      </button>
+      <div className="border-t border-[#E4E4E7] bg-[#FAFAFA]">
+        <button
+          type="button"
+          onClick={() => setIsAddonsOpen((v) => !v)}
+          disabled={addons.length === 0}
+          aria-expanded={isAddonsOpen}
+          className="flex min-h-[44px] w-full items-center justify-between px-5 disabled:opacity-50"
+        >
+          <span className="whitespace-pre font-figtree text-[14px] leading-5 font-semibold text-[#111827]">
+            {addons.length > 0 ? `Added Add-ons  (${addons.length})` : "Add-ons"}
+          </span>
+          <ChevronDown
+            size={18}
+            className={`text-[#3F3F47] transition-transform ${isAddonsOpen ? "rotate-180" : ""}`}
+          />
+        </button>
 
-      {isAddonsOpen && addons.length > 0 && (
-        <div className="flex flex-col gap-4 border-t border-[#E4E4E7] px-6 py-4">
-          {addons.map((addon) => (
-            <AddOnRow
-              key={addon.id}
-              image={addon.image || FALLBACK_IMAGE}
-              name={addon.name}
-              quantity={addon.quantity}
-              price={addon.price}
-              category={[addon.category, addon.subCategory].filter(Boolean).join(" · ") || undefined}
-              attributes={addon.color ? [{ label: "Color", value: addon.color }] : undefined}
-            />
-          ))}
-        </div>
-      )}
+        {isAddonsOpen && addons.length > 0 && (
+          <div className="flex flex-col gap-3 px-5 pb-5 pt-2">
+            {addons.map((addon, index) => (
+              <div key={addon.id} className="flex flex-col gap-3">
+                {index > 0 && <hr className="border-[#E4E4E7]" />}
+                <AddOnRow
+                  image={addon.image || FALLBACK_IMAGE}
+                  name={addon.name}
+                  quantity={addon.quantity}
+                  price={addon.price}
+                  category={[addon.category, addon.subCategory].filter(Boolean).join(" · ") || undefined}
+                  attributes={addon.color ? [{ label: "Color", value: addon.color }] : undefined}
+                />
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
 
       <ServiceDetailsModal
         packageId={packageId}
@@ -224,6 +237,7 @@ export default function ServiceBookingCard({
         serviceName={serviceName}
         packageTier={packageTier}
         date={date}
+        eventDateIso={eventDateIso}
         time={time}
         location={location}
         eventType={eventType}

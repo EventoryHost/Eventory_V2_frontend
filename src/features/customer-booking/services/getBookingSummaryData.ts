@@ -107,6 +107,7 @@ function mapLine(
     serviceName: line.packageSnapshot.name ?? "Package",
     packageTier: line.packageSnapshot.variantType ?? "",
     date: formatEventDate(line.eventDetails.date),
+    eventDateIso: line.eventDetails.date || undefined,
     time: line.eventDetails.timeSlot ?? "Time to be confirmed",
     location: line.eventDetails.location ?? "Location to be confirmed",
     eventType: deriveEventType(line.specialRequest),
