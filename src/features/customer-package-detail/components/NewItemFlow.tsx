@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { ColourOption, WorkshopCategoryDef } from "../types";
+import { quantityStepFor, stepQuantity } from "../utils/quantityStep";
 import {
   COLOUR_PALETTE,
   VOLUME_OPTIONS,
@@ -312,7 +313,7 @@ function NewItemForm({
               <button
                 type="button"
                 aria-label="Decrease quantity"
-                onClick={() => setQty((q) => Math.max(1, q - 1))}
+                onClick={() => setQty((q) => stepQuantity(q, -1, quantityStepFor(category.label), 1))}
                 className="flex size-10 items-center justify-center rounded-full border border-[#E4E4E7] font-figtree text-[16px] font-medium text-[#030303]"
               >
                 −
@@ -323,7 +324,7 @@ function NewItemForm({
               <button
                 type="button"
                 aria-label="Increase quantity"
-                onClick={() => setQty((q) => Math.min(9999, q + 1))}
+                onClick={() => setQty((q) => stepQuantity(q, 1, quantityStepFor(category.label), 1))}
                 className="flex size-10 items-center justify-center rounded-full border border-[#E4E4E7] font-figtree text-[16px] font-medium text-[#030303]"
               >
                 +

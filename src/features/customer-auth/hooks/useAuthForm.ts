@@ -26,13 +26,21 @@ function hasLocalPassword(customer: Customer) {
  * skippable) -> onSuccess. "phone-password" is the alternate entry point,
  * reachable from the phone step, for customers who already set a password.
  */
-export function useAuthForm(onSuccess: (customer: Customer) => void, intent: "login" | "register" = "login") {
+export function useAuthForm(
+  onSuccess: (customer: Customer) => void,
+  initialIntent: "login" | "register" = "login",
+  /** `showOtpVerified` holds the modal on a green "OTP verified" state briefly before moving on. */
+  options: { showOtpVerified?: boolean } = {}
+) {
   const { login: storeSession, session: currentCustomer } = useCustomerSession();
 
-  const [step, setStep] = useState<AuthStep>(intent === "login" ? "phone-password" : "phone");
+  // Switchable so the login modal can flip between Sign In and Create Account in place.
+  const [intent, setIntent] = useState<"login" | "register">(initialIntent);
+  const [step, setStep] = useState<AuthStep>(initialIntent === "login" ? "phone-password" : "phone");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
-  const [otp, setOtp] = useState("");
+  const [otp, setOtpRaw] = useState("");
+  const [otpVerified, setOtpVerified] = useState(false);
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -45,6 +53,12 @@ export function useAuthForm(onSuccess: (customer: Customer) => void, intent: "lo
     const interval = setInterval(() => setResendTimer((t) => t - 1), 1000);
     return () => clearInterval(interval);
   }, [resendTimer]);
+
+  /** Editing the code clears the previous attempt's error so the boxes go back to neutral. */
+  function setOtp(value: string) {
+    setOtpRaw(value);
+    setError("");
+  }
 
   function getErrorMessage(err: unknown) {
     if (err instanceof ApiError) return err.message;
@@ -99,6 +113,10 @@ export function useAuthForm(onSuccess: (customer: Customer) => void, intent: "lo
         });
         storeSession(customer, accessToken);
         void mergeGuestCartIfAny();
+        if (options.showOtpVerified) {
+          setOtpVerified(true);
+          await new Promise((resolve) => setTimeout(resolve, 800));
+        }
         if (!hasLocalPassword(customer)) {
           setStep("set-password");
         } else {
@@ -150,7 +168,7 @@ export function useAuthForm(onSuccess: (customer: Customer) => void, intent: "lo
       const result = await sendPhoneOtp(phone);
       setOtpSession(result.session);
       setResendTimer(RESEND_SECONDS);
-      setOtp("");
+      setOtpRaw("");
     } catch (err) {
       setError(getErrorMessage(err));
     } finally {
@@ -168,6 +186,23 @@ export function useAuthForm(onSuccess: (customer: Customer) => void, intent: "lo
     window.location.href = googleLoginUrl();
   }
 
+  function switchToRegister() {
+    setIntent("register");
+    setStep("phone");
+    setOtpRaw("");
+    setOtpVerified(false);
+    setPassword("");
+    setError("");
+  }
+
+  function switchToLogin() {
+    setIntent("login");
+    setStep("phone-password");
+    setOtpRaw("");
+    setPassword("");
+    setError("");
+  }
+
   function switchToPasswordLogin() {
     setStep("phone-password");
     setError("");
@@ -176,12 +211,14 @@ export function useAuthForm(onSuccess: (customer: Customer) => void, intent: "lo
 
   function switchToPhoneEntry() {
     setStep("phone");
-    setOtp("");
+    setOtpRaw("");
+    setOtpVerified(false);
     setPassword("");
     setError("");
   }
 
   return {
+    intent,
     step,
     name,
     setName,
@@ -189,6 +226,7 @@ export function useAuthForm(onSuccess: (customer: Customer) => void, intent: "lo
     setPhone,
     otp,
     setOtp,
+    otpVerified,
     password,
     setPassword,
     confirmPassword,
@@ -204,6 +242,8 @@ export function useAuthForm(onSuccess: (customer: Customer) => void, intent: "lo
     handleGoogleLogin,
     switchToPasswordLogin,
     switchToPhoneEntry,
+    switchToRegister,
+    switchToLogin,
   };
 }
 

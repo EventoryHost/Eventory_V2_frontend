@@ -6,10 +6,16 @@ export default function OtpInputGroup({
   value,
   onChange,
   hasError,
+  isVerified = false,
+  variant = "default",
 }: {
   value: string;
   onChange: (value: string) => void;
   hasError: boolean;
+  /** Green "verified" border (the login modal's success state). */
+  isVerified?: boolean;
+  /** "modal" follows the login-modal designs: dash placeholders, fixed 56px boxes. */
+  variant?: "default" | "modal";
 }) {
   const inputRefs = useRef<Array<HTMLInputElement | null>>([]);
 
@@ -45,7 +51,13 @@ export default function OtpInputGroup({
   }
 
   return (
-    <div className="flex w-full items-center justify-between">
+    <div
+      className={
+        variant === "modal"
+          ? "flex w-full max-w-[410px] items-center justify-between gap-2"
+          : "flex w-full items-center justify-between"
+      }
+    >
       {Array.from({ length: 6 }).map((_, index) => (
         <input
           key={index}
@@ -57,14 +69,24 @@ export default function OtpInputGroup({
           inputMode="numeric"
           autoComplete="one-time-code"
           maxLength={6}
+          placeholder={variant === "modal" ? "-" : undefined}
           value={value[index] || ""}
           onChange={(event) => updateDigit(index, event.target.value)}
           onKeyDown={(event) => handleKeyDown(index, event)}
           onPaste={handlePaste}
-          className={`h-14 w-14 shrink-0 rounded-[15px] border bg-white text-center font-figtree text-[18px] font-semibold text-brand-950 outline-none transition-colors ${
-            hasError
-              ? "border-error-700"
-              : "border-[#E4E4E7] focus:border-brand-primary focus:ring-1 focus:ring-brand-primary"
+          readOnly={isVerified}
+          className={`h-14 rounded-[15px] border bg-white text-center font-figtree text-[18px] outline-none transition-colors ${
+            variant === "modal"
+              ? "min-w-0 max-w-14 flex-1 font-normal text-[#030303] placeholder:text-[#9F9FA9]"
+              : "w-14 shrink-0 font-semibold text-brand-950"
+          } ${
+            isVerified
+              ? "border-[#008236]"
+              : hasError
+                ? variant === "modal"
+                  ? "border-[#C81E0D]"
+                  : "border-error-700"
+                : "border-[#E4E4E7] focus:border-brand-primary focus:ring-1 focus:ring-brand-primary"
           }`}
         />
       ))}

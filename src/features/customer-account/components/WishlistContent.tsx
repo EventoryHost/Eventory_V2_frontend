@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeftRight, X } from "lucide-react";
+import { ArrowLeft, ArrowLeftRight, X } from "lucide-react";
 import { useCustomerSession } from "@/features/customer-auth/hooks/useCustomerSession";
 import { getWishlist, removeWishlistItem, type RawWishlistItem } from "@/lib/customerWishlistApi";
 import { addCompareItem, clearCompare, getCompare, MAX_COMPARE_PACKAGES } from "@/lib/customerCompareApi";
@@ -139,7 +139,7 @@ export default function WishlistContent() {
 
   /** Null on the category grid; a slug once a category has been opened. */
   const [openSlug, setOpenSlug] = useState<string | null>(null);
-  const [view, setView] = useState<AccountViewMode>("list");
+  const [view, setView] = useState<AccountViewMode>("grid");
   const [compareIds, setCompareIds] = useState<string[]>([]);
   const [compareState, setCompareState] = useState<{ busy: boolean; message: string | null }>({
     busy: false,
@@ -279,8 +279,14 @@ export default function WishlistContent() {
     <>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-col gap-2">
-          <h1 className="text-[24px] font-semibold leading-8 text-[#030303]">Wishlist</h1>
-          <p className="text-[14px] leading-5 text-[#71717B]">
+          <div className="flex items-center gap-2">
+            {/* Phone: the sidebar is gone, so a back arrow returns to the account menu. */}
+            <Link href="/account" aria-label="Back to account" className="shrink-0 lg:hidden">
+              <ArrowLeft className="size-6 text-[#030303]" />
+            </Link>
+            <h1 className="text-[20px] font-semibold leading-7 text-[#030303] lg:text-[24px] lg:leading-8">Wishlist</h1>
+          </div>
+          <p className="text-[14px] leading-5 text-[#71717B] max-lg:hidden">
             All your Viewed Packages, Vendors and Essentials in one place.
           </p>
         </div>
@@ -385,7 +391,7 @@ export default function WishlistContent() {
               </Link>
             </div>
           ) : (
-            <div className={view === "grid" ? "grid gap-4 xl:grid-cols-2" : "flex flex-col gap-4"}>
+            <div className={view === "grid" ? "grid grid-cols-1 items-start gap-5 sm:grid-cols-2 xl:grid-cols-3" : "flex flex-col gap-4"}>
               {visibleCards.map((card) => (
                 <WishlistItemCard
                   key={card.itemId}
@@ -395,6 +401,7 @@ export default function WishlistContent() {
                   onRemove={handleRemove}
                   onShare={handleShare}
                   isShared={sharedItemId === card.itemId}
+                  layout={view}
                 />
               ))}
             </div>
@@ -404,7 +411,10 @@ export default function WishlistContent() {
         /* Six across, as designed — the tiles shrink rather than wrap when the
            content column is narrower than the design's 988px. */
         <div className="grid grid-cols-2 justify-items-center gap-5 sm:grid-cols-3 lg:grid-cols-6">
-          {WISHLIST_CATEGORIES.map(({ slug, label, gradientTo, art }) => (
+          {/* Both tabs lead with Decorator (the most-booked category). */}
+          {[...WISHLIST_CATEGORIES]
+            .sort((x, y) => Number(y.slug === "decorator") - Number(x.slug === "decorator"))
+            .map(({ slug, label, gradientTo, art }) => (
             <CategoryTile
               key={slug}
               label={label}

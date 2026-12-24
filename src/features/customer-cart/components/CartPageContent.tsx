@@ -31,6 +31,7 @@ import CartPageSkeleton from "./CartPageSkeleton";
 import PaymentSummary from "./PaymentSummary";
 import LoggedInPaymentSummary from "@/features/customer-booking/components/PaymentSummary";
 import PaymentScheduleDialog from "@/features/customer-booking/components/PaymentScheduleDialog";
+import { quantityStepFor, stepQuantity } from "@/features/customer-package-detail/utils/quantityStep";
 
 type AuthIntent =
   | { type: "continue" }
@@ -295,7 +296,11 @@ export default function CartPageContent() {
     // 2026-10-01, same underlying issue as the PDP's colour-line bug).
     const alreadyAdded = existingAddOns.some((a) => a.addOnId === addon.id);
     const nextAddOns = alreadyAdded
-      ? existingAddOns.map((a) => (a.addOnId === addon.id ? { ...a, quantity: a.quantity + 1 } : a))
+      ? existingAddOns.map((a) =>
+          a.addOnId === addon.id
+            ? { ...a, quantity: stepQuantity(a.quantity, 1, quantityStepFor(a.category, a.subCategory, a.name), 1) }
+            : a
+        )
       : [
           ...existingAddOns,
           {
@@ -320,7 +325,9 @@ export default function CartPageContent() {
     const item = vendors.find((v) => v.id === itemId);
     if (!item) return;
     const nextAddOns = toRawAddOns(item.addons).map((a) =>
-      a.addOnId === addonId ? { ...a, quantity: a.quantity + 1 } : a
+      a.addOnId === addonId
+        ? { ...a, quantity: stepQuantity(a.quantity, 1, quantityStepFor(a.category, a.subCategory, a.name), 1) }
+        : a
     );
     try {
       const payload = await updateCartItem(itemId, { selectedAddOns: nextAddOns });
@@ -334,7 +341,9 @@ export default function CartPageContent() {
     const item = vendors.find((v) => v.id === itemId);
     if (!item) return;
     const nextAddOns = toRawAddOns(item.addons).map((a) =>
-      a.addOnId === addonId ? { ...a, quantity: Math.max(1, a.quantity - 1) } : a
+      a.addOnId === addonId
+        ? { ...a, quantity: stepQuantity(a.quantity, -1, quantityStepFor(a.category, a.subCategory, a.name), 1) }
+        : a
     );
     try {
       const payload = await updateCartItem(itemId, { selectedAddOns: nextAddOns });
@@ -437,7 +446,7 @@ export default function CartPageContent() {
   }
 
   return (
-    <div className="mx-auto max-w-[1440px] px-4 pt-2 pb-28 sm:px-6 md:pb-12 lg:px-16">
+    <div className="mx-auto max-w-[1440px] px-4 pt-2 pb-28 sm:px-6 md:pb-12 lg:px-16 lg:pt-[18px]">
       <div className="mb-8 hidden md:block">
         <Breadcrumb items={data?.breadcrumb ?? [{ label: "Home", href: "/" }, { label: "Cart" }]} />
       </div>
@@ -474,9 +483,9 @@ export default function CartPageContent() {
         <CartPageSkeleton />
       ) : (
       <div className="flex flex-col items-start gap-8 lg:flex-row lg:gap-12">
-        <div className="flex w-full min-w-0 flex-col gap-5 lg:flex-1">
+        <div className="flex w-full min-w-0 flex-col gap-5 lg:flex-1 lg:gap-9">
           {vendors.length > 0 && (
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-4">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-4 lg:-mb-1">
             <label className="flex w-fit cursor-pointer items-center gap-1.5 font-figtree text-[14px] leading-5 text-[#030303]">
               <input
                 type="checkbox"
@@ -557,7 +566,7 @@ export default function CartPageContent() {
           id="cart-payment-summary"
           role={isSummaryOpen ? "dialog" : undefined}
           aria-label="Payment summary"
-          className={`flex w-full flex-col gap-6 max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-50 max-md:max-h-[92vh] max-md:overflow-y-auto max-md:rounded-t-3xl max-md:bg-white max-md:px-4 max-md:pt-8 max-md:pb-5 max-md:shadow-[0_-8px_24px_rgba(3,3,3,0.12)] max-md:transition-transform max-md:duration-300 max-md:[&>div]:rounded-none max-md:[&>div]:border-0 max-md:[&>div]:p-0 ${isSummaryOpen ? "" : "max-md:invisible max-md:translate-y-full"} lg:sticky lg:top-24 lg:w-[388px] lg:shrink-0 ${vendors.length > 0 ? "lg:mt-[52px]" : ""}`}
+          className={`flex w-full flex-col gap-6 max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-50 max-md:max-h-[92vh] max-md:overflow-y-auto max-md:rounded-t-3xl max-md:bg-white max-md:px-4 max-md:pt-8 max-md:pb-5 max-md:shadow-[0_-8px_24px_rgba(3,3,3,0.12)] max-md:transition-transform max-md:duration-300 max-md:[&>div]:rounded-none max-md:[&>div]:border-0 max-md:[&>div]:p-0 ${isSummaryOpen ? "" : "max-md:invisible max-md:translate-y-full"} lg:sticky lg:top-24 lg:w-[388px] lg:shrink-0 ${vendors.length > 0 ? "lg:mt-[46px]" : ""}`}
         >
           <span className="absolute top-2.5 left-1/2 h-1 w-10 -translate-x-1/2 rounded-full bg-[#D4D4D8] md:hidden" aria-hidden="true" />
           <button

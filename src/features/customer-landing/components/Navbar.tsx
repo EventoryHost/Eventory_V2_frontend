@@ -3,6 +3,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useCustomerSession } from "@/features/customer-auth/hooks/useCustomerSession";
 import { useSelectedCity } from "../hooks/useSelectedCity";
 import LocationPickerModal from "./LocationPickerModal";
@@ -149,7 +150,7 @@ function AccountButton() {
   const label = signedIn ? "Go to my account" : "Signup or login";
 
   return (
-    <Link href={signedIn ? "/account" : "/register"} aria-label={label} title={label} className={ICON_BUTTON}>
+    <Link href={signedIn ? "/account" : "/auth"} aria-label={label} title={label} className={ICON_BUTTON}>
       <Icon name="m-user" width={24} height={24} className="lg:hidden" />
       <Icon name="user" width={20} height={20} className="hidden lg:block" />
     </Link>
@@ -169,6 +170,18 @@ export default function Navbar() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isVisible, setIsVisible] = useState(true);
   const lastScrollY = useRef(0);
+  const pathname = usePathname();
+
+  // The layout (and so this state) survives navigation. Leaving a page while
+  // scrolled down leaves the bar hidden, and the new page opens at the top
+  // with no scroll event to bring it back — a blank strip where it should be.
+  // Reset during render when the route changes (no effect-driven setState).
+  const [shownFor, setShownFor] = useState(pathname);
+  if (shownFor !== pathname) {
+    setShownFor(pathname);
+    setIsVisible(true);
+    setIsMenuOpen(false);
+  }
 
   useEffect(() => {
     lastScrollY.current = window.scrollY;

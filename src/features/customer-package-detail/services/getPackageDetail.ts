@@ -36,6 +36,7 @@ import { VENDOR_CATEGORIES } from "@/features/customer-vendors/data/filterConfig
 import { ApiError } from "@/lib/apiClient";
 import { roundUpToken } from "@/lib/tokenAmount";
 import { formatPrice } from "../utils/formatPrice";
+import { vendorColourHex } from "@/lib/vendorColours";
 
 export class PackageNotFoundError extends Error {}
 
@@ -437,6 +438,9 @@ const EXTENDED_SWATCH_BY_SLUG: Record<string, string> = Object.fromEntries([
 // palette, then the colour word inside the name ("Dark Teal" -> teal, "Saffron
 // (Diwali)" -> saffron). Anything still unknown keeps the neutral grey.
 function swatchForColourName(name: string): string {
+  // The vendor's own palette wins: it's the exact hex they picked from.
+  const vendorHex = vendorColourHex(name);
+  if (vendorHex) return vendorHex;
   const slug = slugifyColourName(name);
   const direct = COLOUR_SWATCH_MAP[slug] ?? EXTENDED_SWATCH_BY_SLUG[slug];
   if (direct) return direct;
@@ -497,8 +501,11 @@ function mapIncludedItemsDecorator(pkg: RawFullPackage): IncludedItemEntry[] {
         // to read. Same convention as Setup Theme above: the first real
         // option is shown as the current pick until the customer changes it
         // in the customize workshop (toggleColour), not a fabricated value.
+        // 2026-12: no pre-selected pick any more — until the customer chooses,
+        // the What's Included row shows the available swatches + "N colours"
+        // (a lone option still shows its label).
         const colourOptions = line.colors?.length ? mapColourOptions(line.colors) : undefined;
-        const colours = colourOptions ? [colourOptions[0].id] : undefined;
+        const colours = colourOptions ? [] : undefined;
         // REAL GAP FOUND 2026-10-01 (PM-reported: "some items have a type
         // field too, not shown"): itemType-specific fields (flowerType for
         // a Flowers item, lightingType for a Lighting item — confirmed

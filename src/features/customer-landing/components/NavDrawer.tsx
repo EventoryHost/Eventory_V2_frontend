@@ -83,7 +83,7 @@ export default function NavDrawer({ isOpen, onClose }: { isOpen: boolean; onClos
               </p>
               <div className="flex items-start gap-2">
                 <Link
-                  href="/login"
+                  href="/auth"
                   onClick={onClose}
                   className="flex flex-1 items-center justify-center rounded-xl border border-transparent bg-brand-primary px-6 py-2.5 font-figtree text-[16px] leading-6 text-white"
                 >

@@ -70,6 +70,59 @@ function CategoryBadge({ id, label, top, side, offset, duration, delay }: (typeo
   );
 }
 
+// Phone layout (Figma 4202:39859): small static badges scattered around the
+// card edges, positioned from the card's top-left (px). `right` badges are
+// placed from the right edge so they stay at the edge on any phone width.
+const MOBILE_BADGES: {
+  id: keyof typeof CATEGORY_META;
+  label?: string;
+  icon?: boolean;
+  top: number;
+  left?: number;
+  right?: number;
+  size: number;
+}[] = [
+  { id: "dj-artist", label: "DJ Artist", top: -23, left: 16, size: 32 },
+  { id: "caterer", label: "Caterer", top: 8, right: 16, size: 32 },
+  { id: "photographer", label: "Photographer", top: 95, left: -21, size: 32 },
+  { id: "venue-provider", label: "Venue Provider", top: 144, right: -17, size: 24 },
+  { id: "decorator", icon: true, top: 215, left: 17, size: 28 },
+  { id: "makeup-artist", label: "Makeup Artist", top: 263, right: 41, size: 32 },
+];
+
+function MobileBadge({ id, label, icon, top, left, right, size }: (typeof MOBILE_BADGES)[number]) {
+  const meta = CATEGORY_META[id];
+  const ring = RING_SATURATED[id];
+  return (
+    <div
+      aria-hidden
+      className="pointer-events-none absolute flex w-12 flex-col items-center lg:hidden"
+      style={{ top, left, right }}
+    >
+      {(icon || label) && (
+        <div
+          className="flex size-12 shrink-0 items-center justify-center rounded-full p-[3.3px]"
+          style={{
+            background: `conic-gradient(from 189.38deg at 48.26% 8.33%, ${meta.gradientFrom} 0deg, ${ring} 302.08deg, ${meta.gradientFrom} 360deg)`,
+          }}
+        >
+          <div className="flex size-full items-center justify-center rounded-full bg-white">
+            <Image src={meta.icon} alt="" width={size} height={size} style={{ width: size, height: size }} className="object-contain" />
+          </div>
+        </div>
+      )}
+      {label && (
+        <span
+          className="-mt-[11.5px] flex items-center justify-center rounded-full border bg-white px-1 py-px font-figtree text-[6px] leading-[9px] font-semibold whitespace-nowrap text-[#030303]"
+          style={{ borderColor: meta.gradientFrom, borderWidth: "0.33px" }}
+        >
+          {label}
+        </span>
+      )}
+    </div>
+  );
+}
+
 export default function GrowBusinessSection() {
   return (
     // Plain page background, NOT the Why Choose section's cream (#FFF8EB)
@@ -78,35 +131,46 @@ export default function GrowBusinessSection() {
     // it. pt-16 is a REAL 64px gap between the two sections, distinct from
     // (on top of) Why Choose's own internal pb-16, which just spaces its
     // cards from its own rounded bottom corner.
-    <section className="w-full bg-white px-4 pt-16 pb-20 sm:px-6 lg:px-16">
-      <div className="relative mx-auto flex min-h-[552px] w-full max-w-[1312px] flex-col items-center justify-center overflow-hidden rounded-[44px] border border-[#FCDEE2] bg-[#FFFAFA] px-6 py-16 text-center">
+    <section className="w-full bg-white px-4 pt-0 pb-10 sm:px-6 sm:pt-16 sm:pb-20 lg:px-16">
+      <div className="relative mx-auto flex w-full max-w-[1312px] flex-col items-center justify-center overflow-hidden rounded-[28px] border border-[#FDE2E6] bg-[#FFFAFA] px-4 py-10 text-center sm:min-h-[552px] sm:rounded-[44px] sm:border-[#FCDEE2] sm:px-6 sm:py-16">
         {CATEGORY_BADGES.map((badge) => (
           <CategoryBadge key={badge.id} {...badge} />
         ))}
 
-        <h2 className="max-w-[720px] font-figtree text-[32px] leading-[120%] font-bold tracking-[-0.64px] text-[#030303] sm:text-[38px] lg:text-[44px]">
+        {MOBILE_BADGES.map((badge) => (
+          <MobileBadge key={badge.id} {...badge} />
+        ))}
+        {/* Phone: the Decorator ring and its label are placed apart in the design. */}
+        <span
+          aria-hidden
+          className="pointer-events-none absolute top-6 left-[154px] rounded-full border border-[#D5FEE6] bg-white px-1 py-px font-figtree text-[6px] leading-[9px] font-semibold text-[#030303] lg:hidden"
+        >
+          Decorator
+        </span>
+
+        <h2 className="relative max-w-[720px] font-figtree text-[28px] leading-9 font-semibold tracking-[-0.56px] text-[#030303] sm:text-[38px] sm:leading-[120%] sm:font-bold sm:tracking-[-0.64px] lg:text-[44px]">
           Grow your Event Business with Eventory
         </h2>
 
-        <p className="mt-6 max-w-[620px] font-figtree text-[16px] leading-[24px] font-medium text-[#3C060D]">
+        <p className="relative mt-4 max-w-[620px] font-figtree text-[14px] leading-5 font-medium text-[#6D0917] sm:mt-6 sm:text-[16px] sm:leading-[24px] sm:text-[#3C060D]">
           Register in minutes and open your online store on Eventory. Set up your profile, add your packages, and
           connect with clients who are ready to book your services.
         </p>
 
         <Link
           href="/register"
-          className="mt-6 font-figtree text-[16px] font-semibold text-[#EA1D3B] hover:underline"
+          className="relative mt-4 font-figtree text-[16px] font-semibold text-[#D92640] hover:underline sm:mt-6 sm:text-[#EA1D3B]"
         >
           Register Now
         </Link>
 
-        <div className="mt-8 flex w-full max-w-[240px] items-center gap-3">
+        <div className="relative mt-4 flex w-full items-center gap-3 py-2 sm:mt-8 sm:max-w-[240px] sm:py-0">
           <span className="h-px flex-1 border-t border-dashed border-black/15" />
-          <span className="font-figtree text-[13px] font-medium text-neutral-tertiary">OR</span>
+          <span className="font-figtree text-[14px] font-semibold text-[#FCCAD1] sm:text-[13px] sm:font-medium sm:text-neutral-tertiary">OR</span>
           <span className="h-px flex-1 border-t border-dashed border-black/15" />
         </div>
 
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+        <div className="relative mt-4 flex items-center justify-center gap-5 sm:mt-6 sm:flex-wrap sm:gap-3">
           <a
             href="https://play.google.com/store"
             target="_blank"

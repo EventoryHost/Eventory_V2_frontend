@@ -3,6 +3,7 @@ import { CATEGORY_META } from "@/lib/categoryMeta";
 import { VENDOR_TYPE_TO_CATEGORY } from "@/lib/vendorType";
 import { VENDOR_CATEGORIES } from "@/features/customer-vendors/data/filterConfig";
 import { formatPrice } from "@/features/customer-vendors/utils/currency";
+import { formatRangeStat, formatWishlistCount } from "@/features/customer-vendors/utils/vendorStats";
 import { filterHiddenEventCategories } from "@/lib/eventCategories";
 import { getServiceAreaNames, sanitizeCityName } from "@/lib/vendorLocation";
 
@@ -42,6 +43,15 @@ export interface WishlistCardItem {
   priceChanged: boolean;
   /** The package was taken down since it was saved. */
   unavailable: boolean;
+  /** Saved-vendor extras for the vendor grid card (Figma 4452:118716). */
+  vendor?: {
+    coverImage?: string;
+    description?: string;
+    isVerified: boolean;
+    bookings: string | null;
+    wishlisted: string | null;
+    locations: string[];
+  };
 }
 
 function categoryLabelFor(slug: string, fallback: string) {
@@ -111,8 +121,16 @@ export function mapWishlistCard(item: RawWishlistItem): WishlistCardItem | null 
   return {
     ...base,
     ...splitTags(filterHiddenEventCategories(vendor.eventCategories ?? [])),
-    title: vendor.businessName ?? "Vendor",
+    title: vendor.pocName ?? vendor.businessName ?? "Vendor",
     image: vendor.profilePicture,
+    vendor: {
+      coverImage: vendor.coverImage,
+      description: vendor.description,
+      isVerified: Boolean(vendor.isVerified),
+      bookings: formatRangeStat(vendor.bookingsPerYear),
+      wishlisted: vendor.wishlistCount ? formatWishlistCount(vendor.wishlistCount) : null,
+      locations: [sanitizeCityName(vendor.city), ...getServiceAreaNames(vendor.serviceAreas)].filter((l): l is string => Boolean(l)),
+    },
     rating: vendor.rating ?? 0,
     reviewCount: vendor.reviewsCount ?? 0,
     locationSummary: locationOf(vendor.city, vendor.serviceAreas),

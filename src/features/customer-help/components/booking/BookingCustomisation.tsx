@@ -4,8 +4,8 @@ import type { BookingHelpPackage } from "../../hooks/useBookingHelpData";
 import HelpButton from "../HelpButton";
 import { Pill } from "./ui";
 
-// v6f9 "Customisation status": every package at once, each with its own
-// tracker — request sent → vendor's proposal → confirmed. The booking stays
+// "Customisation status" (Figma Panel/Booking 10): every package at once,
+// each with its own tracker — request sent → vendor's proposal → confirmed. The booking stays
 // confirmed either way; customisation runs alongside it.
 type Props = {
   packages: BookingHelpPackage[];
@@ -15,10 +15,13 @@ type Props = {
 
 const day = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short" }) : "");
 
+type StepState = "done" | "now" | "fin" | "todo";
+type Step = { label: string; sub: string; state: StepState };
+
 export default function BookingCustomisation({ packages, awaitingReview, onReview }: Props) {
   const active = packages.filter((p) => !p.cancelled);
   return (
-    <div className="flex w-full flex-col gap-4 px-4 pb-6 pt-4 font-figtree">
+    <div className="flex w-full flex-col gap-5 px-4 pb-6 pt-4 font-figtree">
       <p className="text-[14px] leading-[20px] text-[#71717b]">
         Your booking stays confirmed either way. Customisation requests run alongside it.
       </p>
@@ -29,57 +32,31 @@ export default function BookingCustomisation({ packages, awaitingReview, onRevie
         const answeredAt = reqs.map((r) => r.respondedAt).filter((d): d is string => Boolean(d)).sort().pop();
         const waiting = awaitingReview.includes(p.reference);
         const accepted = p.booking.proposalResponse?.status === "Accepted" && !pending && !waiting;
-        const steps: { label: string; sub: string; state: "done" | "now" | "fin" | "" }[] = !reqs.length
+        const version = p.booking.proposalVersion ?? 0;
+        const steps: Step[] = !reqs.length
           ? []
           : [
               { label: "Request sent", sub: day(sentAt), state: "done" },
               {
-                label: waiting ? "Revised proposal" : "Vendor proposal",
+                label: waiting ? (version > 1 ? `Revision ${version}` : "Revised proposal") : "Vendor proposal",
                 sub: pending ? "With the vendor" : waiting ? "Waiting for you" : day(answeredAt),
                 state: pending || waiting ? "now" : "done",
               },
-              { label: "Confirmed", sub: accepted ? day(p.booking.proposalResponse?.respondedAt) : "", state: accepted ? "fin" : "" },
+              { label: "Confirmed", sub: accepted ? day(p.booking.proposalResponse?.respondedAt) : "", state: accepted ? "fin" : "todo" },
             ];
-        const fill = !steps.length ? "0" : accepted ? "66.8%" : pending || waiting ? "33.4%" : "66.8%";
         return (
-          <div key={p.reference} className="flex flex-col gap-3 rounded-[16px] border border-[#e4e4e7] p-4">
-            <p className="text-[14px] leading-[20px] text-[#030303]">
-              <b className="font-semibold">{p.vendorName ?? p.name}</b>
-              <span className="block text-[#71717b]">{p.name}</span>
+          <div key={p.reference} className="flex flex-col gap-3 rounded-[16px] border border-[#e4e4e7] px-4 py-3.5">
+            <p className="flex flex-col text-[14px] leading-[20px]">
+              <span className="font-semibold text-[#030303]">{p.vendorName ?? p.name}</span>
+              <span className="text-[#71717b]">{p.name}</span>
             </p>
             {!steps.length ? (
               <p className="text-[12px] leading-[18px] text-[#71717b]">No changes requested. It’s as on the package.</p>
             ) : (
-              <div className="relative grid grid-cols-3 pt-1">
-                <span className="absolute left-[16.6%] right-[16.6%] top-[13px] h-0.5 bg-[#e4e4e7]" />
-                <span className="absolute left-[16.6%] top-[13px] h-0.5 bg-[#030303]" style={{ width: fill }} />
-                {steps.map((s) => (
-                  <div key={s.label} className="relative flex flex-col items-center gap-1.5 px-1 text-center text-[12px] leading-[18px] text-[#030303]">
-                    <span
-                      className={`z-[1] flex size-5 items-center justify-center rounded-full border-2 ${
-                        s.state === "done"
-                          ? "border-[#030303] bg-[#030303]"
-                          : s.state === "fin"
-                            ? "border-[#008236] bg-[#008236]"
-                            : s.state === "now"
-                              ? "border-[#bb4d00] bg-white shadow-[0_0_0_4px_#fffbeb]"
-                              : "border-[#e4e4e7] bg-white"
-                      }`}
-                    >
-                      {(s.state === "done" || s.state === "fin") && (
-                        <svg viewBox="0 0 24 24" className="size-3" aria-hidden>
-                          <path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-                        </svg>
-                      )}
-                    </span>
-                    {s.label}
-                    <span className="text-[#71717b]">{s.sub}</span>
-                  </div>
-                ))}
-              </div>
+              <Tracker steps={steps} />
             )}
             {waiting ? (
-              <HelpButton className="self-start" onClick={() => onReview(p.reference)}>
+              <HelpButton variant="dark" className="self-start" onClick={() => onReview(p.reference)}>
                 Review on your booking page
               </HelpButton>
             ) : accepted ? (
@@ -87,6 +64,45 @@ export default function BookingCustomisation({ packages, awaitingReview, onRevie
                 <Pill tone="confirmed">Customisation confirmed</Pill>
               </span>
             ) : null}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Figma "Tracker": each step has a rail in and out; a rail is black once the step before it is done. */
+function Tracker({ steps }: { steps: Step[] }) {
+  const reached = (s?: Step) => s?.state === "done" || s?.state === "fin" || s?.state === "now";
+  return (
+    <div className="flex items-start">
+      {steps.map((s, i) => {
+        const railIn = i === 0 ? "" : reached(s) ? "bg-[#030303]" : "bg-[#e4e4e7]";
+        const railOut = i === steps.length - 1 ? "" : reached(steps[i + 1]) ? "bg-[#030303]" : "bg-[#e4e4e7]";
+        return (
+          <div key={s.label} className="flex min-w-0 flex-1 flex-col items-center gap-1.5">
+            <div className="flex w-full items-center">
+              <span className={`h-0.5 flex-1 ${railIn}`} />
+              <span
+                className={`flex size-5 shrink-0 items-center justify-center rounded-full border-2 ${
+                  s.state === "done"
+                    ? "border-[#030303] bg-[#030303]"
+                    : s.state === "fin"
+                      ? "border-[#008236] bg-[#008236]"
+                      : s.state === "now"
+                        ? "border-[#bb4d00] bg-white shadow-[0_0_0_4px_#fffbeb]"
+                        : "border-[#e4e4e7] bg-white"
+                }`}
+              >
+                {(s.state === "done" || s.state === "fin") && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src="/images/customer/help/step-tick.svg" alt="" width={8} height={6} className="block" />
+                )}
+              </span>
+              <span className={`h-0.5 flex-1 ${railOut}`} />
+            </div>
+            <span className="w-full text-center text-[12px] font-medium leading-[18px] text-[#030303]">{s.label}</span>
+            {s.sub && <span className="w-full text-center text-[12px] leading-[18px] text-[#71717b]">{s.sub}</span>}
           </div>
         );
       })}

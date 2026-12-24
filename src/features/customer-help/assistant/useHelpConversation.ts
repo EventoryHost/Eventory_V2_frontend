@@ -436,6 +436,8 @@ type Options = {
   booking?: {
     refs: string[];
     emName: string | null;
+    /** "Haldi Ceremony", for the Event Manager's hello. */
+    eventTitle?: string;
     answer: (text: string) => BookingReply;
     topic: (kind: BookingRequestKind | "arrive" | "included" | "pay-issue") => BookingReply;
   } | null;
@@ -913,13 +915,26 @@ export function useHelpConversation({
     if (!booking) return;
     resetThread();
     directEm.current = true;
-    const who = booking.emName ?? "the Event Manager team";
-    push({
-      kind: "system",
-      id: uid(),
-      time: now(),
-      text: `Message ${who} here. They usually reply within 30 min, 9 AM–9 PM.`,
-    });
+    // Figma Panel/Booking 17: the assigned Event Manager says hello. With
+    // none assigned yet, a line says who'll answer.
+    if (booking.emName) {
+      const first = booking.emName.split(/\s+/)[0];
+      push({
+        kind: "event-manager",
+        id: uid(),
+        time: now(),
+        at: new Date().toISOString(),
+        senderName: booking.emName,
+        text: `Hi, I’m ${first}, your Event Manager${booking.eventTitle ? ` for the ${booking.eventTitle}` : ""}. Ask me anything about your booking here.`,
+      });
+    } else {
+      push({
+        kind: "system",
+        id: uid(),
+        time: now(),
+        text: "Message the Event Manager team here. They usually reply within 30 min, 9 AM–9 PM.",
+      });
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [booking]);
 

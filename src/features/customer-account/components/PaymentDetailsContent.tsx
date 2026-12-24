@@ -1,6 +1,7 @@
 "use client";
 
-import { CreditCard, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { ArrowLeft, CreditCard, Trash2 } from "lucide-react";
 import type { SavedCard, SavedUpiId } from "../types";
 
 // The design (node 1414:6624) shows both lists populated, but there is no
@@ -21,13 +22,13 @@ const CARD_NETWORK_LOGOS: Record<NonNullable<SavedCard["network"]>, string | nul
 };
 
 const ROW_CLASS =
-  "flex w-full max-w-[464px] items-center justify-between overflow-hidden rounded-xl border border-[#E4E4E7] bg-white p-4";
+  "flex w-full max-w-[464px] items-center justify-between gap-2 overflow-hidden rounded-xl border border-[#E4E4E7] bg-white p-4 max-lg:max-w-none max-lg:px-3";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="overflow-hidden rounded-[20px] border border-[#E4E4E7] bg-white p-[19px]">
-      <h2 className="text-[16px] font-semibold leading-6 text-[#71717B]">{title}</h2>
-      <div className="mt-3 flex flex-col gap-6">{children}</div>
+    <section className="overflow-hidden rounded-[20px] border border-[#E4E4E7] bg-white p-[19px] max-lg:p-4 max-lg:pb-5">
+      <h2 className="text-[16px] font-semibold leading-6 text-[#71717B] max-lg:text-[12px] max-lg:leading-[18px]">{title}</h2>
+      <div className="mt-3 flex flex-col gap-6 max-lg:gap-3">{children}</div>
     </section>
   );
 }
@@ -47,7 +48,7 @@ function DeleteButton({ label, onClick }: { label: string; onClick: () => void }
       type="button"
       onClick={onClick}
       aria-label={label}
-      className="shrink-0 text-[#71717B] transition-colors hover:text-[#C81E0D]"
+      className="shrink-0 text-[#71717B] transition-colors hover:text-[#C81E0D] max-lg:text-[#9F9FA9]"
     >
       <Trash2 className="h-5 w-5" />
     </button>
@@ -93,8 +94,8 @@ function CardRow({ card, onDelete }: { card: SavedCard; onDelete: () => void }) 
           )}
         </span>
         <div className="flex min-w-0 flex-col justify-center">
-          <p className="truncate text-[14px] leading-5 text-[#030303]">
-            <span className="font-bold">{card.label}</span> ending with {card.last4}
+          <p className="text-[14px] leading-5 text-[#030303] lg:truncate">
+            <span className="font-bold max-lg:font-normal">{card.label}</span> ending with {card.last4}
           </p>
           {card.holderName && (
             <p className="truncate text-[12px] font-semibold leading-[18px] text-[#71717B]">
@@ -117,8 +118,16 @@ export default function PaymentDetailsContent() {
   }
 
   return (
-    <>
-      <h1 className="text-[24px] font-semibold leading-8 text-[#030303]">Payment Details</h1>
+    // Below lg the page is one 16px-gapped stack (Figma 4452:72190); from lg the
+    // wrapper dissolves so the shell's own spacing applies as before.
+    <div className="flex flex-col gap-4 pb-6 lg:contents">
+      <div className="flex items-center gap-2 lg:hidden">
+        <Link href="/account" aria-label="Back to account" className="shrink-0">
+          <ArrowLeft className="size-6 text-[#030303]" />
+        </Link>
+        <h1 className="min-w-0 flex-1 text-[20px] font-semibold leading-7 text-[#030303]">Payment Details</h1>
+      </div>
+      <h1 className="hidden text-[24px] font-semibold leading-8 text-[#030303] lg:block">Payment Details</h1>
 
       <Section title="SAVED UPI IDs">
         {SAVED_UPI_IDS.length === 0 ? (
@@ -135,6 +144,6 @@ export default function PaymentDetailsContent() {
           SAVED_CARDS.map((card) => <CardRow key={card.id} card={card} onDelete={notImplemented} />)
         )}
       </Section>
-    </>
+    </div>
   );
 }
