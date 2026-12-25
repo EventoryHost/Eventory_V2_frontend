@@ -4,6 +4,9 @@ import { useState } from "react";
 import { ApiError } from "@/lib/apiClient";
 import { patchCheckoutSessionAlternateCoordinator } from "@/lib/customerCheckoutApi";
 
+const FIELD =
+  "w-full rounded-2xl border border-[#E4E4E7] bg-white px-3.5 py-3 font-figtree text-[16px] leading-6 text-[#030303] outline-none placeholder:text-[#9F9FA9] focus:border-brand-primary";
+
 export type AlternateCoordinatorSectionProps = {
   /** "" until the checkout session has loaded — fields save silently once it's set. */
   sessionId: string;
@@ -79,7 +82,7 @@ export default function AlternateCoordinatorSection({
 
   return (
     <div
-      className="flex w-full max-w-[801px] flex-col gap-4 rounded-[16px] border border-[#E5E5E5] bg-[#F4F4F5] p-8"
+      className="flex w-full max-w-[801px] flex-col gap-4 rounded-[16px] border border-[#E5E5E5] bg-[#FAFAFA] p-[15px] sm:bg-[#F4F4F5] sm:p-8"
       style={{ boxShadow: "0px 40px 40px 0px #00000005" }}
     >
       <label className="flex items-start gap-3">
@@ -102,46 +105,32 @@ export default function AlternateCoordinatorSection({
 
       {isEnabled && (
         <>
-          <div className="h-px w-full bg-[#E5E5E5]" />
-
-          <div className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
-            <div className="flex w-full max-w-[355.5px] flex-col gap-1">
-              <label className="text-left font-figtree text-[12px] font-normal text-[#3F3F47]">
-                Alternative Coordinate Name
-              </label>
+          <div className="grid grid-cols-1 gap-x-6 gap-y-6 border-t border-[#E5E5E5] pt-[25px] sm:grid-cols-2">
+            <label className="flex w-full flex-col gap-2">
+              <span className="font-figtree text-[14px] leading-5 font-medium text-[#3F3F47]">Alternate Coordinator Name</span>
               <input
                 type="text"
                 value={altName}
                 onChange={(e) => setAltName(e.target.value)}
                 onBlur={() => void saveName()}
                 placeholder="Name"
-                className="h-12 w-full rounded-[8px] border border-[#D4D4D8] bg-white px-4 py-3 font-figtree text-[15px] text-[#101828] placeholder:text-[#9CA3AF] outline-none transition-colors focus:border-[#0F172A]"
+                className={FIELD}
               />
-            </div>
+            </label>
 
-            <div className="flex w-full max-w-[355.5px] flex-col gap-1">
-              <label className="text-left font-figtree text-[12px] font-normal text-[#3F3F47]">
-                Alternative Coordinate Number
-              </label>
-              <div className="flex gap-2">
-                <div
-                  aria-label="India"
-                  className="flex h-12 w-14 shrink-0 items-center justify-center rounded-[8px] border border-[#D4D4D8] bg-white"
-                >
-                  <span className="text-[22px] leading-none">🇮🇳</span>
-                </div>
-                <input
-                  type="tel"
-                  inputMode="numeric"
-                  maxLength={10}
-                  value={altNumber}
-                  onChange={(e) => setAltNumber(e.target.value.replace(/\D/g, "").slice(0, 10))}
-                  onBlur={() => void savePhone()}
-                  placeholder="XXXXX XXXXX"
-                  className="h-12 w-full rounded-[8px] border border-[#D4D4D8] bg-white px-4 py-3 font-figtree text-[15px] text-[#101828] placeholder:text-[#9CA3AF] outline-none transition-colors focus:border-[#0F172A]"
-                />
-              </div>
-            </div>
+            <label className="flex w-full flex-col gap-2">
+              <span className="font-figtree text-[14px] leading-5 font-medium text-[#3F3F47]">Alternative Coordinate Number</span>
+              <input
+                type="tel"
+                inputMode="numeric"
+                maxLength={10}
+                value={altNumber}
+                onChange={(e) => setAltNumber(e.target.value.replace(/\D/g, "").slice(0, 10))}
+                onBlur={() => void savePhone()}
+                placeholder="+91 XXXXX XXXXX"
+                className={FIELD}
+              />
+            </label>
           </div>
 
           {(error || saving) && (

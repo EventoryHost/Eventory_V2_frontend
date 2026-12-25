@@ -11,6 +11,7 @@ import EventVenueSection from "./EventVenueSection";
 import EventTimingSection from "./EventTimingSection";
 import GstinToggleSection from "./GstinToggleSection";
 import PaymentSummary from "@/features/customer-booking/components/PaymentSummary";
+import PaymentSummarySheet from "@/features/customer-booking/components/PaymentSummarySheet";
 import PaymentScheduleDialog from "@/features/customer-booking/components/PaymentScheduleDialog";
 import { useBookingSummaryData } from "@/features/customer-booking/hooks/useBookingSummaryData";
 import { useCheckoutStepGuard } from "@/features/customer-checkout/hooks/useCheckoutStepGuard";
@@ -27,6 +28,7 @@ export default function ContactPage() {
   const [confirming, setConfirming] = useState(false);
   const [confirmError, setConfirmError] = useState<string | null>(null);
   const [isScheduleOpen, setIsScheduleOpen] = useState(false);
+  const [isSummaryOpen, setIsSummaryOpen] = useState(false);
 
   // Sent back here by /payment/return when a payment was cancelled or failed.
   // Show the notice once, then drop the flag from the URL so a refresh or a
@@ -89,7 +91,7 @@ export default function ContactPage() {
 
   if (redirecting) {
     return (
-      <div className="mx-auto w-full max-w-[1320px] px-4 pt-8 pb-16 text-center sm:px-6 lg:px-16">
+      <div className="mx-auto w-full max-w-[1320px] px-4 pt-8 pb-16 text-center sm:px-6 sm:pt-8 lg:px-16 lg:pb-16">
         <p className="mt-10 font-figtree text-[14px] text-[#71717B]">Redirecting…</p>
       </div>
     );
@@ -100,9 +102,9 @@ export default function ContactPage() {
       {/* The checkout layout's background is off-white; this page wants pure
           white edge to edge, so the box-shadow/clip-path pair extends white
           past this max-width container to the full viewport width. */}
-      <div className="mx-auto w-full max-w-[1320px] bg-white px-4 pt-8 pb-16 shadow-[0_0_0_100vmax_white] [clip-path:inset(0_-100vmax)] sm:px-6 lg:px-16">
+      <div className="mx-auto w-full max-w-[1320px] bg-white px-4 pt-4 pb-28 shadow-[0_0_0_100vmax_white] [clip-path:inset(0_-100vmax)] sm:px-6 lg:px-16">
         <div className="flex flex-col gap-8 lg:flex-row lg:items-start">
-          <div className="flex w-full flex-col gap-6 lg:flex-1">
+          <div className="flex w-full flex-col gap-8 lg:flex-1 lg:gap-6">
             {paymentFailed && <PaymentFailedBanner onDismiss={() => setPaymentFailed(false)} />}
 
             <ContactPageHeader />
@@ -148,6 +150,14 @@ export default function ContactPage() {
               eventDateIso={data?.eventDateIso ?? null}
               onSaved={refresh}
             />
+            {/* Phone groups the three optional cards under one heading (Figma 3647:130561). */}
+            <div className="flex flex-col gap-1 lg:hidden">
+              <h2 className="font-figtree text-[24px] leading-8 font-semibold text-[#030303]">Additional Info</h2>
+              <p className="font-figtree text-[14px] leading-5 font-normal text-[#3F3F47]">
+                Additional information for you that you may want to see.
+              </p>
+            </div>
+            <div className="flex flex-col gap-4 lg:contents">
             <AlternateCoordinatorSection
               sessionId={data?.sessionId ?? ""}
               initialName={data?.alternateCoordinator.name ?? ""}
@@ -157,6 +167,7 @@ export default function ContactPage() {
             <BookingNotesSection
               sessionId={data?.sessionId ?? ""}
               initialNote={data?.bookingNote ?? ""}
+              vendorCount={data?.vendorGroups.length ?? 0}
               onSaved={refresh}
             />
             <GstinToggleSection
@@ -165,9 +176,10 @@ export default function ContactPage() {
               initialGstin={data?.gstin.number ?? ""}
               onSaved={refresh}
             />
+            </div>
           </div>
 
-          <div className="w-full lg:w-[424px] lg:shrink-0">
+          <div id="payment-summary" className="w-full scroll-mt-4 lg:w-[424px] lg:shrink-0">
             {loading && (
               <p className="text-center font-figtree text-[13px] text-[#71717B]">Loading summary…</p>
             )}
@@ -176,6 +188,7 @@ export default function ContactPage() {
             )}
             {!loading && !error && data && (
               <>
+                <div className="max-lg:hidden">
                 <PaymentSummary
                   vendorCount={data.paymentSummary.vendorCount}
                   packageCount={data.paymentSummary.packageCount}
@@ -208,6 +221,7 @@ export default function ContactPage() {
                   isFreeCheckout={data.paymentSummary.isFreeCheckout}
                   onViewSchedule={() => setIsScheduleOpen(true)}
                 />
+                </div>
                 {confirmError && (
                   <p className="mt-3 text-center font-figtree text-[13px] text-[#B91C1C]">{confirmError}</p>
                 )}
@@ -215,6 +229,71 @@ export default function ContactPage() {
             )}
           </div>
         </div>
+
+        {/* Phone-only sticky footer (Figma 3647:130597): amount to pay now + the CTA. */}
+        {!loading && !error && data && data.vendorGroups.length > 0 && (
+          <div className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 border-t border-[#F4F4F5] bg-white px-4 pt-3 pb-4 lg:hidden">
+            <div className="flex w-[120px] shrink-0 flex-col">
+              <span className="font-figtree text-[20px] leading-7 font-bold text-[#030303]">
+                {data.paymentSummary.tokenAmount}
+              </span>
+              <button
+                type="button"
+                onClick={() => setIsSummaryOpen(true)}
+                aria-haspopup="dialog"
+                className="flex items-center gap-1 font-figtree text-[12px] leading-[18px] font-semibold whitespace-nowrap text-[#B91D34]"
+              >
+                Amount to be paid
+                {/* eslint-disable-next-line @next/next/no-img-element -- tiny static svg from Figma */}
+                <img src="/images/customer/booking-summary/card/chevron-down.svg" alt="" className="h-3.5 w-3.5 rotate-180" />
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={handleContinue}
+              disabled={
+                confirming ||
+                !data.canContinue ||
+                (!data.paymentSummary.isFreeCheckout && !data.paymentSummary.tokenConfigured)
+              }
+              className="flex flex-1 items-center justify-center rounded-full bg-[#F0596F] px-6 py-2.5 font-figtree text-[16px] leading-6 font-semibold whitespace-nowrap text-white disabled:opacity-50"
+            >
+              {confirming ? "Redirecting…" : data.paymentSummary.isFreeCheckout ? "Confirm Booking" : "Proceed to Book"}
+            </button>
+          </div>
+        )}
+
+        {data && (
+          <PaymentSummarySheet
+            isOpen={isSummaryOpen}
+            onClose={() => setIsSummaryOpen(false)}
+            vendorCount={data.paymentSummary.vendorCount}
+            packageCount={data.paymentSummary.packageCount}
+            rows={data.paymentSummary.rows}
+            grandTotal={data.paymentSummary.grandTotal}
+            tokenAmount={data.paymentSummary.tokenAmount}
+            remainingAmount={data.paymentSummary.remainingAmount}
+            payInFull={data.paymentSummary.payInFull}
+            cancellationNote={data.paymentSummary.cancellationNote}
+            ctaLabel={confirming ? "Redirecting…" : data.paymentSummary.isFreeCheckout ? "Confirm Booking" : "Proceed to Book"}
+            onCtaClick={() => {
+              setIsSummaryOpen(false);
+              void handleContinue();
+            }}
+            ctaLoading={confirming}
+            ctaDisabled={
+              data.vendorGroups.length === 0 ||
+              !data.canContinue ||
+              (!data.paymentSummary.isFreeCheckout && !data.paymentSummary.tokenConfigured)
+            }
+            onApplyCoupon={applyCoupon}
+            couponLoading={couponLoading}
+            couponFeedback={couponFeedback}
+            appliedCouponCode={data.paymentSummary.appliedCouponCode}
+            isFreeCheckout={data.paymentSummary.isFreeCheckout}
+            onViewSchedule={() => setIsScheduleOpen(true)}
+          />
+        )}
 
         <PaymentScheduleDialog
           isOpen={isScheduleOpen}

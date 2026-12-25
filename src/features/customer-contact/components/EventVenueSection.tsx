@@ -152,7 +152,7 @@ export default function EventVenueSection({ packageIds = [] }: { packageIds?: st
   return (
     <section className="flex w-full max-w-[868px] flex-col gap-[31px]">
       <div className="flex flex-col gap-1.5">
-        <h2 className="font-figtree text-[28px] leading-[36px] font-semibold tracking-[-0.42px] text-[#030303]">
+        <h2 className="font-figtree text-[24px] leading-8 font-semibold sm:text-[28px] sm:leading-[36px] tracking-[-0.42px] text-[#030303]">
           Where&apos;s the event?
         </h2>
         <p className="font-figtree text-[14px] font-normal text-[#3F3F47]">

@@ -5,6 +5,7 @@ import Link from "next/link";
 import BookingSummaryHeader from "./BookingSummaryHeader";
 import ServiceBookingCard from "./ServiceBookingCard";
 import PaymentSummary from "./PaymentSummary";
+import PaymentSummarySheet from "./PaymentSummarySheet";
 import PaymentScheduleDialog from "./PaymentScheduleDialog";
 import CheckoutLoginGate from "@/features/customer-checkout/components/CheckoutLoginGate";
 import BookingSummarySkeleton from "./BookingSummarySkeleton";
@@ -21,6 +22,7 @@ export default function BookingSummaryPage() {
     couponFeedback,
   } = useBookingSummaryData();
   const [isScheduleOpen, setIsScheduleOpen] = useState(false);
+  const [isSummaryOpen, setIsSummaryOpen] = useState(false);
 
   const blockedServices =
     data && !data.readyForPayment
@@ -128,7 +130,7 @@ export default function BookingSummaryPage() {
               ))}
             </div>
 
-            <div id="payment-summary" className="w-full scroll-mt-4 lg:w-[424px] lg:shrink-0">
+            <div id="payment-summary" className="w-full scroll-mt-4 max-lg:hidden lg:w-[424px] lg:shrink-0">
               <PaymentSummary
                 vendorCount={data.paymentSummary.vendorCount}
                 packageCount={data.paymentSummary.packageCount}
@@ -164,14 +166,16 @@ export default function BookingSummaryPage() {
               <span className="font-figtree text-[20px] leading-7 font-bold text-[#030303]">
                 {data.paymentSummary.tokenAmount}
               </span>
-              <a
-                href="#payment-summary"
-                className="flex items-center gap-1 font-figtree text-[12px] leading-[18px] font-semibold text-[#B91D34]"
+              <button
+                type="button"
+                onClick={() => setIsSummaryOpen(true)}
+                aria-haspopup="dialog"
+                className="flex items-center gap-1 font-figtree text-[12px] leading-[18px] font-semibold  text-[#B91D34]"
               >
                 Amount to be paid
                 {/* eslint-disable-next-line @next/next/no-img-element -- tiny static svg from Figma */}
                 <img src="/images/customer/booking-summary/card/chevron-down.svg" alt="" className="h-3.5 w-3.5 rotate-180" />
-              </a>
+              </button>
             </div>
             {data.vendorGroups.length === 0 || !data.readyForPayment ? (
               <span className="flex flex-1 cursor-not-allowed items-center justify-center rounded-full bg-[#F0596F] px-6 py-2.5 font-figtree text-[16px] leading-6 font-semibold text-white opacity-50">
@@ -186,6 +190,30 @@ export default function BookingSummaryPage() {
               </Link>
             )}
           </div>
+        )}
+
+        {data && (
+          <PaymentSummarySheet
+            isOpen={isSummaryOpen}
+            onClose={() => setIsSummaryOpen(false)}
+            vendorCount={data.paymentSummary.vendorCount}
+            packageCount={data.paymentSummary.packageCount}
+            rows={data.paymentSummary.rows}
+            grandTotal={data.paymentSummary.grandTotal}
+            tokenAmount={data.paymentSummary.tokenAmount}
+            remainingAmount={data.paymentSummary.remainingAmount}
+            payInFull={data.paymentSummary.payInFull}
+            cancellationNote={data.paymentSummary.cancellationNote}
+            ctaLabel="Proceed to Book"
+            ctaHref="/contact"
+            ctaDisabled={data.vendorGroups.length === 0 || !data.readyForPayment}
+            onApplyCoupon={applyCoupon}
+            couponLoading={couponLoading}
+            couponFeedback={couponFeedback}
+            appliedCouponCode={data.paymentSummary.appliedCouponCode}
+            isFreeCheckout={data.paymentSummary.isFreeCheckout}
+            onViewSchedule={() => setIsScheduleOpen(true)}
+          />
         )}
 
         <PaymentScheduleDialog

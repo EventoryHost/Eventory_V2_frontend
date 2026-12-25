@@ -78,7 +78,7 @@ export default function GstinToggleSection({
 
   return (
     <div
-      className="flex w-full max-w-[801px] flex-col gap-4 rounded-3xl border border-[#E4E4E7] bg-white p-6"
+      className="flex w-full max-w-[801px] flex-col gap-4 rounded-3xl border border-[#E4E4E7] bg-white p-[13px] sm:p-6"
       style={{ boxShadow: "0px 40px 40px 0px #00000005" }}
     >
       <div className="flex items-center justify-between gap-4">

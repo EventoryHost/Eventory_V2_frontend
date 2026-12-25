@@ -169,7 +169,7 @@ export default function ContactDetailsForm({
   }
 
   return (
-    <div className="flex w-full max-w-[801px] flex-col gap-5 rounded-[24px] border border-[#E4E4E7] bg-white p-6">
+    <div className="flex w-full max-w-[801px] flex-col gap-5 rounded-[24px] border border-[#E4E4E7] bg-white p-[13px] sm:p-6">
       <div className="flex flex-col gap-1">
         <label className="font-figtree text-[15px] font-semibold text-[#030303]">
           Full name

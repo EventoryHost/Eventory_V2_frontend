@@ -180,7 +180,7 @@ export default function EventTimingSection({
   return (
     <section className="flex w-full max-w-[868px] flex-col gap-6">
       <div className="flex flex-col gap-1.5">
-        <h2 className="font-figtree text-[28px] leading-[36px] font-semibold tracking-[-0.42px] text-[#030303]">
+        <h2 className="font-figtree text-[24px] leading-8 font-semibold sm:text-[28px] sm:leading-[36px] tracking-[-0.42px] text-[#030303]">
           When&apos;s the event?
         </h2>
         <p className="font-figtree text-[14px] leading-[normal] font-normal text-[#3F3F47]">
@@ -188,7 +188,7 @@ export default function EventTimingSection({
         </p>
       </div>
 
-      <div className="flex flex-col gap-6 rounded-3xl border border-[#E4E4E7] bg-white p-6">
+      <div className="flex flex-col gap-6 rounded-3xl border border-[#E4E4E7] bg-white p-3 sm:p-6">
         <div className="flex flex-col gap-4 sm:flex-row">
           <TimeField
             options={START_OPTIONS}
