@@ -170,6 +170,30 @@
   }
 }
 
+/* Same idea as .menu-scroll but a 3px hairline, for modals and their lists. */
+.hairline-scroll::-webkit-scrollbar {
+  width: 3px;
+  height: 3px;
+}
+.hairline-scroll::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+.hairline-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.hairline-scroll::-webkit-scrollbar-thumb {
+  background: #a1a1aa;
+  border-radius: 999px;
+}
+@supports (-moz-appearance: none) {
+  .hairline-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: #d4d4d8 transparent;
+  }
+}
+
 /* Landing "how it works" tabs: the active tab's bar fills before the next step shows. */
 @keyframes hiw-progress {
   from { transform: scaleX(0); }

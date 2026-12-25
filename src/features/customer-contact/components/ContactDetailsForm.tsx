@@ -204,7 +204,9 @@ export default function ContactDetailsForm({
 
         <div className="mt-2 flex gap-2">
           <div className="flex h-12 w-[72px] shrink-0 items-center justify-center gap-1 rounded-[16px] border border-[#E4E4E7] bg-[#F4F4F5] pt-[11px] pr-3 pb-[11px] pl-3">
-            <span>🇮🇳</span>
+            {/* Flag emoji render as the letters "IN" on Windows, so this is an image. */}
+            {/* eslint-disable-next-line @next/next/no-img-element -- tiny static svg */}
+            <img src="/images/customer/flag-in.svg" alt="India" width={20} height={14} className="h-3.5 w-5 shrink-0 rounded-[2px]" />
             <span className="font-figtree text-[14px] font-medium text-[#030303]">+91</span>
           </div>
           <input

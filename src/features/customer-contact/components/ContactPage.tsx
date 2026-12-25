@@ -138,7 +138,9 @@ export default function ContactPage() {
               phoneVerified={data?.contact.phoneVerified ?? false}
               onSaved={refresh}
             />
-            <EventVenueSection />
+            <EventVenueSection
+              packageIds={Array.from(new Set(data?.vendorGroups.flatMap((group) => group.services.map((service) => service.packageId)).filter(Boolean) ?? []))}
+            />
             <EventTimingSection
               sessionId={data?.sessionId ?? ""}
               initialStartTime={data?.eventTiming.startTime ?? ""}

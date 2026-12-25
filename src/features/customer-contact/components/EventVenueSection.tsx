@@ -1,11 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Plus } from "lucide-react";
 import { useCustomerSession } from "@/features/customer-auth/hooks/useCustomerSession";
 import { updateCustomerProfile } from "@/features/customer-auth/services/authService";
 import { updateCustomer, type CustomerAddress } from "@/lib/customerSession";
-import AddressFormModal, { draftFromAddress } from "@/features/customer-account/components/AddressFormModal";
+import { draftFromAddress } from "@/features/customer-account/components/AddressFormModal";
+import VenueAddressModal from "./VenueAddressModal";
+import VenueLocationModal from "./VenueLocationModal";
+import { suggestServiceLocations } from "@/lib/customerDiscoveryApi";
+import { getPackageServiceability } from "@/lib/customerPackageDetailApi";
 
 /** Matches the validator's `.max(10)` on the addresses array. */
 const MAX_ADDRESSES = 10;
@@ -18,25 +22,109 @@ function venueLine(address: CustomerAddress): string {
     .join(", ");
 }
 
+function VenueInput({
+  icon,
+  placeholder,
+  value,
+  onChange,
+}: {
+  icon: string;
+  placeholder: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <label className="flex items-center gap-4 rounded-xl border border-[#E4E4E7] bg-white px-3.5 py-3">
+      {/* eslint-disable-next-line @next/next/no-img-element -- tiny static svg from Figma */}
+      <img src={`/images/customer/contact/${icon}.svg`} alt="" width={20} height={20} className="h-5 w-5 shrink-0" />
+      <input
+        type="text"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        placeholder={placeholder}
+        className="min-w-0 flex-1 bg-transparent font-figtree text-[14px] leading-5 text-[#030303] outline-none placeholder:text-[#9F9FA9]"
+      />
+    </label>
+  );
+}
+
 /**
  * "Where's the event?" — pick one of the customer's saved addresses as the
  * venue, or add a new one (saved to their profile the same way as
  * Account → Saved Address, so it's there next time too). The choice is held
  * in local state for now; nothing persists it against the booking yet.
  */
-export default function EventVenueSection() {
+/**
+ * Every 6-digit pincode an address mentions: the pincode field plus any typed
+ * into the street/landmark/city text (saved addresses sometimes carry a
+ * different pincode in the text than in the field — e.g. a Manipal address
+ * saved under a Delhi pincode). All must be serviceable.
+ */
+function addressPincodes(address: CustomerAddress): string[] {
+  const text = [address.line1, address.line2, address.landmark, address.city, address.pincode].join(" ");
+  return Array.from(new Set(text.match(/(?<!\d)\d{6}(?!\d)/g) ?? []));
+}
+
+export default function EventVenueSection({ packageIds = [] }: { packageIds?: string[] }) {
   const { session } = useCustomerSession();
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [isAdding, setIsAdding] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Extra venue detail from the design. Held locally, like the selection itself — not persisted yet.
+  const [houseNo, setHouseNo] = useState("");
+  const [building, setBuilding] = useState("");
+  // pincode → whether Eventory serves it. Pincodes not checked yet (or whose
+  // check failed) are treated as available, so a network blip never locks a venue out.
+  const [unavailablePincodes, setUnavailablePincodes] = useState<Set<string>>(new Set());
+
+  const pincodeKey = Array.from(new Set((session?.addresses ?? []).flatMap(addressPincodes)))
+    .sort()
+    .join(",");
+  const packageKey = packageIds.join(",");
+  useEffect(() => {
+    const pincodes = Array.from(new Set(pincodeKey ? pincodeKey.split(",") : []));
+    let cancelled = false;
+    const markUnavailable = (pincode: string) => {
+      if (!cancelled) setUnavailablePincodes((prev) => new Set(prev).add(pincode));
+    };
+    pincodes.forEach((pincode) => {
+      // Not somewhere Eventory serves at all…
+      suggestServiceLocations(pincode)
+        .then((list) => {
+          if (!list.some((item) => item.pincode === pincode)) markUnavailable(pincode);
+        })
+        .catch(() => {});
+      // …or a vendor in this booking doesn't serve it (the PDP's own check).
+      packageIds.forEach((packageId) => {
+        getPackageServiceability(packageId, pincode)
+          .then((result) => {
+            if (!result.serviceable) markUnavailable(pincode);
+          })
+          .catch(() => {});
+      });
+    });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- packageIds is a fresh array each render; its content key is below
+  }, [pincodeKey, packageKey]);
 
   if (!session) return null;
 
   const addresses = session.addresses ?? [];
   const defaultIndex = addresses.findIndex((address) => address.isDefault);
-  const activeIndex = selectedIndex ?? (defaultIndex >= 0 ? defaultIndex : addresses.length > 0 ? 0 : null);
+  const isUnavailable = (address: CustomerAddress) =>
+    addressPincodes(address).some((pincode) => unavailablePincodes.has(pincode));
+  // The picked (or default) venue, unless it's somewhere we don't serve — then the first one we do.
+  const preferredIndex = selectedIndex ?? (defaultIndex >= 0 ? defaultIndex : addresses.length > 0 ? 0 : null);
+  const activeIndex =
+    preferredIndex !== null && addresses[preferredIndex] && !isUnavailable(addresses[preferredIndex])
+      ? preferredIndex
+      : addresses.findIndex((address) => !isUnavailable(address)) >= 0
+        ? addresses.findIndex((address) => !isUnavailable(address))
+        : null;
   const isFull = addresses.length >= MAX_ADDRESSES;
 
   // No per-address endpoint — every change PATCHes the whole array.
@@ -59,68 +147,99 @@ export default function EventVenueSection() {
     }
   }
 
-  const isFormOpen = isAdding || editingIndex !== null;
+  const isFormOpen = isAdding;
 
   return (
-    <section className="flex w-full max-w-[868px] flex-col gap-4">
-      <div className="flex flex-col gap-2">
+    <section className="flex w-full max-w-[868px] flex-col gap-[31px]">
+      <div className="flex flex-col gap-1.5">
         <h2 className="font-figtree text-[28px] leading-[36px] font-semibold tracking-[-0.42px] text-[#030303]">
           Where&apos;s the event?
         </h2>
-        <p className="font-figtree text-[14px] leading-none font-normal text-[#3F3F47]">
+        <p className="font-figtree text-[14px] font-normal text-[#3F3F47]">
           Pick the venue your vendors should arrive at. We&apos;ll share this with your booked vendors.
         </p>
       </div>
 
-      <div className="flex flex-col gap-3 rounded-3xl border border-[#E4E4E7] bg-white p-8 sm:p-8">
+      <div className="flex flex-col gap-4">
         {addresses.map((address, index) => {
           const isActive = index === activeIndex;
+          const unavailable = isUnavailable(address);
+          const title = address.label?.trim() || address.fullName?.trim() || "Venue";
+          const place = [address.city, address.state].filter(Boolean).join(" , ");
           return (
             <div
               key={`${address.label ?? ""}-${address.line1 ?? ""}-${index}`}
               role="radio"
               aria-checked={isActive}
-              tabIndex={0}
-              onClick={() => setSelectedIndex(index)}
+              aria-disabled={unavailable}
+              tabIndex={unavailable ? -1 : 0}
+              onClick={() => {
+                if (!unavailable) setSelectedIndex(index);
+              }}
               onKeyDown={(event) => {
-                if (event.key === "Enter" || event.key === " ") {
+                if (!unavailable && event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) {
                   event.preventDefault();
                   setSelectedIndex(index);
                 }
               }}
-              className={`flex min-h-[72px] w-full cursor-pointer items-center gap-4 rounded-2xl p-4 ${
-                isActive ? "border-[1.5px] border-[#F0596F] bg-[#FDEEF0]" : "border border-[#E4E4E7] bg-white"
+              className={`flex w-full ${unavailable ? "cursor-not-allowed" : "cursor-pointer"} flex-col rounded-2xl border border-[#E4E4E7] bg-white ${
+                isActive ? "gap-5 px-4 py-5" : "p-4"
               }`}
             >
-              <span
-                aria-hidden
-                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 ${
-                  isActive ? "border-[#F0596F]" : "border-[#9F9FA9]"
-                }`}
-              >
-                {isActive && <span className="h-3 w-3 rounded-full bg-[#F0596F]" />}
-              </span>
-
-              <div className="flex min-w-0 flex-1 flex-col gap-2">
-                <span className="truncate font-figtree text-[16px] leading-none font-semibold text-[#030303]">
-                  {address.label?.trim() || address.fullName?.trim() || "Venue"}
+              <div className="flex items-center gap-3">
+                <span
+                  aria-hidden
+                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-[1.5px] p-1 ${
+                    isActive ? "border-[#F0596F]" : "border-[#9F9FA9]"
+                  }`}
+                >
+                  {isActive && <span className="h-full w-full rounded-full bg-[#F0596F]" />}
                 </span>
-                <span className="font-figtree text-[13px] leading-[1.25] font-normal text-[#3F3F47]">
-                  {venueLine(address)}
-                </span>
+                {isActive ? (
+                  <span className="truncate font-figtree text-[16px] leading-6 font-semibold text-[#030303]">{title}</span>
+                ) : (
+                  <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-4 gap-y-1">
+                    <div className="flex min-w-0 flex-col gap-0.5">
+                      <span className="truncate font-figtree text-[16px] font-semibold text-[#030303]">{title}</span>
+                      <span className="font-figtree text-[13px] font-normal text-[#3F3F47]">{venueLine(address)}</span>
+                    </div>
+                    {unavailable && (
+                      <span className="shrink-0 font-figtree text-[11px] leading-4 text-[#C81E0D]">
+                        Currently not available at this location.
+                      </span>
+                    )}
+                  </div>
+                )}
               </div>
 
               {isActive && (
-                <button
-                  type="button"
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    setEditingIndex(index);
-                  }}
-                  className="shrink-0 font-figtree text-[14px] font-medium text-[#F0596F] hover:underline"
-                >
-                  Edit
-                </button>
+                <div className="flex flex-col gap-5" onClick={(event) => event.stopPropagation()}>
+                  <div className="flex items-center gap-4 rounded-xl bg-[#F4F4F5] p-4">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- tiny static svg from Figma */}
+                    <img src="/images/customer/contact/map-point.svg" alt="" width={24} height={24} className="h-6 w-6 shrink-0" />
+                    <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-[#3F3F47]">
+                      {place && <p className="truncate font-figtree text-[16px] font-semibold">{place}</p>}
+                      <p className="font-figtree text-[13px] font-normal">{venueLine(address)}</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setEditingIndex(index)}
+                      className="shrink-0 font-figtree text-[14px] font-semibold text-[#030303] hover:underline"
+                    >
+                      Edit
+                    </button>
+                  </div>
+
+                  <div className="flex flex-col gap-4">
+                    <VenueInput icon="home-smile" placeholder="House No/Flat no. / Room no." value={houseNo} onChange={setHouseNo} />
+                    <VenueInput
+                      icon="buildings"
+                      placeholder="Building/Apartment/Venue Name/Landmark"
+                      value={building}
+                      onChange={setBuilding}
+                    />
+                  </div>
+                </div>
               )}
             </div>
           );
@@ -131,7 +250,7 @@ export default function EventVenueSection() {
           onClick={() => setIsAdding(true)}
           disabled={isFull || isBusy}
           title={isFull ? `You can save up to ${MAX_ADDRESSES} venues` : undefined}
-          className="flex h-[54px] w-full items-center gap-2 rounded-2xl border border-dashed border-[#9F9FA9] px-4 py-3.5 font-figtree text-[14px] leading-none font-semibold text-[#F0596F] disabled:opacity-50"
+          className="flex w-full items-center gap-2 rounded-2xl border border-dashed border-[#9F9FA9] px-4 py-3.5 font-figtree text-[14px] leading-none font-semibold text-[#F0596F] disabled:opacity-50"
         >
           <Plus size={16} />
           Add a new venue
@@ -140,22 +259,35 @@ export default function EventVenueSection() {
         {error && <p className="font-figtree text-[12px] text-[#E7000B]">{error}</p>}
       </div>
 
-      {isFormOpen && (
-        <AddressFormModal
-          isOpen
-          isEditing={editingIndex !== null}
+      {editingIndex !== null && addresses[editingIndex] && (
+        <VenueLocationModal
+          initialCity={addresses[editingIndex].city ?? ""}
           isBusy={isBusy}
-          initial={
-            editingIndex !== null ? draftFromAddress(addresses[editingIndex]) : draftFromAddress({ country: "India" })
-          }
+          onClose={() => {
+            setEditingIndex(null);
+            setError(null);
+          }}
+          onConfirm={({ city, pincode }) => {
+            const next = [...addresses];
+            next[editingIndex] = { ...addresses[editingIndex], city, pincode };
+            void save(next, undefined, editingIndex);
+          }}
+        />
+      )}
+
+      {isFormOpen && (
+        <VenueAddressModal
+          isEditing={false}
+          isBusy={isBusy}
+          initial={draftFromAddress({ country: "India" })}
           onClose={() => {
             setIsAdding(false);
             setEditingIndex(null);
             setError(null);
           }}
           onSave={(draft) => {
-            const targetIndex = editingIndex ?? addresses.length;
-            const existing = editingIndex !== null ? addresses[editingIndex] : { country: "India" };
+            const targetIndex = addresses.length;
+            const existing = { country: "India" };
             // Spread the existing address first so fields the form doesn't
             // expose (mapLink, country) survive — saving replaces the whole array.
             const address: CustomerAddress = {
@@ -172,8 +304,7 @@ export default function EventVenueSection() {
               isDefault: draft.isDefault,
             };
             const next = [...addresses];
-            if (editingIndex !== null) next[editingIndex] = address;
-            else next.push(address);
+            next.push(address);
             void save(next, draft.isDefault ? targetIndex : undefined, targetIndex);
           }}
         />

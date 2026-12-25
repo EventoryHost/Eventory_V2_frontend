@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { AlertCircle, Clock, Moon } from "lucide-react";
+import { AlertCircle, Moon } from "lucide-react";
 import { ApiError } from "@/lib/apiClient";
 import { patchCheckoutSessionEventTiming } from "@/lib/customerCheckoutApi";
 
@@ -42,7 +42,12 @@ function friendlyTimingError(error: unknown): string {
 
 const SAME_TIME_MESSAGE = "The event can't end at the same time it starts. Pick the time it finishes.";
 
+function formatHelperDate(date: Date): string {
+  return date.toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
+}
+
 function TimeField({
+  helper,
   label,
   placeholder,
   value,
@@ -50,6 +55,8 @@ function TimeField({
   options,
 }: {
   options: { value: string; label: string }[];
+  /** Blue line under the field, e.g. "Event starts on 23 October 6:00 AM". */
+  helper: string;
   label: string;
   placeholder: string;
   value: string;
@@ -70,17 +77,19 @@ function TimeField({
   const selected = options.find((option) => option.value === value);
 
   return (
-    <div ref={ref} className="relative flex flex-1 flex-col gap-3">
-      <span className="font-figtree text-[16px] leading-none font-semibold text-[#030303]">{label}</span>
+    <div ref={ref} className="relative flex min-w-0 flex-1 flex-col gap-1.5">
+      <span className="font-figtree text-[16px] leading-[normal] font-semibold text-[#030303]">{label}</span>
       <button
         type="button"
         onClick={() => setIsOpen((open) => !open)}
         aria-expanded={isOpen}
-        className="flex h-[49px] w-full items-center justify-between rounded-2xl border border-[#E4E4E7] bg-white px-3.5 py-[13.5px] text-left font-figtree text-[15px]"
+        className="flex w-full items-center justify-between rounded-2xl border border-[#E4E4E7] bg-white px-3.5 py-[13.5px] text-left font-figtree text-[16px] leading-[normal]"
       >
         <span className={selected ? "text-[#030303]" : "text-[#9F9FA9]"}>{selected?.label ?? placeholder}</span>
-        <Clock size={20} className="shrink-0 text-[#030303]" />
+        {/* eslint-disable-next-line @next/next/no-img-element -- static svg from Figma */}
+        <img src="/images/customer/contact/clock.svg" alt="" width={20} height={20} className="size-5 shrink-0" />
       </button>
+      <p className="font-figtree text-[12px] leading-[18px] font-medium text-[#1447E6]">{helper}</p>
 
       {isOpen && (
         <div className="absolute top-full left-0 z-20 mt-2 max-h-[280px] w-full overflow-y-auto rounded-2xl bg-white shadow-[0_4px_24px_rgba(0,0,0,0.12)]">
@@ -169,20 +178,21 @@ export default function EventTimingSection({
   const endDay = startDay ? new Date(startDay.getTime() + 24 * 60 * 60 * 1000) : null;
 
   return (
-    <section className="flex w-full max-w-[868px] flex-col gap-4">
-      <div className="flex flex-col gap-2">
+    <section className="flex w-full max-w-[868px] flex-col gap-6">
+      <div className="flex flex-col gap-1.5">
         <h2 className="font-figtree text-[28px] leading-[36px] font-semibold tracking-[-0.42px] text-[#030303]">
           When&apos;s the event?
         </h2>
-        <p className="font-figtree text-[14px] leading-none font-normal text-[#3F3F47]">
+        <p className="font-figtree text-[14px] leading-[normal] font-normal text-[#3F3F47]">
           Let your vendors know exactly when the event runs, so they can plan arrival and setup.
         </p>
       </div>
 
-      <div className="flex flex-col gap-6 rounded-3xl border border-[#E4E4E7] bg-white p-8">
+      <div className="flex flex-col gap-6 rounded-3xl border border-[#E4E4E7] bg-white p-6">
         <div className="flex flex-col gap-4 sm:flex-row">
           <TimeField
             options={START_OPTIONS}
+            helper={`Event starts on ${startDay ? formatHelperDate(startDay) : "the event day"} ${TIME_LABEL.get(start) ?? "-- / -- AM"}`}
             label="Event starts"
             placeholder="Select start time"
             value={start}
@@ -194,6 +204,9 @@ export default function EventTimingSection({
           />
           <TimeField
             options={END_OPTIONS}
+            helper={`Event ends on ${
+              startDay ? formatHelperDate(overnight && endDay ? endDay : startDay) : "the event day"
+            } ${TIME_LABEL.get(end) ?? "-- / -- PM"}`}
             label="Event ends"
             placeholder="Select end time"
             value={end}
