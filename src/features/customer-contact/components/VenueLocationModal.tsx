@@ -138,21 +138,28 @@ export default function VenueLocationModal({
           initial={{ opacity: 0, y: 24 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 24 }}
-          className="relative hairline-scroll flex max-h-[92dvh] w-full max-w-[460px] flex-col gap-5 overflow-y-auto rounded-2xl bg-white p-5 font-figtree max-md:max-w-none max-md:rounded-b-none max-md:rounded-t-3xl"
+          className="relative hairline-scroll flex max-h-[92dvh] w-full max-w-[460px] flex-col gap-5 overflow-y-auto rounded-2xl bg-white p-5 font-figtree max-md:max-w-none max-md:gap-0 max-md:rounded-b-none max-md:rounded-t-3xl max-md:p-0 max-md:shadow-[0_-8px_30px_#0303031f]"
         >
-          <div className="flex items-start justify-between">
-            <div className="flex w-[224px] flex-col gap-1">
-              <p className="text-[16px] leading-[normal] font-semibold text-[#030303]">Where are you located</p>
+          {/* Phone: bottom sheet with a grab handle (Figma 3647:130902). */}
+          <div className="flex justify-center pt-2 md:hidden">
+            <span className="h-1 w-10 rounded-sm bg-[#E4E4E7]" />
+          </div>
+
+          <div className="flex items-start justify-between max-md:items-center max-md:gap-3 max-md:px-4 max-md:py-3">
+            <div className="flex w-[224px] flex-col gap-1 max-md:w-auto max-md:min-w-0 max-md:flex-1 max-md:gap-0.5">
+              <p className="text-[16px] leading-[normal] font-semibold text-[#030303] max-md:text-[20px] max-md:leading-7">Where are you located</p>
               <p className="text-[12px] leading-[normal] text-[#71717B]">Helps us to find packages in your location</p>
             </div>
             <button type="button" onClick={onClose} aria-label="Close" className="shrink-0">
               {/* eslint-disable-next-line @next/next/no-img-element -- static svg from Figma */}
-              <img src="/images/customer/contact/location/close.svg" alt="" width={24} height={24} className="size-6" />
+              <img src="/images/customer/contact/location/close.svg" alt="" width={24} height={24} className="size-6 md:block max-md:hidden" />
+              {/* eslint-disable-next-line @next/next/no-img-element -- static svg from Figma */}
+              <img src="/images/customer/contact/close-circle.svg" alt="" width={28} height={28} className="size-7 md:hidden" />
             </button>
           </div>
 
-          <div className="flex flex-col gap-6">
-            <div className="flex flex-col items-center gap-3">
+          <div className="flex flex-col gap-6 max-md:gap-0">
+            <div className="flex flex-col items-center gap-3 max-md:border-t max-md:border-[#F4F4F5] max-md:px-4 max-md:pt-3 max-md:pb-4">
               <div className="flex w-full flex-col gap-3">
                 <button type="button" onClick={() => setIsCityOpen((open) => !open)} aria-expanded={isCityOpen} className={FIELD}>
                   <span
@@ -242,7 +249,7 @@ export default function VenueLocationModal({
                 )}
               </div>
 
-              <div className="flex w-full items-center gap-[7px]">
+              <div className="flex w-full items-center gap-[7px] max-md:hidden">
                 <span className="h-px flex-1 bg-[#E4E4E7]" />
                 <span className="pb-[3px] text-[11px] leading-4 text-[#9F9FA9]">or</span>
                 <span className="h-px flex-1 bg-[#E4E4E7]" />
@@ -252,7 +259,7 @@ export default function VenueLocationModal({
                 type="button"
                 onClick={detect}
                 disabled={isDetecting}
-                className="flex items-center gap-1 text-[12px] leading-[18px] font-medium text-brand-primary disabled:opacity-60"
+                className="flex items-center gap-1 text-[12px] leading-[18px] font-medium text-brand-primary disabled:opacity-60 max-md:hidden"
               >
                 {isDetecting ? (
                   <Loader2 className="size-4 animate-spin" />
@@ -265,14 +272,31 @@ export default function VenueLocationModal({
               {detectError && <p className="text-center text-[12px] text-[#C81E0D]">{detectError}</p>}
             </div>
 
-            <button
-              type="button"
-              disabled={!canConfirm}
-              onClick={() => picked && onConfirm({ city: picked.city || city, pincode: picked.pincode })}
-              className="w-full rounded-full border border-transparent bg-brand-primary px-5 py-2 text-[14px] leading-5 font-medium text-white disabled:opacity-50"
-            >
-              {isBusy ? "Saving…" : "Confirm"}
-            </button>
+            <div className="flex flex-col max-md:border-t max-md:border-[#F4F4F5] max-md:px-4 max-md:pt-4 max-md:pb-3">
+              <button
+                type="button"
+                disabled={!canConfirm}
+                onClick={() => picked && onConfirm({ city: picked.city || city, pincode: picked.pincode })}
+                className="w-full rounded-full border border-transparent bg-brand-primary px-5 py-2 text-[14px] leading-5 font-medium text-white disabled:opacity-50 max-md:px-6 max-md:py-2.5 max-md:text-[16px] max-md:leading-6 max-md:font-semibold"
+              >
+                {isBusy ? "Saving…" : "Confirm"}
+              </button>
+              {/* Phone: "Detect my location" sits under Confirm, no "or" divider. */}
+              <button
+                type="button"
+                onClick={detect}
+                disabled={isDetecting}
+                className="flex min-h-11 items-center justify-center gap-1 py-3 text-[12px] leading-[18px] font-medium text-brand-primary disabled:opacity-60 md:hidden"
+              >
+                {isDetecting ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  // eslint-disable-next-line @next/next/no-img-element -- static svg from Figma
+                  <img src="/images/customer/contact/location/gps.svg" alt="" width={16} height={16} className="size-4" />
+                )}
+                {isDetecting ? "Detecting your location…" : "Detect my location"}
+              </button>
+            </div>
           </div>
         </motion.div>
       </div>
